@@ -1,0 +1,818 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Try TwøDay</title>
+<link rel="icon" href="./assets/twoday_icon_favicon_favicon_32x32_1.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" integrity="sha384-MinO0mNliZ3vwppuPOUnGa+iq619pfMhLVUXfC4LHwSCvF9H+6P/KO4Q7qBOYV5V" crossorigin="anonymous">
+<script>
+  // start the city fetch before the 800 KB map library downloads
+  var CITY0 = (new URLSearchParams(location.search).get('city') || '').toLowerCase();
+  if (!/^(vancouver|toronto|seattle|calgary)$/.test(CITY0)) CITY0 = 'vancouver';
+  var FIRST = fetch('./data/' + CITY0 + '.json').then(function (r) { if (!r.ok) throw r.status; return r.json(); });
+</script>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" integrity="sha384-SYKAG6cglRMN0RVvhNeBY0r3FYKNOJtznwA0v7B5Vp9tr31xAHsZC0DqkQ/pZDmj" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/supercluster@8.0.1/dist/supercluster.min.js" integrity="sha384-HkQmq7PC2BUVUkCsRUnOyzpliMb5M4pVPnjEiyI92tdS8buRHN6ZnehP1n1Acj84" crossorigin="anonymous"></script>
+<style>
+:root {
+  --ink: #121212; --sky: #2CC1F2; --white: #FFFFFF; --paper: #FAFAFA; --surface: #FFFFFF;
+  --card: #FAFAFA; --muted: #5B6670; --border: #E3E8EC; --rec: #34C759; --hi: #8B5CF6; --gold: #FFD700;
+  --lift: 0 6px 22px rgba(18, 18, 18, .10);
+  --head: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --emoji: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: var(--paper); color: var(--ink);
+  font: 14px/1.4 Inter, system-ui, sans-serif; }
+body { display: flex; flex-direction: column; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+#stage { position: relative; flex: 1; min-height: 0; }
+#map { position: absolute; inset: 0; z-index: 0; }
+.pill { border: 1px solid var(--border); background: var(--surface); border-radius: 999px; padding: 6px 12px;
+  white-space: nowrap; font-weight: 600; font-size: 13px; }
+.pill[aria-pressed="true"] { background: var(--sky); color: var(--ink); border-color: var(--sky); }
+
+#top { position: absolute; top: 10px; left: 10px; right: 10px; bottom: 56px; display: flex; flex-direction: column; gap: 8px;
+  align-items: flex-start; pointer-events: none; z-index: 2; }
+#top > * { pointer-events: auto; flex: none; }
+.row { display: flex; gap: 6px; align-items: center; max-width: 100%; }
+#row1 { width: 100%; }
+#row1 h1 { margin: 0; display: flex; flex: none; }
+#logo { box-sizing: content-box; height: 20px; width: auto; flex: none; margin-right: 6px; padding: 8px 12px;
+  background: var(--sky); border-radius: 999px; }
+@media (min-width: 720px) { #logo { height: 24px; } }
+@media (max-width: 719px) {
+  #top { bottom: 84px; }
+  #count, #snap { position: absolute; left: 0; }
+  #count { bottom: -50px; max-width: calc(100% - 124px); }
+  #snap { bottom: -74px; }
+}
+#cities { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 3px; }
+#cities::-webkit-scrollbar { display: none; }
+#row2 { flex-wrap: wrap; }
+.type { display: flex; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); }
+.type button { background: none; border: 0; border-radius: 999px; padding: 6px 10px; font-weight: 700; font-size: 13px;
+  display: flex; align-items: center; gap: 6px; }
+.type .chev { padding: 6px 10px 6px 4px; }
+.type .chev svg { width: 12px; height: 12px; transition: transform .15s; }
+.type .chev[aria-expanded="true"] svg { transform: rotate(180deg); }
+.type.on { color: var(--ink); }
+#t-live.on { background: var(--sky); border-color: var(--sky); }
+#t-rec.on { background: var(--rec); border-color: var(--rec); }
+.type img { width: 18px; height: 13px; }
+.type .on-ic { display: none; }
+.type.on .on-ic { display: block; } .type.on .off-ic { display: none; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--rec); }
+.type.on .dot { background: var(--ink); }
+#days { display: flex; background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 2px; }
+#days button { border: 0; background: none; border-radius: 999px; padding: 4px 10px; font-weight: 600; font-size: 13px; }
+#days button[aria-pressed="true"] { background: var(--sky); color: var(--ink); }
+#count { background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 4px 12px; font-size: 13px; color: var(--ink); }
+#count button { background: none; border: 0; color: var(--ink); font-weight: 700; text-decoration: underline; padding: 0 0 0 4px; }
+
+#panel { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 12px 14px; box-shadow: var(--lift);
+  width: min(340px, 100%); flex: 0 1 auto !important; min-height: 0; overflow: auto; }
+#panel h2, #panel h3, #card h2 { font-family: var(--head); text-transform: uppercase; font-weight: 700; letter-spacing: -0.01em; margin: 0; }
+#panel h2 { font-size: 15px; margin-bottom: 6px; }
+#panel h3 { font-size: 13px; margin: 12px 0 6px; }
+#panel label { display: flex; gap: 10px; align-items: center; padding: 6px 0; cursor: pointer; }
+#panel input { width: 18px; height: 18px; accent-color: var(--ink); margin: 0; }
+.cap { margin: 8px 0 4px; color: var(--muted); font-size: 12px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips .pill { padding: 4px 10px; font-size: 12px; }
+
+#locate { position: absolute; right: 10px; bottom: 44px; z-index: 2; display: flex; align-items: center; gap: 6px; }
+#locate img { width: 16px; height: 16px; }
+#snap { font-size: 11px; color: var(--muted); background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 2px 10px; }
+#snap:empty { display: none; }
+#toast { position: absolute; left: 50%; bottom: 90px; transform: translateX(-50%); z-index: 5; background: var(--ink);
+  color: var(--white); border-radius: 999px; padding: 8px 14px; font-weight: 600; max-width: calc(100% - 24px); text-align: center; }
+#toast:empty { display: none; }
+
+#card { position: absolute; z-index: 4; left: 0; right: 0; bottom: 0; max-height: 50%; overflow: auto;
+  background: var(--surface); border-radius: 20px 20px 0 0; border-top: 1px solid var(--border); padding: 16px 16px 18px;
+  box-shadow: var(--lift); }
+#card:not([hidden]) { animation: cardin .22s cubic-bezier(.2, .8, .3, 1); }
+@keyframes cardin { from { transform: translateY(18px); opacity: 0; } }
+@media (min-width: 720px) {
+  #card { left: auto; right: 12px; top: 12px; bottom: auto; width: 340px; max-height: calc(100% - 24px);
+    border-radius: 20px; border: 1px solid var(--border); }
+}
+#card .x { position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--border);
+  background: var(--card); font-size: 20px; line-height: 1; }
+#card .emo { font-size: 34px; line-height: 1; font-family: var(--emoji); }
+#card h2 { font-size: 20px; line-height: 1.15; margin: 8px 44px 8px 0; overflow-wrap: anywhere; }
+#card p { margin: 6px 0; }
+#card .muted { color: var(--muted); }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.tag { background: var(--card); border: 1px solid var(--border); border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 600; }
+.tag.free { background: var(--rec); border-color: var(--rec); color: var(--ink); }
+.acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.btn { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 9px 16px; font-weight: 700;
+  text-decoration: none; border: 1px solid var(--border); background: var(--surface); color: var(--ink); }
+.btn.main { background: var(--sky); border-color: var(--sky); color: var(--ink); }
+.btn img { width: 16px; height: 16px; }
+.list { list-style: none; margin: 8px 0 0; padding: 0; }
+.list button { width: 100%; text-align: left; display: flex; gap: 10px; align-items: center; background: var(--card);
+  border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; margin-bottom: 6px; }
+.list .e { font-size: 20px; font-family: var(--emoji); }
+.nudge { margin-top: 14px; background: var(--sky); color: var(--ink); border-radius: 16px; padding: 12px 14px; }
+.nudge p { margin: 0 0 8px; font-weight: 600; }
+.nudge .btn { background: var(--ink); color: var(--white); border-color: var(--ink); padding: 7px 14px; }
+.nudge .later { background: none; border: 0; color: var(--ink); text-decoration: underline; font-weight: 600; padding: 7px 4px; }
+.nudge :focus-visible, #bar :focus-visible { outline-color: var(--ink); }
+
+#bar { position: relative; overflow: clip; flex: none; background: var(--sky); color: var(--ink); display: flex;
+  align-items: center; gap: 12px; padding: 10px 14px; min-height: 56px; }
+#bar p { margin: 0; font-size: 13px; font-weight: 600; flex: 1; position: relative; }
+#barpin { position: absolute; left: -70px; top: -84px; width: 220px; height: 220px; fill: #fff; opacity: .55; }
+#bar { padding-left: 84px; }
+@media (max-width: 479px) { #barpin, #bar .more { display: none; } #bar { padding-left: 14px; } }
+#getapp { position: relative; background: var(--ink); color: var(--white); border: 0; border-radius: 999px; padding: 9px 16px;
+  font-weight: 700; white-space: nowrap; }
+#apps { position: absolute; right: 10px; bottom: 10px; z-index: 6; background: var(--surface); color: var(--ink);
+  border: 1px solid var(--border); box-shadow: var(--lift); border-radius: 20px; padding: 14px; width: min(280px, calc(100% - 20px)); }
+#apps p { margin: 0 0 10px; font-weight: 700; font-family: var(--head); }
+#apps p.more { font: 400 13px/1.4 Inter, system-ui, sans-serif; margin-right: 30px; }
+#apps .btn { background: var(--ink); color: var(--white); border-color: var(--ink); margin: 0 6px 6px 0; }
+#apps .x { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; border: 0; background: none; font-size: 20px; color: var(--ink); }
+#apps :focus-visible { outline-color: var(--ink); }
+[hidden] { display: none !important; }
+
+.pin, .gpin { cursor: pointer; }
+.pin { width: 48px; height: 48px; }
+.in { position: relative; width: 100%; height: 100%; transform-origin: 50% 95%; transition: transform .14s ease-out; }
+.pin:hover .in, .gpin:hover .in, .pin:focus-visible .in, .gpin:focus-visible .in { transform: translateY(-2px) scale(1.06); }
+.pin.open .in { transform: scale(1.2); }
+.land .in { animation: land .26s cubic-bezier(.34, 1.56, .64, 1) var(--d, 0ms) backwards; }
+.press .in { animation: press .14s ease-out; }
+@keyframes land { from { transform: scale(.6); opacity: 0; } }
+@keyframes press { 50% { transform: scale(.94); } }
+/* soft ground shadow under the tip; --tip is the tip's distance from the bottom of the box */
+.in::before { content: ""; position: absolute; left: 50%; bottom: var(--tip, 2.5px); width: 22px; height: 7px; transform: translate(-50%, 50%);
+  border-radius: 50%; background: radial-gradient(closest-side, rgba(18, 18, 18, .32), rgba(18, 18, 18, 0)); }
+.gpin .in::before { width: 40%; height: 9px; }
+.in svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pin .back { transform: translate(5px, -4px); filter: brightness(.85) saturate(.8); }
+.pin .e { position: absolute; left: 24px; top: 21.6px; transform: translate(-50%, -50%); font-size: 16px; line-height: 1; font-family: var(--emoji); }
+.n { position: absolute; min-width: 20px; height: 20px; border-radius: 999px; background: var(--ink); box-shadow: 0 0 0 2px #fff;
+  color: #fff; font: 700 11px/20px Inter, system-ui, sans-serif; text-align: center; padding: 0 5px; }
+.pin .n { right: -4px; top: -2px; }
+.maplibregl-ctrl-attrib { font-size: 11px; }
+.maplibregl-ctrl-bottom-right { z-index: 9999; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<main id="stage">
+  <div id="map" role="region" aria-label="Map of things to do"></div>
+  <div id="top">
+    <div class="row" id="row1">
+      <h1><img id="logo" src="./assets/twoday_logo_3.2.svg" alt="TwøDay"></h1>
+      <div id="cities" role="group" aria-label="City"></div>
+    </div>
+    <div class="row" id="row2">
+      <div class="type on" id="t-live">
+        <button type="button" class="tog" aria-pressed="true" data-k="live">
+          <img class="off-ic" src="./assets/icon-04.svg" alt=""><img class="on-ic" src="./assets/icon-03.svg" alt="">Live Events</button>
+        <button type="button" class="chev" data-k="live" aria-expanded="false" aria-controls="panel" aria-label="Live Events categories"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      </div>
+      <div class="type on" id="t-rec">
+        <button type="button" class="tog" aria-pressed="true" data-k="rec"><span class="dot"></span>Recreation</button>
+        <button type="button" class="chev" data-k="rec" aria-expanded="false" aria-controls="panel" aria-label="Recreation categories"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      </div>
+      <div id="days" role="group" aria-label="When">
+        <button type="button" data-d="today" aria-pressed="false">Today</button>
+        <button type="button" data-d="tomorrow" aria-pressed="false">Tomorrow</button>
+        <button type="button" data-d="48" aria-pressed="true">48 hours</button>
+      </div>
+    </div>
+    <div id="panel" role="group" hidden></div>
+    <div id="count" role="status">Loading pins</div>
+    <div id="snap"></div>
+  </div>
+  <button type="button" id="locate" class="pill"><img src="./assets/icon-01.svg" alt="">Locate me</button>
+  <div id="toast" role="status"></div>
+  <div id="card" role="dialog" aria-label="Details" hidden></div>
+  <div id="apps" role="dialog" aria-label="Get the app" hidden>
+    <button type="button" class="x" aria-label="Close">&times;</button>
+    <p>Get TwøDay</p>
+    <p class="more">The app adds your own activities, friends and live updates.</p>
+  </div>
+</main>
+<div id="bar">
+  <svg id="barpin" viewBox="0 0 1024 1024" aria-hidden="true"></svg>
+  <p>This is a preview.<span class="more"> The app adds your own activities, friends and live updates.</span></p>
+  <button type="button" id="getapp" aria-expanded="false" aria-controls="apps">Get the app</button>
+</div>
+
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const CITIES = { vancouver: ['Vancouver', 49.2827, -123.1207], toronto: ['Toronto', 43.6532, -79.3832],
+  seattle: ['Seattle', 47.6062, -122.3321], calgary: ['Calgary', 51.0447, -114.0719] };
+const COL = { live: '#2CC1F2', rec: '#34C759', hi: '#8B5CF6' };
+// the app's segment order is blue, green, red, purple; the red tier never appears in these snapshots
+const ORDER = ['live', 'rec', 'hi'];
+const APPS = [['App Store', 'https://apps.apple.com/app/id6743925359'], ['Google Play', 'https://play.google.com/store/apps/details?id=twoday.app']];
+// Val's pin (twoday_icon_favicon_components_map_pin.svg): the two ring halves, then the centre dot
+const RING = 'M875.57,181.54c134.22,178.2,120.28,432.52-42.01,594.81-112.08,112.08-321.55,247.65-321.55,247.65l-273.19-205.65,155.81-156.55-2.16,33.62c-1.17,16.9,0,32.51,24.3,38.49,103.07,35.04,221.63,11.6,303.79-70.56,99.62-99.68,113.06-252.9,40.28-367.01l114.73-114.79ZM190.47,133.18C352.57-28.92,606.58-43.05,784.72,90.81l1.23-.43-155.56,156.3,2.1-32.26c1.11-16.9,2.96-29.11-24.24-38.43-103.26-35.59-222.37-12.21-304.77,70.2-99.68,99.68-113.06,252.9-40.28,367.01l-114.79,114.73C14.18,549.72,28.18,295.41,190.47,133.18Z';
+const DOT = 'M393.53,336.3c65.45-65.44,171.54-65.44,236.98,0,65.45,65.45,65.45,171.54,0,236.98-65.45,65.38-171.54,65.38-236.98,0-65.45-65.44-65.45-171.54,0-236.98Z';
+
+const CATS = {
+  live: [['free', 'Free'], ['music', 'Music'], ['comedy', 'Comedy'], ['games', 'Games & Sports'], ['trivia', 'Trivia'],
+    ['theater', 'Theater'], ['food', 'Food & Drink'], ['nightlife', 'Nightlife'], ['family', 'Family'], ['art', 'Art'],
+    ['workshop', 'Workshops & Classes'], ['tours', 'Tours & Outdoors']],
+  rec: [['free', 'Free'], ['games', 'Games'], ['family', 'Family'], ['sports', 'Sports'], ['art', 'Art & Culture'],
+    ['fitness', 'Fitness'], ['parks', 'Parks'], ['amusement', 'Amusement'], ['action', 'Action & Adventure'],
+    ['wellness', 'Wellness'], ['outdoors', 'Outdoors'], ['climbing', 'Climbing']]
+};
+const GENRES = [['edm', 'EDM / Electronic'], ['hiphop', 'Hip-Hop'], ['pop', 'Pop'], ['rock', 'Rock'], ['country', 'Country'],
+  ['rnb', 'R&B'], ['jazz', 'Jazz'], ['latin', 'Latin'], ['classical', 'Classical'], ['metal', 'Metal'], ['folk', 'Folk'],
+  ['world', 'World'], ['gospel', 'Gospel'], ['tribute', 'Tribute']];
+const SUBS = {
+  live: { comedy: 'standup improv sketch openmic', games: 'hockey basketball football soccer baseball combat motorsport othersport esports gamenight',
+    trivia: 'pubquiz themed musicbingo', theater: 'musical play opera dance film storytelling circus iceshow',
+    food: 'tasting festival dinner cookingclass', nightlife: 'club bar party happyhour social',
+    family: 'kidsshow storytime fair holiday active', art: 'exhibition market paintnight artwalk',
+    workshop: 'class talk networking tech bookclub', tours: 'sightseeing boat venuetour nature active' },
+  rec: { games: 'bowling arcade escaperoom lasertag minigolf billiards boardgames', family: 'playground zoo kidsmuseum funcentre farm trampoline',
+    sports: 'golf courts rink fields racetrack stadium skatepark', art: 'museum studio publicart cultural',
+    fitness: 'gym yoga climbing pool martialarts', parks: 'citypark garden beach viewpoint dogpark',
+    amusement: 'themepark waterpark trampoline attraction tours', action: 'karting axe paintball zipline skatepark ski surf climbing rafting haunted',
+    wellness: 'sauna hotsprings float dayspa', outdoors: 'hiking mountain water camping paddle', climbing: 'bouldering ropes outdoorcrag' }
+};
+const SUBLABEL = { standup: 'Stand-up', openmic: 'Open mic', othersport: 'Other sports', combat: 'Combat sports', gamenight: 'Game night',
+  pubquiz: 'Pub quiz', themed: 'Themed trivia', musicbingo: 'Music bingo', iceshow: 'Ice show', cookingclass: 'Cooking class',
+  happyhour: 'Happy hour', kidsshow: "Kids' show", storytime: 'Story time', paintnight: 'Paint night', artwalk: 'Art walk',
+  bookclub: 'Book club', venuetour: 'Venue tour', boat: 'Boat tours', escaperoom: 'Escape room', lasertag: 'Laser tag',
+  minigolf: 'Mini golf', boardgames: 'Board games', kidsmuseum: "Kids' museum", funcentre: 'Fun centre', racetrack: 'Race track',
+  skatepark: 'Skate park', publicart: 'Public art', martialarts: 'Martial arts', citypark: 'City park', dogpark: 'Dog park',
+  themepark: 'Theme park', waterpark: 'Water park', karting: 'Go-karting', axe: 'Axe throwing', haunted: 'Haunted house',
+  hotsprings: 'Hot springs', float: 'Float tank', dayspa: 'Day spa', water: 'On the water', ropes: 'Rope climbing', outdoorcrag: 'Outdoor crag' };
+const subLabel = k => SUBLABEL[k] || k[0].toUpperCase() + k.slice(1);
+
+// ---------- pure logic (covered by ?selftest=1) ----------
+const tierD = n => n >= 100 ? 96 : n >= 30 ? 80 : n >= 10 ? 66 : 54;
+const proj = (lng, lat, S) => { const s = Math.sin(lat * Math.PI / 180); return [(lng + 180) / 360 * S, (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * S]; };
+const unproj = (x, y, S) => [x / S * 360 - 180, Math.atan(Math.sinh(Math.PI * (1 - 2 * y / S))) * 180 / Math.PI];
+const topEmoji = ms => { const c = new Map(); for (const p of ms) { const e = p.l.icon_override; if (e) c.set(e, (c.get(e) || 0) + 1); }
+  return [...c].sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0]); };
+const esc = s => String(s).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');
+// Val's two ring halves: the one holding the tip, and the upper one
+const [ARC_TIP, ARC_TOP] = RING.split('ZM').map((s, i) => i ? 'M' + s : s + 'Z');
+const EMO_AT = [[[0, 0]], [[-.2, 0], [.2, 0]], [[0, -.2], [-.18, .12], [.18, .12]]], EMO_FS = [.6, .44, .36];
+
+function pieGroups(pins, zq) {
+  const S = 256 * 2 ** zq, grid = new Map(), groups = [];
+  for (const p of [...pins].sort((a, b) => a.id - b.id)) {
+    const [x, y] = proj(p.lng, p.lat, S), cx = Math.floor(x / 84), cy = Math.floor(y / 84);
+    let best = null, bd = 84;
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++)
+      for (const g of grid.get((cx + i) + ',' + (cy + j)) || []) { const d = Math.hypot(g.x - x, g.y - y); if (d < bd) { bd = d; best = g; } }
+    if (best) { best.m.push(p); best.x += (x - best.x) / best.m.length; best.y += (y - best.y) / best.m.length; }
+    else { const g = { x, y, m: [p] }, k = cx + ',' + cy; groups.push(g); grid.has(k) ? grid.get(k).push(g) : grid.set(k, [g]); }
+  }
+  const size = g => g.m.length === 1 ? 46 : tierD(g.m.length);
+  for (let it = 0; it < 50; it++) {
+    let merged = false;
+    for (let i = 0; i < groups.length; i++) for (let j = i + 1; j < groups.length; j++) {
+      const a = groups[i], b = groups[j];
+      if (Math.hypot(a.x - b.x, a.y - b.y) < (size(a) + size(b)) / 2 + 6) {
+        const na = a.m.length, nb = b.m.length;
+        a.x = (a.x * na + b.x * nb) / (na + nb); a.y = (a.y * na + b.y * nb) / (na + nb);
+        a.m = a.m.concat(b.m); groups.splice(j--, 1); merged = true;
+      }
+    }
+    if (!merged) break;
+  }
+  for (const g of groups) g.ll = unproj(g.x, g.y, S);
+  return groups;
+}
+
+// items: [{p, x, y}] in screen pixels; greedy in id order, same tier, under 48px, highlighted never stack
+function stackGroups(items) {
+  const s = [...items].sort((a, b) => a.p.id - b.p.id), used = new Set(), out = [];
+  for (const a of s) {
+    if (used.has(a)) continue;
+    used.add(a);
+    const g = { seed: a.p, m: [a.p] };
+    if (a.p.tier !== 'hi') for (const b of s)
+      if (!used.has(b) && b.p.tier === a.p.tier && Math.hypot(a.x - b.x, a.y - b.y) < 48) { used.add(b); g.m.push(b.p); }
+    out.push(g);
+  }
+  return out;
+}
+
+const freshState = () => ({ types: { live: true, rec: true }, cats: { live: new Set(), rec: new Set() }, subs: { live: {}, rec: {} },
+  genres: new Set(), day: '48', T: '', T1: '', until: Infinity });
+
+function matches(p, st) {
+  const k = p.kind, l = p.l;
+  if (!st.types[k]) return false;
+  if (k === 'live' && l.start_date) {
+    const sd = l.start_date;
+    if (st.day === 'today' ? sd !== st.T : st.day === 'tomorrow' ? sd !== st.T1 : sd < st.T || p.start >= st.until) return false;
+  }
+  const cats = st.cats[k];
+  if (!cats.size) return true;
+  if (!Array.isArray(l.piles) || !l.piles.length) return false;
+  for (const c of cats) {
+    if (!(c === 'free' ? l.is_free === true : l.piles.includes(c))) continue;
+    if (k === 'live' && c === 'music' && st.genres.size) {
+      if (!Array.isArray(l.genres) || !l.genres.length || l.genres.some(g => st.genres.has(g))) return true;
+      continue;
+    }
+    const want = st.subs[k][c];
+    if (!want || !want.size) return true;
+    const have = l.subcats && !Array.isArray(l.subcats) ? l.subcats[c] : null;
+    if (!Array.isArray(have) || !have.length || have.some(x => want.has(x))) return true;
+  }
+  return false;
+}
+
+function selftest() {
+  const ok = (c, m) => { if (!c) throw new Error('selftest failed: ' + m); };
+  const zq = 11, S = 256 * 2 ** zq, [x, y] = proj(-123.12, 49.28, S);
+  const at = (id, dx) => { const [lng, lat] = unproj(x + dx, y, S); return { id, lng, lat, tier: 'rec', kind: 'rec', l: {} }; };
+  let g = pieGroups([at(1, 0), at(2, 10)], zq);
+  ok(g.length === 1 && g[0].m.length === 2, 'pins 10px apart form one group of 2');
+  g = pieGroups([at(1, 0), at(2, 500)], zq);
+  ok(g.length === 2, 'pins 500px apart stay separate');
+  const pin = l => ({ id: 1, kind: 'rec', tier: 'rec', l });
+  const st = freshState();
+  ok(matches(pin({ piles: null }), st), 'null piles shown when no category picked');
+  st.cats.rec.add('parks');
+  ok(!matches(pin({ piles: null }), st), 'null piles hidden when a category is picked');
+  ok(!matches(pin({ piles: [] }), st), 'empty piles hidden when a category is picked');
+  st.subs.rec.parks = new Set(['beach']);
+  ok(matches(pin({ piles: ['parks'], subcats: [] }), st), 'category without subcats entry stays visible');
+  ok(matches(pin({ piles: ['parks'], subcats: { parks: ['beach'] } }), st), 'matching subcategory shown');
+  ok(!matches(pin({ piles: ['parks'], subcats: { parks: ['garden'] } }), st), 'other subcategory hidden');
+  const it = (id, tier, px) => ({ p: { id, tier }, x: px, y: 0 });
+  ok(stackGroups([it(1, 'rec', 0), it(2, 'rec', 20), it(3, 'live', 10)]).length === 2, 'same tier under 48px stacks');
+  ok(stackGroups([it(1, 'hi', 0), it(2, 'hi', 5)]).length === 2, 'highlighted never stack');
+  const tba = { start_date: '2026-12-02', end_date: '2026-12-02', start_time: '00:00:00', end_time: '00:00:00', time_tbd: true };
+  ok(endAt(tba, Date.parse('2026-12-02T00:00:00')) === Date.parse('2026-12-02T23:59:59'), 'time-TBD event lasts the whole day');
+  const ids = prepare({ listings: [{ id: 'sg_1', latitude: 1, longitude: 1, type: 'recreation' }, { id: 'sg_2', latitude: 1, longitude: 1, type: 'recreation' }] });
+  ok(ids.byId.size === 2 && ids.pins.every(p => isFinite(p.id)), 'text ids stay distinct numbers');
+  const e = (id, icon_override) => ({ id, l: { icon_override } });
+  ok(topEmoji([e(1, 'a'), e(2, 'b'), e(3, 'b'), e(4, ''), e(5, 'c'), e(6, 'd'), e(7, 'c'), e(8, 'c')]).join('') === 'cba', 'top 3 distinct emoji, empties skipped');
+  const gp = groupPin(54, { live: 2, rec: 5 }, 7, ['a', 'b']), fills = [...gp.querySelectorAll('path')].map(x => x.getAttribute('fill'));
+  ok(fills[1] === COL.rec && fills[2] === COL.live && gp.querySelectorAll('text').length === 1, 'tip arc takes the biggest tier, one emoji at 54px');
+  ok(groupPin(66, { hi: 3 }, 1200, []).querySelector('.n').textContent === '999+', 'single-tier group with no emoji, 999+ cap');
+  console.log('selftest ok');
+}
+
+// ---------- state ----------
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const st = freshState();
+const cache = {};          // city -> { pins, byId, stale, gen }
+let city = null, C = null, shown = [], ver = 0, openId = null, cardsOpened = 0, nudged = false, openPanel = null, lastFocus = null;
+let pieCache = {}, cluCache = {}, raf = 0;
+const markers = new Map(); // key -> { mk, el, sig, tap }
+
+const localDay = ms => { const d = new Date(ms); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+// shortcut: event times are read in the viewer's timezone, not the city's; fine while visitors mostly look at their own city
+const at = (d, t) => new Date(d + 'T' + (t || '00:00:00')).getTime();
+const tbd = l => l.time_tbd || !l.start_time || l.start_time.startsWith('00:00');
+const safeUrl = u => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : null; } catch (e) { return null; } };
+const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const go = o => RM ? map.jumpTo(o) : map.flyTo(o);
+
+function prepare(data) {
+  const now = Date.now(), pins = [];
+  for (const l of data.listings || []) {
+    const lat = parseFloat(l.latitude), lng = parseFloat(l.longitude);
+    if (!isFinite(lat) || !isFinite(lng) || l.id == null) continue;
+    const kind = String(l.type).toLowerCase() === 'recreation' ? 'rec' : 'live';
+    // a few SeatGeek ids are text ("sg_123"); give them a unique number so sorts, keys and lookups keep working
+    const n = Number(l.id), id = isFinite(n) ? n : 1e12 + pins.length;
+    const p = { id, l, lat, lng, kind, tier: l.is_highlighted ? 'hi' : kind, promo: !!l.promo };
+    if (kind === 'live' && l.start_date) {
+      p.start = at(l.start_date, tbd(l) ? '00:00:00' : l.start_time);
+      p.past = endAt(l, p.start) < now;
+    }
+    if (kind === 'rec') p.score = (parseFloat(l.rating) || 0) * 50 + Math.min(Number(l.user_ratings_total) || 0, 200);
+    pins.push(p);
+  }
+  const stale = pins.filter(p => p.kind === 'live' && !p.past).length < 20;
+  if (stale) pins.forEach(p => p.past = false);
+  const gen = Date.parse(data.generated_at);
+  return { pins, byId: new Map(pins.map(p => [p.id, p])), stale, gen, ref: stale && isFinite(gen) ? gen : now };
+}
+// snapshots store time-TBD events and some late shows with an end at 00:00 of the start day
+function endAt(l, start) {
+  if (tbd(l)) return at(l.end_date || l.start_date, '23:59:59');
+  const e = l.end_date ? at(l.end_date, l.end_time || '23:59:59') : start;
+  return l.end_date && e <= start ? at(l.start_date, '23:59:59') : e;
+}
+if (new URLSearchParams(location.search).get('selftest') === '1') selftest();
+
+// ---------- map ----------
+let map, styled = false;
+try {
+  if (!window.Supercluster) throw new Error('supercluster missing');
+  map = new maplibregl.Map({
+    container: 'map', style: 'https://tiles.openfreemap.org/styles/positron',
+    center: [CITIES[CITY0][2], CITIES[CITY0][1]], zoom: 13.5, minZoom: 9.5,
+    attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false
+  });
+} catch (e) { $('#count').textContent = 'The map could not load. Please refresh the page.'; throw e; }
+map.once('style.load', () => styled = true);
+map.on('error', () => { if (!styled) toast('The map background could not load.'); });
+map.touchZoomRotate.disableRotation();map.on('load', () => { for (const l of map.getStyle().layers) if (l['source-layer'] === 'poi') map.setLayoutProperty(l.id, 'visibility', 'none'); });
+// small frames: fold the attribution into its "i" button, so it does not cover the map
+map.once('load', () => { const a = document.querySelector('.maplibregl-ctrl-attrib'); if (a && innerWidth < 600) { a.classList.remove('maplibregl-compact-show'); a.removeAttribute('open'); } });
+map.on('move', () => { if (!raf) raf = requestAnimationFrame(render); });
+map.on('click', e => { if (!e.originalEvent.target.closest('.maplibregl-marker')) closeCard(); });
+
+function pinColor(p) {
+  const c = p.l.pin_color;
+  return typeof c === 'string' && /^#[0-9a-f]{3,8}$/i.test(c) ? c : COL[p.tier];
+}
+
+function pinEl(p, n) {
+  const el = make('div', 'pin'), inn = make('div', 'in'), emo = p.l.icon_override;
+  const stroke = p.promo ? 'stroke="#FFD700" stroke-width="110"' : 'stroke="#fff" stroke-width="95"';
+  // the disc fills the ring's whole inner circle (r 295), covering the slash's inner hooks so nothing crosses the emoji
+  const svg = cls => '<svg class="' + cls + '" viewBox="-60 -60 1144 1144" aria-hidden="true"><path d="' + RING + (emo ? '' : DOT) + '" fill="' + pinColor(p) +
+    '" ' + stroke + ' stroke-linejoin="round" paint-order="stroke"/>' + (emo ? '<circle cx="512" cy="455" r="295" fill="#fff"/>' : '') + '</svg>';
+  inn.innerHTML = (n > 1 ? svg('back') : '') + svg('front');
+  if (emo) inn.append(make('span', 'e', emo));
+  if (n > 1) inn.append(make('span', 'n', n > 9 ? '9+' : String(n)));
+  el.append(inn);
+  return el;
+}
+
+// a group drawn as Val's pin: tip arc = biggest tier, top arc = runner-up, white disc holds the most common emoji
+function groupPin(w, cnt, n, emo) {
+  const keys = ORDER.filter(k => cnt[k]).sort((a, b) => cnt[b] - cnt[a]), k = w / 1024, pad = 3, box = w + 2 * pad;
+  emo = emo.slice(0, w >= 80 ? 3 : w >= 66 ? 2 : 1);
+  let s = '<svg viewBox="' + -pad + ' ' + -pad + ' ' + box + ' ' + box + '" aria-hidden="true"><g transform="scale(' + k + ')">' +
+    '<path d="' + RING + '" fill="#fff" stroke="#fff" stroke-width="' + 4 / k + '" stroke-linejoin="round"/>' +
+    '<path d="' + ARC_TIP + '" fill="' + COL[keys[0]] + '"/><path d="' + ARC_TOP + '" fill="' + COL[keys[1] || keys[0]] + '"/>' +
+    '<circle cx="512" cy="455" r="295" fill="#fff"/>' + (emo.length ? '' : '<path d="' + DOT + '" fill="#121212"/>') + '</g>';
+  const D = 590 * k, fs = D * EMO_FS[emo.length - 1];
+  emo.forEach((e, i) => {
+    const [dx, dy] = EMO_AT[emo.length - 1][i];
+    s += '<text x="' + (w / 2 + dx * D) + '" y="' + (455 * k + dy * D) + '" font-size="' + fs + '" text-anchor="middle" dominant-baseline="central"' +
+      ' font-family="\'Apple Color Emoji\',\'Segoe UI Emoji\',\'Noto Color Emoji\',sans-serif">' + esc(e) + '</text>';
+  });
+  const el = make('div', 'gpin'), inn = make('div', 'in'), h = Math.round(12 + w / 8);
+  const badge = make('span', 'n', n > 999 ? '999+' : String(n));
+  badge.style.cssText = 'left:' + (pad + 0.74 * w) + 'px;top:' + (pad + 0.13 * w - h / 2) + 'px;height:' + h + 'px;min-width:' + h + 'px;line-height:' + h + 'px;font-size:' + Math.round(h * .55) + 'px';
+  el.style.cssText = 'width:' + box + 'px;height:' + box + 'px';
+  inn.style.cssText = '--tip:' + pad + 'px;transform-origin:50% ' + (pad + w) / box * 100 + '%';
+  inn.innerHTML = s + '</svg>';
+  inn.append(badge);
+  el.append(inn);
+  return el;
+}
+
+function clusterData() {
+  if (cluCache.k === ver) return cluCache;
+  const live = [], recs = [];
+  for (const p of shown) (p.kind === 'rec' && p.tier !== 'hi' ? recs : live).push(p);
+  recs.sort((a, b) => b.score - a.score);
+  const solo = recs.slice(0, 150).concat(recs.slice(150).filter(p => p.spread)), rest = recs.slice(150).filter(p => !p.spread);
+  const idx = new Supercluster({ radius: 40, extent: 2048, nodeSize: 64, minZoom: 9, maxZoom: 20 });
+  idx.load(rest.map(p => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [p.lng, p.lat] }, properties: { id: p.id } })));
+  // live events would get their own index with maxZoom 9, so at zoom 12+ every one of them is a leaf: shown individually instead
+  return cluCache = { k: ver, solo: live.concat(solo), idx };
+}
+
+function addPin(want, p, members) {
+  const n = members.length;
+  want.set('p' + p.id, { ll: [p.lng, p.lat], anchor: 'bottom', off: [0, 2.5], pid: p.id,
+    label: n > 1 ? n + ' things here' : p.l.display_name || p.l.name || 'Untitled',
+    sig: pinColor(p) + p.promo + (p.l.icon_override || '') + n,
+    z: p.tier === 'hi' || p.promo ? 4000 : p.kind === 'live' ? 3000 : 2000,
+    make: () => pinEl(p, n), tap: n > 1 ? () => openList(members) : () => openCard(p) });
+}
+
+function render() {
+  raf = 0;
+  const z = map.getZoom(), want = new Map(), box = map.getContainer(), W = box.clientWidth, H = box.clientHeight;
+  const inView = q => q.x > -70 && q.y > -40 && q.x < W + 70 && q.y < H + 80;
+  let born = 0;
+  if (z < 12) {
+    const zq = Math.floor(z * 2) / 2;
+    if (pieCache.k !== ver + '|' + zq) pieCache = { k: ver + '|' + zq, g: pieGroups(shown, zq) };
+    for (const g of pieCache.g) {
+      if (g.m.length === 1) { const p = g.m[0]; if (inView(map.project([p.lng, p.lat]))) addPin(want, p, g.m); continue; }
+      if (!inView(map.project(g.ll))) continue;
+      const cnt = {};
+      for (const p of g.m) cnt[p.tier] = (cnt[p.tier] || 0) + 1;
+      want.set('g' + g.m[0].id, { ll: g.ll, anchor: 'bottom', off: [0, 3], group: true, sig: 'g' + ORDER.map(k => cnt[k] || 0).join(','),
+        z: 5000 + g.m.length, label: g.m.length + ' things, zoom in',
+        make: () => groupPin(tierD(g.m.length), cnt, g.m.length, topEmoji(g.m)), tap: () => go({ center: g.ll, zoom: Math.min(map.getZoom() + 2.2, 12.6) }) });
+    }
+  } else {
+    const { solo, idx } = clusterData(), items = [];
+    for (const p of solo) { const q = map.project([p.lng, p.lat]); if (inView(q)) items.push({ p, x: q.x, y: q.y }); }
+    const b = map.getBounds(), dl = (b.getEast() - b.getWest()) * 0.1, dt = (b.getNorth() - b.getSouth()) * 0.1;
+    for (const f of idx.getClusters([b.getWest() - dl, b.getSouth() - dt, b.getEast() + dl, b.getNorth() + dt], Math.floor(z))) {
+      const ll = f.geometry.coordinates;
+      if (f.properties.cluster) {
+        const id = f.properties.cluster_id, n = f.properties.point_count;
+        const w = Math.max(48, n < 10 ? 44 : n < 50 ? 52 : n < 100 ? 60 : 68);
+        want.set('c' + id + '|' + ver, { ll, anchor: 'bottom', off: [0, 3], group: true, sig: 'c' + n, z: 2500, label: n + ' things, zoom in',
+          make: () => groupPin(w, { rec: n }, n, topEmoji(idx.getLeaves(id, Infinity).map(f => C.byId.get(f.properties.id)))), tap: () => openCluster(idx, id) });
+      } else { const p = C.byId.get(f.properties.id), q = map.project(ll); items.push({ p, x: q.x, y: q.y }); }
+    }
+    for (const s of stackGroups(items)) addPin(want, s.seed, s.m);
+  }
+  for (const [k, r] of markers) if (!want.has(k)) { r.mk.remove(); markers.delete(k); }
+  for (const [k, w] of want) {
+    let r = markers.get(k);
+    if (r && r.sig !== w.sig) { r.mk.remove(); r = null; }
+    if (!r) {
+      const el = w.make(), rec = { el, sig: w.sig };
+      if (!RM) {
+        // capped stagger so a full screen of new markers lands within ~400ms
+        el.classList.add('land'); el.style.setProperty('--d', Math.min(born++ * 12, 140) + 'ms');
+        el.addEventListener('animationend', () => el.classList.remove('land', 'press'));
+      }
+      rec.mk = new maplibregl.Marker({ element: el, anchor: w.anchor, offset: w.off || [0, 0] }).setLngLat(w.ll).addTo(map);
+      const fire = () => { if (RM || !w.group) return rec.tap(); el.classList.add('press'); setTimeout(() => rec.tap(), 120); };
+      el.addEventListener('click', e => { e.stopPropagation(); fire(); });
+      el.tabIndex = 0; el.setAttribute('role', 'button');
+      el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fire(); } });
+      markers.set(k, r = rec);
+    } else r.mk.setLngLat(w.ll);
+    r.tap = w.tap;
+    r.el.setAttribute('aria-label', w.label);
+    r.el.style.zIndex = w.z;
+    r.el.classList.toggle('open', w.pid != null && w.pid === openId);
+  }
+}
+
+function openCluster(idx, id) {
+  const leaves = idx.getLeaves(id, Infinity).map(f => C.byId.get(f.properties.id));
+  const lats = leaves.map(p => p.lat), lngs = leaves.map(p => p.lng);
+  const c = [(Math.min(...lngs) + Math.max(...lngs)) / 2, (Math.min(...lats) + Math.max(...lats)) / 2];
+  if (Math.max(...lats) - Math.min(...lats) < 0.0005 && Math.max(...lngs) - Math.min(...lngs) < 0.0005) {
+    leaves.forEach((p, i) => { const a = 2 * Math.PI * i / leaves.length; p.lat = c[1] + 0.0008 * Math.cos(a); p.lng = c[0] + 0.0008 * Math.sin(a); p.spread = true; });
+    ver++;
+  }
+  go({ center: c, zoom: 16 });
+  render();
+}
+
+// ---------- filters and count ----------
+function refresh() {
+  ver++;
+  shown = C ? C.pins.filter(p => !p.past && matches(p, st)) : [];
+  const n = shown.length, cnt = $('#count'), things = n === 1 ? 'thing' : 'things';
+  const fmt = day => new Date(day + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  const when = st.day === 'today' ? (C && C.stale ? 'on ' + fmt(st.T) : 'today') : st.day === 'tomorrow' ? (C && C.stale ? 'on ' + fmt(st.T1) : 'tomorrow')
+    : C && C.stale ? 'in the 48 hours from this snapshot' : 'in the next 48 hours';
+  cnt.replaceChildren();
+  if (!C) cnt.textContent = 'Loading pins';
+  else if (n) cnt.textContent = n + ' ' + things + ' to do ' + when;
+  else {
+    cnt.textContent = 'Nothing matches that yet.';
+    const b = make('button', null, 'Clear filters');
+    b.type = 'button';
+    b.onclick = () => { Object.assign(st, freshState(), { T: st.T, T1: st.T1, until: st.until }); closePanel(); syncControls(); refresh(); };
+    cnt.append(b);
+  }
+  if (openId != null && !shown.some(p => p.id === openId)) closeCard();
+  render();
+}
+
+function syncControls() {
+  for (const k of ['live', 'rec']) {
+    const box = $('#t-' + k);
+    box.classList.toggle('on', st.types[k]);
+    box.querySelector('.tog').setAttribute('aria-pressed', st.types[k]);
+  }
+  for (const b of document.querySelectorAll('#days button')) b.setAttribute('aria-pressed', b.dataset.d === st.day);
+  for (const b of document.querySelectorAll('#cities button')) b.setAttribute('aria-pressed', b.dataset.c === city);
+}
+
+for (const b of document.querySelectorAll('.tog')) b.onclick = () => {
+  const k = b.dataset.k, other = k === 'live' ? 'rec' : 'live';
+  if (st.types[k] && !st.types[other]) return; // at least one type stays on
+  st.types[k] = !st.types[k];
+  syncControls(); refresh();
+};
+for (const b of document.querySelectorAll('#days button')) b.onclick = () => { st.day = b.dataset.d; syncControls(); refresh(); };
+for (const b of document.querySelectorAll('.chev')) b.onclick = () => openPanel === b.dataset.k ? closePanel() : showPanel(b.dataset.k);
+
+function showPanel(k) {
+  openPanel = k;
+  for (const b of document.querySelectorAll('.chev')) b.setAttribute('aria-expanded', b.dataset.k === k);
+  $('#panel').hidden = false;
+  renderPanel();
+  $('#panel input').focus();
+}
+function closePanel(refocus) {
+  if (!openPanel) return;
+  const k = openPanel;
+  openPanel = null;
+  $('#panel').hidden = true;
+  for (const b of document.querySelectorAll('.chev')) b.setAttribute('aria-expanded', 'false');
+  if (refocus) document.querySelector('.chev[data-k="' + k + '"]').focus();
+}
+
+function renderPanel() {
+  const k = openPanel, panel = $('#panel'), focusId = document.activeElement && panel.contains(document.activeElement) ? document.activeElement.id : null;
+  const cats = st.cats[k], label = k === 'live' ? 'Live Events' : 'Recreation';
+  panel.replaceChildren(make('h2', null, 'Categories'));
+  panel.setAttribute('aria-label', label + ' categories');
+  const box = (id, text, checked, onchange) => {
+    const lab = make('label'), inp = make('input');
+    inp.type = 'checkbox'; inp.id = id; inp.checked = checked; inp.onchange = onchange;
+    lab.append(inp, document.createTextNode(text));
+    panel.append(lab);
+  };
+  const changed = () => { st.types[k] = true; syncControls(); refresh(); renderPanel(); };
+  box('f-' + k + '-all', 'All ' + label, !cats.size, () => { cats.clear(); st.subs[k] = {}; if (k === 'live') st.genres.clear(); changed(); });
+  for (const [c, text] of CATS[k]) box('f-' + k + '-' + c, text, cats.has(c), () => {
+    if (cats.has(c)) { cats.delete(c); delete st.subs[k][c]; if (c === 'music') st.genres.clear(); } else cats.add(c);
+    changed();
+  });
+  const chips = (title, list, set, id, cap = true) => {
+    const grp = make('div'); grp.setAttribute('role', 'group'); grp.setAttribute('aria-label', title);
+    const wrap = make('div', 'chips');
+    for (const [key, text] of list) {
+      const b = make('button', 'pill', text);
+      b.type = 'button'; b.id = id + key; b.setAttribute('aria-pressed', set.has(key));
+      b.onclick = () => { set.has(key) ? set.delete(key) : set.add(key); changed(); };
+      wrap.append(b);
+    }
+    if (cap) grp.append(make('p', 'cap', title));
+    grp.append(wrap);
+    return grp;
+  };
+  const picked = CATS[k].filter(([c]) => cats.has(c));
+  if (k === 'live' && cats.has('music')) panel.append(make('h3', null, 'Genres'), chips('Genres', GENRES, st.genres, 'f-g-', false));
+  const withSubs = picked.filter(([c]) => SUBS[k][c]);
+  if (withSubs.length) {
+    panel.append(make('h3', null, 'Subcategories'));
+    for (const [c, text] of withSubs) {
+      const set = st.subs[k][c] || (st.subs[k][c] = new Set());
+      panel.append(chips(text, SUBS[k][c].split(' ').map(s => [s, subLabel(s)]), set, 'f-s-' + k + '-' + c + '-'));
+    }
+  }
+  if (focusId && document.getElementById(focusId)) document.getElementById(focusId).focus();
+}
+
+// ---------- card ----------
+function catLabels(p) {
+  const names = new Map(CATS[p.kind]);
+  return (Array.isArray(p.l.piles) ? p.l.piles : []).filter(c => c !== 'free' && names.has(c)).map(c => names.get(c));
+}
+function linkBtn(text, href, main, icon) {
+  const a = make('a', 'btn' + (main ? ' main' : ''));
+  if (icon) { const i = make('img'); i.src = icon; i.alt = ''; a.append(i); }
+  a.append(text); a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer';
+  return a;
+}
+function storeLinks(box) { for (const [name, url] of APPS) box.append(linkBtn(name, url)); }
+
+function showCard(title, build) {
+  if (!$('#card').contains(document.activeElement)) lastFocus = document.activeElement;
+  const card = $('#card'), x = make('button', 'x', '×');
+  x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.onclick = closeCard;
+  card.replaceChildren(x);
+  card.setAttribute('aria-label', title);
+  build(card);
+  card.hidden = false;
+  card.scrollTop = 0;
+  x.focus();
+}
+function closeCard() {
+  const card = $('#card');
+  if (card.hidden) return;
+  const had = card.contains(document.activeElement);
+  card.hidden = true; openId = null; render();
+  if (had && lastFocus && document.contains(lastFocus) && lastFocus !== document.body) lastFocus.focus();
+}
+
+function openCard(p) {
+  const l = p.l, name = l.display_name || l.name || 'Untitled';
+  openId = p.id;
+  showCard(name, card => {
+    if (l.icon_override) card.append(make('div', 'emo', l.icon_override));
+    card.append(make('h2', null, name));
+    if (p.kind === 'live' && l.start_date) {
+      const day = new Date(l.start_date + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+      const time = tbd(l) ? 'Time to be announced' : new Date(p.start).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+      const w = make('p'); w.append(make('strong', null, day), make('br'), time); card.append(w);
+    }
+    const tags = make('div', 'tags');
+    if (l.is_free === true) tags.append(make('span', 'tag free', 'Free'));
+    for (const t of catLabels(p)) tags.append(make('span', 'tag', t));
+    if (tags.childElementCount) card.append(tags);
+    if (l.address) card.append(make('p', 'muted', l.address));
+    if (p.kind === 'rec' && l.rating) {
+      const n = Number(l.user_ratings_total);
+      card.append(make('p', null, 'Rated ' + l.rating + ' out of 5' + (n ? ' from ' + n.toLocaleString() + ' reviews' : '')));
+    }
+    const acts = make('div', 'acts'), tix = p.kind === 'live' && safeUrl(l.ticket_link), web = p.kind === 'rec' && safeUrl(l.website);
+    if (tix) acts.append(linkBtn(l.is_free === true ? 'More info' : 'Find tickets', tix, true, './assets/icon-03.svg'));
+    if (web) acts.append(linkBtn('Visit website', web, true));
+    acts.append(linkBtn('Directions', 'https://www.google.com/maps/dir/?api=1&destination=' + parseFloat(l.latitude) + "," + parseFloat(l.longitude), !tix && !web, './assets/icon-07.svg'));
+    card.append(acts);
+    if (++cardsOpened >= 3 && !nudged) {
+      nudged = true;
+      const box = make('div', 'nudge'), later = make('button', 'later', 'Not now');
+      later.type = 'button'; later.onclick = () => { box.remove(); card.querySelector('.x').focus(); };
+      box.append(make('p', null, 'Want to post your own plans and bring friends along? That part lives in the app.'));
+      storeLinks(box); box.append(later); card.append(box);
+    }
+  });
+  render();
+}
+
+function openList(members) {
+  openId = null;
+  showCard(members.length + ' things here', card => {
+    card.append(make('h2', null, members.length + ' things here'));
+    const ul = make('ul', 'list');
+    for (const p of members) {
+      const li = make('li'), b = make('button');
+      b.type = 'button';
+      b.append(make('span', 'e', p.l.icon_override || ''), make('span', null, p.l.display_name || p.l.name || 'Untitled'));
+      b.onclick = () => openCard(p);
+      li.append(b); ul.append(li);
+    }
+    card.append(ul);
+  });
+}
+
+// ---------- city, locate, app links ----------
+async function setCity(c, fly) {
+  if (c === city) return;
+  city = c;
+  syncControls();
+  closeCard();
+  const [label, lat, lng] = CITIES[c];
+  if (fly) go({ center: [lng, lat], zoom: 13.5 });
+  if (!cache[c]) { C = null; $('#snap').textContent = ''; refresh(); }
+  try {
+    if (!cache[c]) cache[c] = prepare(await (c === CITY0 && FIRST ? FIRST : fetch('./data/' + c + '.json').then(r => { if (!r.ok) throw r.status; return r.json(); })));
+  } catch (e) {
+    if (c === CITY0) FIRST = null; // the early fetch failed: retries fetch fresh
+    if (city === c) { city = null; syncControls(); $('#count').textContent = 'Could not load ' + label + ' right now. Tap it to try again.'; }
+    return;
+  }
+  if (city !== c) return;
+  C = cache[c];
+  const ref = C.ref;
+  st.T = localDay(ref); st.T1 = localDay(new Date(ref).setDate(new Date(ref).getDate() + 1)); st.until = ref + 48 * 3600e3;
+  $('#snap').textContent = isFinite(C.gen) ? 'Snapshot from ' + new Date(C.gen).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+  refresh();
+}
+
+for (const c in CITIES) {
+  const b = make('button', 'pill', CITIES[c][0]);
+  b.type = 'button'; b.dataset.c = c; b.onclick = () => setCity(c, true);
+  $('#cities').append(b);
+}
+
+let toastT = 0;
+function toast(text) { $('#toast').textContent = text; clearTimeout(toastT); toastT = setTimeout(() => $('#toast').textContent = '', 4500); }
+
+$('#locate').onclick = () => {
+  if (!navigator.geolocation) return toast('Location is not available in this browser.');
+  navigator.geolocation.getCurrentPosition(pos => {
+    const { latitude: la, longitude: lo } = pos.coords, R = Math.PI / 180;
+    const km = (a, b) => 12742 * Math.asin(Math.sqrt(Math.sin((b[0] - a[0]) * R / 2) ** 2 + Math.cos(a[0] * R) * Math.cos(b[0] * R) * Math.sin((b[1] - a[1]) * R / 2) ** 2));
+    let best = null, bd = Infinity;
+    for (const c in CITIES) { const d = km([la, lo], [CITIES[c][1], CITIES[c][2]]); if (d < bd) { bd = d; best = c; } }
+    if (bd > 80) { toast('We are not in your city yet. Showing Vancouver.'); setCity('vancouver', true); return; }
+    setCity(best, false);
+    go({ center: [lo, la], zoom: 14 });
+  }, () => toast('We could not get your location.'), { timeout: 10000 });
+};
+
+$('#barpin').innerHTML = '<path d="' + RING + DOT + '"/>';
+storeLinks($('#apps'));
+const setApps = open => { $('#apps').hidden = !open; $('#getapp').setAttribute('aria-expanded', open); if (open) $('#apps a').focus(); };
+$('#getapp').onclick = () => setApps($('#apps').hidden);
+$('#apps .x').onclick = () => { setApps(false); $('#getapp').focus(); };
+
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (openPanel) closePanel(true);
+  else if (!$('#apps').hidden) { setApps(false); $('#getapp').focus(); }
+  else closeCard();
+});
+document.addEventListener('pointerdown', e => {
+  if (openPanel && !e.target.closest('#panel, .type')) closePanel();
+  if (!$('#apps').hidden && !e.target.closest('#apps, #getapp')) setApps(false);
+});
+
+setCity(CITY0, false);
+</script>
+</body>
+</html>
