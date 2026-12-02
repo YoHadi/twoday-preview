@@ -46,6 +46,12 @@ h1 { font: 700 clamp(30px, 5.2vw, 64px)/.98 var(--head); text-transform: upperca
 .btns { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 24px; }
 
 .stage { position: relative; max-width: 1180px; margin: clamp(28px, 4vw, 48px) auto 0; padding: 0 clamp(0px, 3vw, 32px); }
+.duo { display: grid; gap: clamp(24px, 3vw, 40px); align-items: center; }
+/* The demo video sits in a phone beside the map: the final cut is vertical (9:16). */
+.phone { margin: 0 auto; width: min(280px, 72vw); }
+.phone video { display: block; width: 100%; aspect-ratio: 9 / 16; object-fit: cover; background: var(--ink); border: 10px solid var(--ink); border-radius: 40px; box-shadow: 0 18px 40px rgba(18,18,18,.25); }
+.phone figcaption { text-align: center; font-size: 14px; margin-top: 12px; }
+@media (min-width: 1000px) { .stage { max-width: 1320px; } .duo { grid-template-columns: minmax(0, 1fr) 280px; } }
 .stage iframe { display: block; width: 100%; height: min(78vh, 760px); min-height: 560px; border: 0; border-radius: 28px; background: #EEF3F6; outline: 6px solid var(--white); }
 .cap { text-align: center; font-size: 14px; margin: 16px auto 0; max-width: 60ch; padding: 0 16px; }
 
@@ -79,7 +85,15 @@ footer a { font-weight: 600; }
     </section>
 
     <section class="stage" aria-label="Try the TwøDay map">
-      <iframe src="try/index.html" title="Try the TwøDay map" allow="geolocation"></iframe>
+      <div class="duo">
+        <iframe src="try/index.html" title="Try the TwøDay map" allow="geolocation"></iframe>
+        <figure class="phone">
+          <video controls playsinline preload="none" aria-label="TwøDay demo video" poster="https://static.wixstatic.com/media/b91517_56bdf809806241b784b7452694b1de20f002.jpg">
+            <source src="https://video.wixstatic.com/video/b91517_56bdf809806241b784b7452694b1de20/720p/mp4/file.mp4" type="video/mp4">
+          </video>
+          <figcaption>Placeholder video. The final demo cut goes here.</figcaption>
+        </figure>
+      </div>
       <p class="cap">Real pins for Vancouver, Toronto, Seattle and Calgary. Zoom out to see pins group, tap one for details.</p>
     </section>
   </main>

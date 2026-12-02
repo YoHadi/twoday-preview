@@ -13,7 +13,19 @@
   // start the city fetch before the 800 KB map library downloads
   var CITY0 = (new URLSearchParams(location.search).get('city') || '').toLowerCase();
   if (!/^(vancouver|toronto|seattle|calgary)$/.test(CITY0)) CITY0 = 'vancouver';
-  var FIRST = fetch('./data/' + CITY0 + '.json').then(function (r) { if (!r.ok) throw r.status; return r.json(); });
+  // On the Wix page (BRIDGE is set by scripts/build_wix.py) the page code answers with live pins; standalone reads the snapshot files.
+  function loadCity(c) {
+    if (!window.BRIDGE) return fetch('./data/' + c + '.json').then(function (r) { if (!r.ok) throw r.status; return r.json(); });
+    return new Promise(function (ok, no) {
+      function ask() { parent.postMessage({ pins: c }, '*'); } // the page code may not be listening yet, so keep asking
+      var again = setInterval(ask, 1500), giveUp = setTimeout(function () { done(); no('timeout'); }, 25000);
+      function done() { clearInterval(again); clearTimeout(giveUp); removeEventListener('message', on); }
+      function on(e) { var d = e.data; if (e.source !== parent || !d || d.pins !== c) return; done(); d.data ? ok(d.data) : no(d.error || 'empty'); }
+      addEventListener('message', on); ask();
+    });
+  }
+  var FIRST = loadCity(CITY0);
+  FIRST.catch(function () {}); // setCity reports the failure; this only stops an early "uncaught" console error
 </script>
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" integrity="sha384-SYKAG6cglRMN0RVvhNeBY0r3FYKNOJtznwA0v7B5Vp9tr31xAHsZC0DqkQ/pZDmj" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/supercluster@8.0.1/dist/supercluster.min.js" integrity="sha384-HkQmq7PC2BUVUkCsRUnOyzpliMb5M4pVPnjEiyI92tdS8buRHN6ZnehP1n1Acj84" crossorigin="anonymous"></script>
@@ -398,7 +410,7 @@ function prepare(data) {
       p.start = at(l.start_date, tbd(l) ? '00:00:00' : l.start_time);
       p.past = endAt(l, p.start) < now;
     }
-    if (kind === 'rec') p.score = (parseFloat(l.rating) || 0) * 50 + Math.min(Number(l.user_ratings_total) || 0, 200);
+    if (kind === 'rec') p.score = (parseFloat(l.rating) || 0) * 50 + Math.min(Number(l.user_ratings_total ?? l.reviews) || 0, 200);
     pins.push(p);
   }
   const stale = pins.filter(p => p.kind === 'live' && !p.past).length < 20;
@@ -714,10 +726,10 @@ function openCard(p) {
     if (tags.childElementCount) card.append(tags);
     if (l.address) card.append(make('p', 'muted', l.address));
     if (p.kind === 'rec' && l.rating) {
-      const n = Number(l.user_ratings_total);
+      const n = Number(l.user_ratings_total ?? l.reviews);
       card.append(make('p', null, 'Rated ' + l.rating + ' out of 5' + (n ? ' from ' + n.toLocaleString() + ' reviews' : '')));
     }
-    const acts = make('div', 'acts'), tix = p.kind === 'live' && safeUrl(l.ticket_link), web = p.kind === 'rec' && safeUrl(l.website);
+    const acts = make('div', 'acts'), tix = p.kind === 'live' && safeUrl(l.ticket_link || (l.links || [])[0]), web = p.kind === 'rec' && safeUrl(l.website);
     if (tix) acts.append(linkBtn(l.is_free === true ? 'More info' : 'Find tickets', tix, true, './assets/icon-03.svg'));
     if (web) acts.append(linkBtn('Visit website', web, true));
     acts.append(linkBtn('Directions', 'https://www.google.com/maps/dir/?api=1&destination=' + parseFloat(l.latitude) + "," + parseFloat(l.longitude), !tix && !web, './assets/icon-07.svg'));
@@ -759,7 +771,7 @@ async function setCity(c, fly) {
   if (fly) go({ center: [lng, lat], zoom: 13.5 });
   if (!cache[c]) { C = null; $('#snap').textContent = ''; refresh(); }
   try {
-    if (!cache[c]) cache[c] = prepare(await (c === CITY0 && FIRST ? FIRST : fetch('./data/' + c + '.json').then(r => { if (!r.ok) throw r.status; return r.json(); })));
+    if (!cache[c]) cache[c] = prepare(await (c === CITY0 && FIRST ? FIRST : loadCity(c)));
   } catch (e) {
     if (c === CITY0) FIRST = null; // the early fetch failed: retries fetch fresh
     if (city === c) { city = null; syncControls(); $('#count').textContent = 'Could not load ' + label + ' right now. Tap it to try again.'; }
@@ -769,7 +781,7 @@ async function setCity(c, fly) {
   C = cache[c];
   const ref = C.ref;
   st.T = localDay(ref); st.T1 = localDay(new Date(ref).setDate(new Date(ref).getDate() + 1)); st.until = ref + 48 * 3600e3;
-  $('#snap').textContent = isFinite(C.gen) ? 'Snapshot from ' + new Date(C.gen).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+  $('#snap').textContent = isFinite(C.gen) ? (window.BRIDGE ? 'Updated ' : 'Snapshot from ') +new Date(C.gen).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
   refresh();
 }
 
