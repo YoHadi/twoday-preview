@@ -31,129 +31,157 @@
 <script src="https://unpkg.com/supercluster@8.0.1/dist/supercluster.min.js" integrity="sha384-HkQmq7PC2BUVUkCsRUnOyzpliMb5M4pVPnjEiyI92tdS8buRHN6ZnehP1n1Acj84" crossorigin="anonymous"></script>
 <style>
 :root {
-  --ink: #121212; --sky: #2CC1F2; --white: #FFFFFF; --paper: #FAFAFA; --surface: #FFFFFF;
-  --card: #FAFAFA; --muted: #5B6670; --border: #E3E8EC; --rec: #34C759; --hi: #8B5CF6; --gold: #FFD700;
-  --lift: 0 6px 22px rgba(18, 18, 18, .10);
+  --ink: #121212; --sky: #2CC1F2; --white: #FFFFFF; --cloud: #EAF8FE;
+  --line: #D9DEE2; --soft: rgba(18, 18, 18, .7); --rec: #34C759; --hi: #8B5CF6; --gold: #FFD700;
+  /* the one shadow, only for things floating over the map */
+  --float: 0 4px 18px rgba(18, 18, 18, .12);
+  --r: 16px;
   --head: "Helvetica Neue", Helvetica, Arial, sans-serif;
   --emoji: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
 }
 * { box-sizing: border-box; }
-html, body { height: 100%; margin: 0; overflow: hidden; background: var(--paper); color: var(--ink);
-  font: 14px/1.4 Inter, system-ui, sans-serif; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: var(--white); color: var(--ink);
+  font: 14px/1.45 Inter, system-ui, sans-serif; }
 body { display: flex; flex-direction: column; }
 button { font: inherit; color: inherit; cursor: pointer; }
-:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 #stage { position: relative; flex: 1; min-height: 0; }
 #map { position: absolute; inset: 0; z-index: 0; }
-.pill { border: 1px solid var(--border); background: var(--surface); border-radius: 999px; padding: 6px 12px;
-  white-space: nowrap; font-weight: 600; font-size: 13px; }
-.pill[aria-pressed="true"] { background: var(--sky); color: var(--ink); border-color: var(--sky); }
+h1, h2, h3 { font-family: var(--head); text-transform: uppercase; font-weight: 700; letter-spacing: -0.01em; margin: 0; }
 
-#top { position: absolute; top: 10px; left: 10px; right: 10px; bottom: 56px; display: flex; flex-direction: column; gap: 8px;
+/* controls: 40px pills; selected is always ink with white text */
+.pill, .seg button, .tog, .chev { min-height: 40px; border-radius: 999px; font-weight: 600; font-size: 13px; white-space: nowrap; }
+.pill { border: 1px solid var(--line); background: var(--white); padding: 0 14px; }
+.pill[aria-pressed="true"], .seg button[aria-pressed="true"], .chev[aria-expanded="true"] { background: var(--ink); color: var(--white); border-color: var(--ink); }
+
+#top { position: absolute; top: 12px; left: 12px; right: 12px; bottom: 96px; display: flex; flex-direction: column; gap: 8px;
   align-items: flex-start; pointer-events: none; z-index: 2; }
 #top > * { pointer-events: auto; flex: none; }
-.row { display: flex; gap: 6px; align-items: center; max-width: 100%; }
-#row1 { width: 100%; }
-#row1 h1 { margin: 0; display: flex; flex: none; }
-#logo { box-sizing: content-box; height: 20px; width: auto; flex: none; margin-right: 6px; padding: 8px 12px;
-  background: var(--sky); border-radius: 999px; }
-@media (min-width: 720px) { #logo { height: 24px; } }
-@media (max-width: 719px) {
-  #top { bottom: 84px; }
-  #count, #snap { position: absolute; left: 0; }
-  #count { bottom: -50px; max-width: calc(100% - 124px); }
-  #snap { bottom: -74px; }
-}
-#cities { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 3px; }
+#tools { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; max-width: 100%; padding: 10px;
+  background: var(--white); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--float); }
+.tr { display: flex; align-items: center; gap: 8px; max-width: 100%; }
+#tools h1 { display: flex; flex: none; margin: 0 8px 0 6px; }
+#logo { height: 22px; width: auto; }
+.seg { display: flex; border: 1px solid var(--line); border-radius: 999px; padding: 2px; min-width: 0; }
+.seg button { border: 0; background: none; padding: 0 14px; }
+#cities { overflow-x: auto; scrollbar-width: none; }
 #cities::-webkit-scrollbar { display: none; }
-#row2 { flex-wrap: wrap; }
-.type { display: flex; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); }
-.type button { background: none; border: 0; border-radius: 999px; padding: 6px 10px; font-weight: 700; font-size: 13px;
-  display: flex; align-items: center; gap: 6px; }
-.type .chev { padding: 6px 10px 6px 4px; }
-.type .chev svg { width: 12px; height: 12px; transition: transform .15s; }
-.type .chev[aria-expanded="true"] svg { transform: rotate(180deg); }
-.type.on { color: var(--ink); }
-#t-live.on { background: var(--sky); border-color: var(--sky); }
-#t-rec.on { background: var(--rec); border-color: var(--rec); }
-.type img { width: 18px; height: 13px; }
-.type .on-ic { display: none; }
-.type.on .on-ic { display: block; } .type.on .off-ic { display: none; }
-.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--rec); }
-.type.on .dot { background: var(--ink); }
-#days { display: flex; background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 2px; }
-#days button { border: 0; background: none; border-radius: 999px; padding: 4px 10px; font-weight: 600; font-size: 13px; }
-#days button[aria-pressed="true"] { background: var(--sky); color: var(--ink); }
-#count { background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 4px 12px; font-size: 13px; color: var(--ink); }
-#count button { background: none; border: 0; color: var(--ink); font-weight: 700; text-decoration: underline; padding: 0 0 0 4px; }
-
-#panel { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 12px 14px; box-shadow: var(--lift);
-  width: min(340px, 100%); flex: 0 1 auto !important; min-height: 0; overflow: auto; }
-#panel h2, #panel h3, #card h2 { font-family: var(--head); text-transform: uppercase; font-weight: 700; letter-spacing: -0.01em; margin: 0; }
-#panel h2 { font-size: 15px; margin-bottom: 6px; }
-#panel h3 { font-size: 13px; margin: 12px 0 6px; }
-#panel label { display: flex; gap: 10px; align-items: center; padding: 6px 0; cursor: pointer; }
-#panel input { width: 18px; height: 18px; accent-color: var(--ink); margin: 0; }
-.cap { margin: 8px 0 4px; color: var(--muted); font-size: 12px; }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.chips .pill { padding: 4px 10px; font-size: 12px; }
-
-#locate { position: absolute; right: 10px; bottom: 44px; z-index: 2; display: flex; align-items: center; gap: 6px; }
-#locate img { width: 16px; height: 16px; }
-#snap { font-size: 11px; color: var(--muted); background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 2px 10px; }
+#cities .pill { border-color: transparent; flex: none; }
+.type { display: flex; align-items: center; border: 1px solid var(--line); border-radius: 999px; padding: 2px; }
+.tog { display: flex; align-items: center; gap: 8px; border: 0; background: none; padding: 0 12px 0 10px; color: var(--soft); }
+.tog[aria-pressed="true"] { color: var(--ink); }
+.chev { border: 0; background: none; padding: 0 12px; font-weight: 700; }
+/* key dot in the pin colour: filled when the layer is on, an empty ring when off */
+.dot { width: 10px; height: 10px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 2px var(--ink); }
+#t-live.on .dot { background: var(--sky); box-shadow: inset 0 0 0 1px var(--ink); }
+#t-rec.on .dot { background: var(--rec); box-shadow: inset 0 0 0 1px var(--ink); }
+.tog[aria-pressed="false"] { text-decoration: line-through; }
+#meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; padding: 0 6px; font-size: 12.5px; color: var(--soft); }
+#count { color: var(--ink); font-weight: 600; }
+#count button { min-height: 40px; background: none; border: 0; color: var(--ink); font-weight: 700; text-decoration: underline; padding: 0 0 0 6px; }
 #snap:empty { display: none; }
-#toast { position: absolute; left: 50%; bottom: 90px; transform: translateX(-50%); z-index: 5; background: var(--ink);
-  color: var(--white); border-radius: 999px; padding: 8px 14px; font-weight: 600; max-width: calc(100% - 24px); text-align: center; }
+@media (max-width: 719px) {
+  #top { top: 8px; left: 8px; right: 8px; }
+  #tools { width: 100%; padding: 8px; }
+  .tr { flex-wrap: wrap; width: 100%; }
+  #tools h1 { margin: 0 4px 0 6px; }
+  #logo { height: 18px; }
+  #cities { flex: 1 1 0; }
+  #days { flex-basis: 100%; }
+  #days button { flex: 1; }
+  .type { flex: 1 1 auto; }
+  .pill, .seg button, .tog, .chev { min-height: 36px; }
+  #tools { gap: 6px; padding: 6px; }
+  .tog { flex: 1; padding: 0 6px; gap: 5px; font-size: 12.5px; }
+  .chev { padding: 0 8px; font-size: 12.5px; }
+  /* an open card keeps only the first toolbar row, so the map stays visible */
+  #stage:has(#card:not([hidden])) #tools .tr + .tr, #stage:has(#card:not([hidden])) #meta { display: none; }
+}
+
+#panel { width: min(360px, 100%); flex: 0 1 auto !important; min-height: 0; overflow: auto; overscroll-behavior: contain;
+  padding: 0 16px 12px; background: var(--white); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--float);
+  scrollbar-width: thin; scrollbar-color: var(--ink) transparent; }
+/* heading and bottom edge stay put, so a cut-off row reads as "scroll for more" */
+#panel h2 { position: sticky; top: 0; z-index: 1; margin: 0 -16px 4px; padding: 14px 16px 10px; font-size: 16px;
+  background: var(--white); border-bottom: 1px solid var(--line); }
+#panel::after { content: ""; display: block; position: sticky; bottom: -12px; height: 12px; margin: 0 -16px -12px;
+  background: var(--white); border-top: 1px solid var(--line); }
+#panel h3 { font-size: 13px; margin: 16px 0 4px; }
+#panel label { display: flex; gap: 12px; align-items: center; min-height: 40px; cursor: pointer; }
+#panel input { appearance: none; -webkit-appearance: none; flex: none; width: 20px; height: 20px; margin: 0; cursor: pointer;
+  border: 2px solid var(--ink); border-radius: 5px; background: var(--white) center / 14px no-repeat; }
+#panel input:checked { background-color: var(--ink);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M2.5 7.5l3 3 6-7' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.cap { margin: 10px 0 6px; color: var(--soft); font-size: 12.5px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips .pill { padding: 0 12px; font-size: 12.5px; }
+
+#locate { position: absolute; right: 12px; bottom: 40px; z-index: 2; display: flex; align-items: center; gap: 8px;
+  min-height: 44px; padding: 0 16px 0 12px; font-weight: 700; box-shadow: var(--float); }
+#locate img { width: 18px; height: 18px; }
+#toast { position: absolute; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 5; background: var(--ink); box-shadow: var(--float);
+  color: var(--white); border-radius: 999px; padding: 10px 16px; font-weight: 600; max-width: calc(100% - 24px); text-align: center; }
 #toast:empty { display: none; }
 
-#card { position: absolute; z-index: 4; left: 0; right: 0; bottom: 0; max-height: 50%; overflow: auto;
-  background: var(--surface); border-radius: 20px 20px 0 0; border-top: 1px solid var(--border); padding: 16px 16px 18px;
-  box-shadow: var(--lift); }
+#card { position: absolute; z-index: 4; left: 0; right: 0; bottom: 0; max-height: 55%; overflow: auto;
+  background: var(--white); border-radius: var(--r) var(--r) 0 0; border-top: 1px solid var(--line); padding: 20px 20px 22px;
+  box-shadow: var(--float); }
 #card:not([hidden]) { animation: cardin .22s cubic-bezier(.2, .8, .3, 1); }
-@keyframes cardin { from { transform: translateY(18px); opacity: 0; } }
+@keyframes cardin { from { transform: translateY(12px); opacity: 0; } }
 @media (min-width: 720px) {
-  #card { left: auto; right: 12px; top: 12px; bottom: auto; width: 340px; max-height: calc(100% - 24px);
-    border-radius: 20px; border: 1px solid var(--border); }
+  #card { left: auto; right: 12px; top: 12px; bottom: auto; width: 360px; max-height: calc(100% - 24px);
+    border-radius: var(--r); border: 1px solid var(--line); }
+  /* keep the toolbar clear of the open card; its rows wrap instead of hiding behind it */
+  #stage:has(#card:not([hidden])) #tools { max-width: calc(100% - 384px); }
+  .tr { flex-wrap: wrap; }
 }
-#card .x { position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--border);
-  background: var(--card); font-size: 20px; line-height: 1; }
-#card .emo { font-size: 34px; line-height: 1; font-family: var(--emoji); }
-#card h2 { font-size: 20px; line-height: 1.15; margin: 8px 44px 8px 0; overflow-wrap: anywhere; }
-#card p { margin: 6px 0; }
-#card .muted { color: var(--muted); }
-.tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
-.tag { background: var(--card); border: 1px solid var(--border); border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 600; }
-.tag.free { background: var(--rec); border-color: var(--rec); color: var(--ink); }
-.acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.btn { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 9px 16px; font-weight: 700;
-  text-decoration: none; border: 1px solid var(--border); background: var(--surface); color: var(--ink); }
-.btn.main { background: var(--sky); border-color: var(--sky); color: var(--ink); }
-.btn img { width: 16px; height: 16px; }
-.list { list-style: none; margin: 8px 0 0; padding: 0; }
-.list button { width: 100%; text-align: left; display: flex; gap: 10px; align-items: center; background: var(--card);
-  border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; margin-bottom: 6px; }
+#card .x { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
+  border-radius: 50%; border: 1px solid var(--line); background: var(--white); font-size: 22px; line-height: 1; }
+#card .emo { font-size: 32px; line-height: 1; font-family: var(--emoji); }
+#card h2 { font-size: 22px; line-height: 1.1; margin: 10px 52px 12px 0; overflow-wrap: break-word; text-wrap: balance; }
+#card p { margin: 8px 0; }
+/* date and time on one line: the script writes <strong>day</strong><br>time */
+#card p:has(> strong) { font-size: 15px; font-weight: 600; }
+#card p:has(> strong) br { display: none; }
+#card p > strong { font-weight: inherit; }
+#card p > strong::after { content: " \00B7 "; }
+#card .muted { color: var(--soft); }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+.tag { border: 1px solid var(--ink); border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; }
+.acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 999px;
+  font-weight: 700; text-decoration: none; border: 1.5px solid var(--ink); background: var(--white); color: var(--ink); }
+.btn.main { background: var(--ink); color: var(--white); }
+.btn img { width: 18px; height: 18px; }
+.btn.main img { display: none; } /* Val's icons come in ink and sky only, never recoloured */
+.list { list-style: none; margin: 4px 0 0; padding: 0; }
+.list li + li { border-top: 1px solid var(--line); }
+.list button { width: 100%; min-height: 48px; text-align: left; display: flex; gap: 12px; align-items: center; background: none;
+  border: 0; padding: 10px 0; font-weight: 600; }
 .list .e { font-size: 20px; font-family: var(--emoji); }
-.nudge { margin-top: 14px; background: var(--sky); color: var(--ink); border-radius: 16px; padding: 12px 14px; }
-.nudge p { margin: 0 0 8px; font-weight: 600; }
-.nudge .btn { background: var(--ink); color: var(--white); border-color: var(--ink); padding: 7px 14px; }
-.nudge .later { background: none; border: 0; color: var(--ink); text-decoration: underline; font-weight: 600; padding: 7px 4px; }
-.nudge :focus-visible, #bar :focus-visible { outline-color: var(--ink); }
+.nudge { margin-top: 18px; background: var(--sky); color: var(--ink); border-radius: var(--r); padding: 16px; }
+.nudge p { margin: 0 0 12px; font-weight: 600; }
+.nudge .btn { background: var(--ink); color: var(--white); margin: 0 6px 6px 0; }
+.nudge .later { min-height: 44px; background: none; border: 0; color: var(--ink); text-decoration: underline; font-weight: 700; padding: 0 6px; }
 
-#bar { position: relative; overflow: clip; flex: none; background: var(--sky); color: var(--ink); display: flex;
-  align-items: center; gap: 12px; padding: 10px 14px; min-height: 56px; }
-#bar p { margin: 0; font-size: 13px; font-weight: 600; flex: 1; position: relative; }
-#barpin { position: absolute; left: -70px; top: -84px; width: 220px; height: 220px; fill: #fff; opacity: .55; }
-#bar { padding-left: 84px; }
-@media (max-width: 479px) { #barpin, #bar .more { display: none; } #bar { padding-left: 14px; } }
-#getapp { position: relative; background: var(--ink); color: var(--white); border: 0; border-radius: 999px; padding: 9px 16px;
-  font-weight: 700; white-space: nowrap; }
-#apps { position: absolute; right: 10px; bottom: 10px; z-index: 6; background: var(--surface); color: var(--ink);
-  border: 1px solid var(--border); box-shadow: var(--lift); border-radius: 20px; padding: 14px; width: min(280px, calc(100% - 20px)); }
-#apps p { margin: 0 0 10px; font-weight: 700; font-family: var(--head); }
-#apps p.more { font: 400 13px/1.4 Inter, system-ui, sans-serif; margin-right: 30px; }
-#apps .btn { background: var(--ink); color: var(--white); border-color: var(--ink); margin: 0 6px 6px 0; }
-#apps .x { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; border: 0; background: none; font-size: 20px; color: var(--ink); }
-#apps :focus-visible { outline-color: var(--ink); }
+#bar { position: relative; overflow: hidden; flex: none; display: flex; align-items: center; gap: 16px; min-height: 64px;
+  padding: 10px 16px 10px 150px; background: var(--sky); color: var(--ink); }
+/* Val's pin, large and cropped off the left edge like her social kit */
+#barpin { position: absolute; left: -64px; top: -40px; width: 200px; height: 200px; fill: var(--white); }
+#bar p { position: relative; flex: 1; margin: 0; max-width: 62ch; font-size: 14px; font-weight: 600; }
+@media (max-width: 479px) {
+  #bar { padding-left: 92px; }
+  #barpin { left: -50px; top: -22px; width: 130px; height: 130px; }
+  #bar .more { display: none; }
+}
+#getapp { position: relative; flex: none; min-height: 44px; padding: 0 20px; border: 0; border-radius: 999px;
+  background: var(--ink); color: var(--white); font-weight: 700; white-space: nowrap; }
+#apps { position: absolute; right: 12px; bottom: 12px; z-index: 6; width: min(300px, calc(100% - 24px)); padding: 18px;
+  background: var(--white); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--float); }
+#apps p { margin: 0 0 8px; font: 700 16px/1.2 var(--head); text-transform: uppercase; letter-spacing: -0.01em; }
+#apps p.more { margin: 0 36px 14px 0; font: 400 13px/1.45 Inter, system-ui, sans-serif; text-transform: none; letter-spacing: 0; }
+#apps .btn { display: flex; width: 100%; margin-top: 8px; background: var(--ink); color: var(--white); }
+#apps .x { position: absolute; top: 6px; right: 6px; width: 44px; height: 44px; border: 0; background: none; font-size: 22px; color: var(--ink); }
 [hidden] { display: none !important; }
 
 .pin, .gpin { cursor: pointer; }
@@ -161,7 +189,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .in { position: relative; width: 100%; height: 100%; transform-origin: 50% 95%; transition: transform .14s ease-out; }
 .pin:hover .in, .gpin:hover .in, .pin:focus-visible .in, .gpin:focus-visible .in { transform: translateY(-2px) scale(1.06); }
 .pin.open .in { transform: scale(1.2); }
-.land .in { animation: land .26s cubic-bezier(.34, 1.56, .64, 1) var(--d, 0ms) backwards; }
+.land .in { animation: land .26s cubic-bezier(.2, .8, .3, 1) var(--d, 0ms) backwards; }
 .press .in { animation: press .14s ease-out; }
 @keyframes land { from { transform: scale(.6); opacity: 0; } }
 @keyframes press { 50% { transform: scale(.94); } }
@@ -184,29 +212,32 @@ button { font: inherit; color: inherit; cursor: pointer; }
 <main id="stage">
   <div id="map" role="region" aria-label="Map of things to do"></div>
   <div id="top">
-    <div class="row" id="row1">
-      <h1><img id="logo" src="./assets/twoday_logo_3.2.svg" alt="TwøDay"></h1>
-      <div id="cities" role="group" aria-label="City"></div>
-    </div>
-    <div class="row" id="row2">
-      <div class="type on" id="t-live">
-        <button type="button" class="tog" aria-pressed="true" data-k="live">
-          <img class="off-ic" src="./assets/icon-04.svg" alt=""><img class="on-ic" src="./assets/icon-03.svg" alt="">Live Events</button>
-        <button type="button" class="chev" data-k="live" aria-expanded="false" aria-controls="panel" aria-label="Live Events categories"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    <div id="tools">
+      <div class="tr">
+        <h1><img id="logo" src="./assets/twoday_logo_1.svg" alt="TwøDay"></h1>
+        <div id="cities" class="seg" role="group" aria-label="City"></div>
+        <div id="days" class="seg" role="group" aria-label="When">
+          <button type="button" data-d="today" aria-pressed="false">Today</button>
+          <button type="button" data-d="tomorrow" aria-pressed="false">Tomorrow</button>
+          <button type="button" data-d="48" aria-pressed="true">48 hours</button>
+        </div>
       </div>
-      <div class="type on" id="t-rec">
-        <button type="button" class="tog" aria-pressed="true" data-k="rec"><span class="dot"></span>Recreation</button>
-        <button type="button" class="chev" data-k="rec" aria-expanded="false" aria-controls="panel" aria-label="Recreation categories"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      <div class="tr">
+        <div class="type on" id="t-live">
+          <button type="button" class="tog" aria-pressed="true" data-k="live"><span class="dot"></span>Live Events</button>
+          <button type="button" class="chev" data-k="live" aria-expanded="false" aria-controls="panel" aria-label="Filter Live Events">Filter</button>
+        </div>
+        <div class="type on" id="t-rec">
+          <button type="button" class="tog" aria-pressed="true" data-k="rec"><span class="dot"></span>Recreation</button>
+          <button type="button" class="chev" data-k="rec" aria-expanded="false" aria-controls="panel" aria-label="Filter Recreation">Filter</button>
+        </div>
       </div>
-      <div id="days" role="group" aria-label="When">
-        <button type="button" data-d="today" aria-pressed="false">Today</button>
-        <button type="button" data-d="tomorrow" aria-pressed="false">Tomorrow</button>
-        <button type="button" data-d="48" aria-pressed="true">48 hours</button>
+      <div id="meta">
+        <div id="count" role="status">Loading pins</div>
+        <div id="snap"></div>
       </div>
     </div>
     <div id="panel" role="group" hidden></div>
-    <div id="count" role="status">Loading pins</div>
-    <div id="snap"></div>
   </div>
   <button type="button" id="locate" class="pill"><img src="./assets/icon-01.svg" alt="">Locate me</button>
   <div id="toast" role="status"></div>
@@ -214,12 +245,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
   <div id="apps" role="dialog" aria-label="Get the app" hidden>
     <button type="button" class="x" aria-label="Close">&times;</button>
     <p>Get TwøDay</p>
-    <p class="more">The app adds your own activities, friends and live updates.</p>
+    <p class="more">In the app you can create your own activities and match with groups.</p>
   </div>
 </main>
 <div id="bar">
   <svg id="barpin" viewBox="0 0 1024 1024" aria-hidden="true"></svg>
-  <p>This is a preview.<span class="more"> The app adds your own activities, friends and live updates.</span></p>
+  <p>A taste of the app.<span class="more"> In the app you can create your own activities and match with groups.</span></p>
   <button type="button" id="getapp" aria-expanded="false" aria-controls="apps">Get the app</button>
 </div>
 
@@ -231,7 +262,7 @@ const CITIES = { vancouver: ['Vancouver', 49.2827, -123.1207], toronto: ['Toront
 const COL = { live: '#2CC1F2', rec: '#34C759', hi: '#8B5CF6' };
 // the app's segment order is blue, green, red, purple; the red tier never appears in these snapshots
 const ORDER = ['live', 'rec', 'hi'];
-const APPS = [['App Store', 'https://apps.apple.com/app/id6743925359'], ['Google Play', 'https://play.google.com/store/apps/details?id=twoday.app']];
+const APPS = [['Download on the App Store', 'https://apps.apple.com/app/id6743925359'], ['Get it on Google Play', 'https://play.google.com/store/apps/details?id=twoday.app']];
 // Val's pin (twoday_icon_favicon_components_map_pin.svg): the two ring halves, then the centre dot
 const RING = 'M875.57,181.54c134.22,178.2,120.28,432.52-42.01,594.81-112.08,112.08-321.55,247.65-321.55,247.65l-273.19-205.65,155.81-156.55-2.16,33.62c-1.17,16.9,0,32.51,24.3,38.49,103.07,35.04,221.63,11.6,303.79-70.56,99.62-99.68,113.06-252.9,40.28-367.01l114.73-114.79ZM190.47,133.18C352.57-28.92,606.58-43.05,784.72,90.81l1.23-.43-155.56,156.3,2.1-32.26c1.11-16.9,2.96-29.11-24.24-38.43-103.26-35.59-222.37-12.21-304.77,70.2-99.68,99.68-113.06,252.9-40.28,367.01l-114.79,114.73C14.18,549.72,28.18,295.41,190.47,133.18Z';
 const DOT = 'M393.53,336.3c65.45-65.44,171.54-65.44,236.98,0,65.45,65.45,65.45,171.54,0,236.98-65.45,65.38-171.54,65.38-236.98,0-65.45-65.44-65.45-171.54,0-236.98Z';
@@ -433,7 +464,8 @@ try {
   map = new maplibregl.Map({
     container: 'map', style: 'https://tiles.openfreemap.org/styles/positron',
     center: [CITIES[CITY0][2], CITIES[CITY0][1]], zoom: 13.5, minZoom: 9.5,
-    attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false
+    attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false,
+    cooperativeGestures: true // page scrolls past the map; ctrl+scroll or two fingers moves it
   });
 } catch (e) { $('#count').textContent = 'The map could not load. Please refresh the page.'; throw e; }
 map.once('style.load', () => styled = true);

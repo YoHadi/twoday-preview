@@ -1,0 +1,252 @@
+/* TwøDay preview site: one shared design system. Flat sky, ink and white (Val's brand). */
+
+/* Tokens: brand colours, type families, the one type scale, grid width and gutter. */
+:root {
+  --sky: #2CC1F2; --ink: #121212; --white: #FFFFFF; --cloud: #EAF8FE;
+  --head: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --body: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --t-display: clamp(36px, 5vw, 80px);
+  --t-h1: clamp(40px, 6vw, 88px);
+  --t-h2: clamp(30px, 4vw, 56px);
+  --t-h3: 22px;
+  --t-lead: clamp(18px, 1.5vw, 21px);
+  --t-body: 17px;
+  --t-small: 14px;
+  --max: 1200px;
+  --gutter: clamp(16px, 5vw, 64px);
+  --band: clamp(64px, 9vw, 128px);
+  --r: 16px;
+}
+
+/* Base: reset, body text, links, images. */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--white); color: var(--ink); font: 400 var(--t-body)/1.6 var(--body); overflow-x: hidden; }
+img, video, iframe { display: block; max-width: 100%; }
+a { color: inherit; text-underline-offset: .2em; }
+p { margin: 0 0 1em; }
+p:last-child { margin-bottom: 0; }
+
+/* Headings: Val's voice, bold all caps, tight, large, short lines. */
+h1, h2, h3 { font-family: var(--head); font-weight: 700; text-transform: uppercase; letter-spacing: -.02em; line-height: .95; margin: 0 0 .5em; text-wrap: balance; }
+h1 { font-size: var(--t-h1); max-width: 14ch; }
+h2 { font-size: var(--t-h2); max-width: 16ch; }
+h3 { font-size: var(--t-h3); line-height: 1.1; letter-spacing: -.01em; }
+.lead { font-size: var(--t-lead); line-height: 1.5; max-width: 52ch; }
+
+/* Focus: always visible for keyboard users, ink ring that reads on sky, white and cloud. */
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.site-footer :focus-visible { outline-color: var(--white); }
+
+/* Skip link and the preview note bar that sits on top of every page. */
+.skip { position: absolute; left: 8px; top: -100px; z-index: 20; background: var(--white); padding: 8px 14px; border-radius: 999px; font-weight: 600; }
+.skip:focus { top: 8px; }
+.note { background: var(--ink); color: var(--white); font-size: 13px; line-height: 1.4; text-align: center; padding: 8px 16px; }
+
+/* Grid container: one width and gutter used by every band. */
+.wrap { max-width: calc(var(--max) + 2 * var(--gutter)); margin: 0 auto; padding: 0 var(--gutter); }
+
+/* Bands: sky (page openers, white headings, ink body), white (default) and cloud (alternate). */
+.band { padding: var(--band) 0; position: relative; }
+.band--cloud { background: var(--cloud); }
+.sky { background: var(--sky); position: relative; overflow: hidden; }
+.sky h1, .sky h2 { color: var(--white); }
+
+/* Header: TM logo, page links, Get the app pill. Sits on sky, ink links for contrast. */
+.site-header { background: var(--sky); position: relative; z-index: 10; }
+.site-header .wrap { display: flex; align-items: center; gap: 24px; min-height: 84px; }
+.brand { flex: none; margin-right: auto; }
+.brand img { height: 30px; width: auto; }
+.nav ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 4px; }
+.nav a { display: block; font: 700 14px/1 var(--head); letter-spacing: .06em; text-decoration: none; padding: 10px 12px; border-radius: 999px; }
+.nav a:hover { text-decoration: underline; text-decoration-thickness: 2px; }
+.nav a[aria-current="page"] { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: .5em; }
+.menu-btn { display: none; }
+
+/* Mobile nav: below 1080px the links fold behind a Menu button (aria-expanded) into a white panel. */
+@media (max-width: 1079px) {
+  .menu-btn { display: inline-flex; align-items: center; gap: 10px; order: 3; font: 700 14px/1 var(--head); letter-spacing: .06em; text-transform: uppercase; color: var(--ink); background: none; border: 2px solid var(--ink); border-radius: 999px; padding: 10px 16px; cursor: pointer; }
+  .menu-btn::before { content: ""; width: 16px; height: 10px; border-block: 2px solid currentColor; }
+  .menu-btn[aria-expanded="true"]::before { height: 2px; border-bottom: 0; }
+  .nav { display: none; position: absolute; top: 100%; left: 0; right: 0; background: var(--white); border-bottom: 2px solid var(--ink); }
+  .menu-btn[aria-expanded="true"] + .nav { display: block; }
+  .nav ul { flex-direction: column; gap: 0; max-width: calc(var(--max) + 2 * var(--gutter)); margin: 0 auto; padding: 12px var(--gutter) 20px; }
+  .nav a { font-size: 20px; padding: 14px 0; border-radius: 0; border-bottom: 1px solid var(--cloud); }
+  .nav a[aria-current="page"] { background: none; color: var(--ink); text-decoration: underline; text-decoration-thickness: 3px; }
+  .site-header .btn { order: 2; }
+}
+@media (max-width: 479px) {
+  .brand img { height: 24px; }
+  .site-header .wrap { gap: 10px; min-height: 72px; }
+  .brand img { height: 22px; }
+  .site-header .btn { padding: 10px 12px; font-size: 14px; white-space: nowrap; }
+  .menu-btn { padding: 10px 12px; }
+  .menu-btn::before { display: none; }
+}
+
+/* Buttons: ink pill (primary), white pill (secondary, for sky). No icons, no arrows. */
+.btn { display: inline-block; font: 700 16px/1.2 var(--body); text-decoration: none; text-align: center; border-radius: 999px; padding: 15px 26px; background: var(--ink); color: var(--white); border: 2px solid var(--ink); }
+.btn:hover { background: #2a2a2a; }
+.btn--light { background: var(--white); color: var(--ink); border-color: var(--white); }
+.btn--light:hover { background: var(--cloud); }
+.btn--page { font: 700 14px/1.2 var(--head); letter-spacing: .06em; }
+.btns { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+
+/* Clouds: two or three flat white shapes drifting slowly behind a sky band. CSS only. */
+.clouds { position: absolute; inset: 0; pointer-events: none; }
+.cloud { position: absolute; left: -260px; width: 220px; height: 56px; border-radius: 56px; background: var(--white); opacity: .3; animation: drift 120s linear infinite; }
+.cloud::before, .cloud::after { content: ""; position: absolute; background: inherit; border-radius: 50%; }
+.cloud::before { width: 96px; height: 96px; left: 34px; top: -48px; }
+.cloud::after { width: 70px; height: 70px; left: 112px; top: -30px; }
+.cloud:nth-child(1) { top: 8%; scale: .8; }
+.cloud:nth-child(2) { top: 86%; scale: .5; animation-duration: 160s; animation-delay: -70s; }
+.cloud:nth-child(3) { top: auto; bottom: 4%; scale: .7; animation-duration: 200s; animation-delay: -140s; }
+@keyframes drift { to { translate: calc(100vw + 520px) 0; } }
+
+/* Title band: the sky opener of every inner page, left aligned. */
+.title { padding: clamp(40px, 7vw, 96px) 0 clamp(56px, 9vw, 120px); }
+.title > .wrap { position: relative; }
+/* inner-page clouds stay in the right half, away from the white headline */
+.title .clouds { left: 55%; }
+/* no cloud may pass behind a white headline */
+.hero .cloud:nth-child(1) { top: 62%; }
+@media (max-width: 699px) { .title .cloud:nth-child(1) { display: none; } }
+
+/* Text band: a heading and a single readable column of prose. */
+.text { max-width: 68ch; }
+.text h2 { margin-bottom: .6em; }
+
+/* Split band: text beside media; .split--flip puts the media first on wide screens. */
+.split { display: grid; gap: clamp(32px, 5vw, 80px); align-items: center; }
+.split__media img, .split__media video { width: 100%; height: auto; border-radius: var(--r); }
+@media (min-width: 900px) {
+  .split { grid-template-columns: 1fr 1fr; }
+  .split--flip .split__media { order: -1; }
+}
+
+/* Items: a simple list of short points, each with one of Val's icons, a title and a line. */
+.items { list-style: none; margin: 48px 0 0; padding: 0; display: grid; gap: 40px 48px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.items img { width: 32px; height: 32px; object-fit: contain; margin-bottom: 20px; }
+.items h3 { margin-bottom: 10px; }
+.items p { max-width: 36ch; }
+
+/* FAQ list: native details/summary, ink rules between questions. */
+.faq { max-width: 68ch; margin-top: 40px; border-top: 2px solid var(--ink); }
+.faq details { border-bottom: 1px solid rgba(18,18,18,.2); }
+.faq summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; gap: 24px; padding: 24px 0; font: 700 20px/1.3 var(--body); }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: "+"; flex: none; font: 400 28px/1 var(--body); }
+.faq details[open] summary::after { content: "\2212"; }
+.faq details > div { padding: 0 0 28px; max-width: 62ch; }
+
+/* Download band: sky closer with the big cropped pin mark and the two store pills. */
+.download { background: var(--sky); overflow: hidden; }
+.download .pin { position: absolute; right: -6vw; bottom: -22%; width: clamp(220px, 32vw, 520px); height: auto; pointer-events: none; }
+.download .wrap { position: relative; }
+.download h2 { color: var(--white); }
+@media (max-width: 1079px) { .download .pin { display: none; } } /* until the pills have room beside it */
+
+/* Footer: the ground. Ink, TM logo, tagline, legal links, contact, copyright. Same on every page. */
+.site-footer { background: var(--ink); color: var(--white); padding: clamp(56px, 7vw, 96px) 0 32px; font-size: 15px; }
+.site-footer .wrap { display: grid; gap: 40px; }
+.site-footer .brand img { height: 32px; margin-bottom: 16px; }
+.site-footer ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; align-content: start; }
+.site-footer a { text-decoration: none; }
+.site-footer a:hover { text-decoration: underline; }
+.foot-legal { border-top: 1px solid rgba(255,255,255,.2); padding-top: 24px; font-size: var(--t-small); color: rgba(255,255,255,.75); }
+@media (min-width: 800px) { .site-footer .wrap { grid-template-columns: 2fr 1fr 1fr; } .foot-legal { grid-column: 1 / -1; } }
+
+/* Splash: centred hero, the settling pin mark, then the map stage straddling sky and white. */
+.hero { text-align: center; padding: clamp(24px, 3.5vw, 48px) 0 clamp(32px, 3.5vw, 48px); }
+.hero h1 { font-size: var(--t-display); max-width: 13em; text-wrap: balance; margin: 0 auto .3em; }
+.hero .lead { margin: 0 auto; }
+.hero .btns { justify-content: center; }
+@media (max-width: 559px) { .btns { flex-direction: column; } .btns .btn { width: 100%; max-width: 340px; } .hero .btns { align-items: center; } }
+.hero .wrap { position: relative; }
+/* anchored to the viewport edge (the wrap is centred), so about 30% is always cropped off */
+.hero-pin { position: absolute; right: calc((100% - 100vw) / 2 - 10vw); top: -24px; width: clamp(320px, 34vw, 660px); height: auto; animation: settle 1.1s cubic-bezier(.2, 1.4, .4, 1) .2s both; }
+@keyframes settle { from { translate: 0 -80px; rotate: -12deg; } }
+@media (max-width: 1179px) { .hero-pin { display: none; } }
+
+.stage { position: relative; padding-bottom: var(--band); scroll-margin-top: 16px; }
+.stage::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 45%; background: var(--sky); }
+.stage .wrap { position: relative; max-width: calc(1360px + 2 * var(--gutter)); }
+.duo { display: grid; gap: clamp(32px, 4vw, 56px); align-items: center; }
+.map { width: 100%; height: min(80vh, 780px); min-height: 560px; border: 10px solid var(--ink); border-radius: 32px; background: var(--cloud); }
+.phone { margin: 0 auto; width: min(280px, 72vw); }
+.phone video { width: 100%; aspect-ratio: 9 / 16; object-fit: cover; background: var(--ink); border: 10px solid var(--ink); border-radius: 32px; }
+.phone figcaption, .cap { font-size: var(--t-small); text-align: center; margin-top: 14px; }
+.cap { max-width: 60ch; margin: 24px auto 0; }
+@media (min-width: 1000px) { .duo { grid-template-columns: minmax(0, 1fr) 280px; } .stage::before { height: 50%; } }
+@media (max-width: 640px) { .stage .wrap { padding: 0 8px; } .map { height: 82vh; min-height: 480px; border-width: 6px; border-radius: 22px; } .phone video { border-radius: 22px; } }
+
+/* Contact block on the splash: real addresses from the live site. */
+.contact { display: grid; gap: 32px; margin-top: 40px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.contact h3 { font-size: 15px; letter-spacing: .02em; margin-bottom: 8px; }
+.contact a { font-weight: 600; }
+
+/* Reduced motion: clouds rest in place, the pin mark is simply there. */
+@media (prefers-reduced-motion: reduce) {
+  .cloud, .hero-pin { animation: none; }
+  .cloud:nth-child(1) { left: 6%; } .cloud:nth-child(2) { left: 70%; } .cloud:nth-child(3) { left: 38%; }
+}
+
+/* ---- Inner pages (appended) ---- */
+
+/* Big list: the live site's word lists, set large in ruled columns. */
+.biglist { list-style: none; margin: 40px 0 0; padding: 0; columns: 3 240px; column-gap: clamp(32px, 4vw, 64px); border-top: 2px solid var(--ink); }
+.biglist li { break-inside: avoid; font: 700 clamp(19px, 1.8vw, 24px)/1.2 var(--head); letter-spacing: -.01em; padding: 16px 0; border-bottom: 1px solid rgba(18,18,18,.2); }
+.biglist--two { columns: 2 200px; column-gap: 32px; }
+
+/* Steps: a real sequence (Cønnect), ruled rows with plain numerals. */
+.steps { list-style: none; counter-reset: s; margin: 0; padding: 0; border-top: 2px solid var(--ink); }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 2.2em 1fr; gap: 12px; padding: 18px 0; border-bottom: 1px solid rgba(18,18,18,.2); font: 700 clamp(19px, 1.8vw, 24px)/1.25 var(--head); }
+.steps li::before { content: counter(s); font-weight: 400; }
+
+/* Quote: a co-founder's words, large, sentence case, name below. */
+.quote { margin: 0; }
+.quote p { max-width: 30ch; font: 700 clamp(24px, 2.8vw, 38px)/1.2 var(--head); letter-spacing: -.015em; }
+.quote--long p { font: 600 clamp(20px, 1.9vw, 26px)/1.4 var(--body); max-width: 44ch; letter-spacing: 0; }
+.quote figcaption { margin-top: 28px; font-weight: 600; }
+
+/* Pair: two photos side by side (the live galleries), stacked on phones. */
+.pair { display: grid; gap: clamp(12px, 2vw, 24px); grid-template-columns: 1fr 1fr; margin-top: 48px; }
+.pair img { width: 100%; height: auto; border-radius: var(--r); }
+@media (max-width: 559px) { .pair { grid-template-columns: 1fr; } }
+
+/* Rows: the Høme page's four sections as a ruled index with a photo each. */
+.rows { list-style: none; margin: 40px 0 0; padding: 0; border-top: 2px solid var(--ink); }
+.rows a { display: grid; grid-template-columns: 1fr 1fr 168px; gap: 16px 32px; align-items: center; padding: 20px 0; border-bottom: 1px solid rgba(18,18,18,.2); text-decoration: none; }
+.rows h3 { font-size: clamp(28px, 3.4vw, 48px); margin: 0; }
+.rows a:hover h3 { text-decoration: underline; text-decoration-thickness: 3px; }
+.rows img { width: 168px; height: 112px; object-fit: cover; border-radius: var(--r); }
+@media (max-width: 699px) {
+  .rows a { grid-template-columns: 1fr 88px; }
+  .rows p { grid-row: 2; }
+  .rows img { grid-column: 2; grid-row: 1 / span 2; width: 88px; height: 88px; }
+}
+
+/* Stand: a sky opener whose cut-out photo stands on the band's bottom edge. */
+.stand { padding-bottom: 0; }
+.stand .split { align-items: end; }
+.stand .split > div:first-child { padding-bottom: clamp(56px, 9vw, 120px); align-self: center; }
+.stand .split__media img { border-radius: 0; width: auto; max-height: 620px; margin: 0 auto; }
+
+.rows:first-child { margin-top: 0; }
+/* A photo inside a sky opener stays a sensible height. */
+.title .split__media img { width: auto; max-height: 560px; margin-left: auto; }
+@media (max-width: 899px) { .title .split__media img { margin: 0 auto; max-height: 420px; } }
+.biglist:first-child { margin-top: 0; }
+.quote blockquote { margin: 0; }
+.quote + .btns { margin-top: 40px; }
+.tri { margin-top: 56px; }
+.after { margin-top: 24px; }
+.after a { font-weight: 600; }
+.after-list { margin-top: clamp(48px, 6vw, 80px); }
+/* Split variants: top-aligned columns, a photo pair as the media, and the wider FAQ column. */
+.split--top { align-items: start; }
+.split__media.pair { margin-top: 0; }
+.split--faq .faq { margin-top: 0; }
+@media (min-width: 900px) { .split--faq { grid-template-columns: 1.7fr 1fr; } }
+.split > .biglist { margin-top: 0; }
+@media (max-width: 899px) { .split--faq .split__media img { max-width: 420px; } }

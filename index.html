@@ -4,89 +4,52 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>TwøDay: preview of the twoday.live update</title>
+<title>TwøDay: 48 Hour Interactive Entertainment Map</title>
+<meta name="description" content="TwøDay is a live map of events, activities and places near you for the next 48 hours.">
 <link rel="icon" type="image/png" href="img/twoday_icon_favicon_favicon_32x32_1.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
-<style>
-/* Layout: one tall sky, clouds drifting behind, the working map as the centre of the page. */
-:root { --sky: #2CC1F2; --sky-deep: #1FA9E4; --ink: #121212; --white: #fff;
-  --head: "Helvetica Neue", Helvetica, Arial, sans-serif; --body: Inter, system-ui, sans-serif; }
-* { box-sizing: border-box; }
-html, body { margin: 0; }
-body { font: 16px/1.55 var(--body); color: var(--ink); background: linear-gradient(var(--sky-deep), var(--sky) 55%, #46CFF8); min-height: 100vh; overflow-x: hidden; }
-a { color: inherit; }
-:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
-
-.note { background: var(--ink); color: var(--white); font-size: 13px; text-align: center; padding: 8px 16px; position: relative; z-index: 2; }
-
-/* Clouds: three soft shapes built from one element each, drifting at different speeds. */
-.clouds { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.cloud { position: absolute; width: 200px; height: 60px; border-radius: 60px; background: rgba(255,255,255,.82); animation: drift linear infinite; }
-.cloud::before, .cloud::after { content: ""; position: absolute; background: inherit; border-radius: 50%; }
-.cloud::before { width: 90px; height: 90px; left: 28px; top: -44px; }
-.cloud::after { width: 70px; height: 70px; left: 98px; top: -30px; }
-.c1 { top: 120px; left: -220px; animation-duration: 95s; }
-.c2 { top: 300px; left: -220px; transform: scale(1.5); opacity: .7; animation-duration: 140s; animation-delay: -60s; }
-.c3 { top: 520px; left: -220px; transform: scale(.8); opacity: .6; animation-duration: 110s; animation-delay: -30s; }
-.c4 { top: 60px; left: -220px; transform: scale(.6); opacity: .55; animation-duration: 160s; animation-delay: -110s; }
-@keyframes drift { to { translate: calc(100vw + 440px) 0; } }
-
-.page { position: relative; }
-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px clamp(16px, 4vw, 40px); position: relative; }
-header img { height: 30px; display: block; }
-.pill { display: inline-block; font-weight: 700; font-size: 15px; text-decoration: none; border-radius: 999px; padding: 12px 22px; background: var(--ink); color: var(--white); transition: transform .15s; }
-.pill.light { background: var(--white); color: var(--ink); }
-.pill:hover { transform: translateY(-2px); }
-
-.hero { position: relative; text-align: center; padding: clamp(16px, 4vw, 40px) 16px 0; }
-.mark { width: clamp(72px, 10vw, 112px); display: block; margin: 0 auto 18px; animation: bob 5s ease-in-out infinite; transform-origin: 50% 100%; }
-@keyframes bob { 50% { translate: 0 -8px; } }
-h1 { font: 700 clamp(30px, 5.2vw, 64px)/.98 var(--head); text-transform: uppercase; letter-spacing: -.03em; margin: 0 auto; max-width: 20ch; text-wrap: balance; }
-.sub { font-size: clamp(16px, 1.6vw, 19px); max-width: 46ch; margin: 18px auto 0; }
-.btns { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 24px; }
-
-.stage { position: relative; max-width: 1180px; margin: clamp(28px, 4vw, 48px) auto 0; padding: 0 clamp(0px, 3vw, 32px); }
-.duo { display: grid; gap: clamp(24px, 3vw, 40px); align-items: center; }
-/* The demo video sits in a phone beside the map: the final cut is vertical (9:16). */
-.phone { margin: 0 auto; width: min(280px, 72vw); }
-.phone video { display: block; width: 100%; aspect-ratio: 9 / 16; object-fit: cover; background: var(--ink); border: 10px solid var(--ink); border-radius: 40px; box-shadow: 0 18px 40px rgba(18,18,18,.25); }
-.phone figcaption { text-align: center; font-size: 14px; margin-top: 12px; }
-@media (min-width: 1000px) { .stage { max-width: 1320px; } .duo { grid-template-columns: minmax(0, 1fr) 280px; } }
-.stage iframe { display: block; width: 100%; height: min(78vh, 760px); min-height: 560px; border: 0; border-radius: 28px; background: #EEF3F6; outline: 6px solid var(--white); }
-.cap { text-align: center; font-size: 14px; margin: 16px auto 0; max-width: 60ch; padding: 0 16px; }
-
-footer { position: relative; text-align: center; font-size: 14px; padding: 56px 16px 40px; display: grid; gap: 6px; }
-footer a { font-weight: 600; }
-
-@media (max-width: 640px) { .stage iframe { border-radius: 0; outline: 0; height: 86vh; } header .pill { padding: 10px 16px; font-size: 14px; } }
-@media (prefers-reduced-motion: reduce) { .cloud, .mark { animation: none; } .c1 { left: 6%; } .c2 { left: 62%; } .c3 { left: 30%; } .c4 { left: 80%; } .pill { transition: none; } }
-</style>
+<link rel="stylesheet" href="site.css">
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 <div class="note">Preview of the proposed twoday.live update. This is not the live site.</div>
-<div class="page">
-  <div class="clouds" aria-hidden="true"><span class="cloud c1"></span><span class="cloud c2"></span><span class="cloud c3"></span><span class="cloud c4"></span></div>
 
-  <header>
-    <img src="img/twoday_logo_3.2.svg" alt="TwøDay">
-    <a class="pill" href="#get">Get the app</a>
-  </header>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html"><img src="img/twoday_logo_2.svg" alt="TwøDay home" width="135" height="30"></a>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav" onclick="this.setAttribute('aria-expanded', this.getAttribute('aria-expanded') !== 'true')">Menu</button>
+    <nav class="nav" id="nav" aria-label="Main">
+      <ul>
+        <li><a href="home.html">HØME</a></li>
+        <li><a href="download.html">DØWNLOAD</a></li>
+        <li><a href="discover.html">DISCØVER</a></li>
+        <li><a href="connect.html">CØNNECT</a></li>
+        <li><a href="explore.html">EXPLØRE</a></li>
+        <li><a href="faqs.html">FAQS</a></li>
+      </ul>
+    </nav>
+    <a class="btn" href="download.html">Get the app</a>
+  </div>
+</header>
 
-  <main>
-    <section class="hero">
-      <img class="mark" src="img/twoday_icon_2.svg" alt="">
-      <h1>Discover what's happening near you TwøDay</h1>
-      <p class="sub">A live map of events, activities and places for the next 48 hours. Try it right here, no download needed.</p>
+<main id="main">
+  <section class="sky hero">
+    <div class="clouds" aria-hidden="true"><span class="cloud"></span><span class="cloud"></span><span class="cloud"></span></div>
+    <div class="wrap">
+      <img class="hero-pin" src="img/twoday_icon_2.svg" alt="" width="460" height="518">
+      <h1>Discover what’s happening near you TwøDay</h1>
+      <p class="lead">Interactive entertainment map. Find live events, activities and recreation over the next 48 hours. Try it right here, no download needed.</p>
       <div class="btns" id="get">
-        <a class="pill" href="https://apps.apple.com/app/id6743925359" target="_blank" rel="noopener noreferrer">Download on the App Store</a>
-        <a class="pill" href="https://play.google.com/store/apps/details?id=twoday.app" target="_blank" rel="noopener noreferrer">Get it on Google Play</a>
-        <a class="pill light" href="https://www.twoday.live/h%C3%B8me" target="_blank" rel="noopener noreferrer">Learn more</a>
+        <a class="btn" href="https://apps.apple.com/app/id6743925359" target="_blank" rel="noopener noreferrer">Download on the App Store</a>
+        <a class="btn" href="https://play.google.com/store/apps/details?id=twoday.app" target="_blank" rel="noopener noreferrer">Get it on Google Play</a>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <section class="stage" aria-label="Try the TwøDay map">
+  <section class="stage" id="try" aria-label="Try the TwøDay map">
+    <div class="wrap">
       <div class="duo">
-        <iframe src="try/index.html" title="Try the TwøDay map" allow="geolocation"></iframe>
+        <iframe class="map" src="try/index.html" title="Try the TwøDay map" allow="geolocation"></iframe>
         <figure class="phone">
           <video controls playsinline preload="none" aria-label="TwøDay demo video" poster="https://static.wixstatic.com/media/b91517_56bdf809806241b784b7452694b1de20f002.jpg">
             <source src="https://video.wixstatic.com/video/b91517_56bdf809806241b784b7452694b1de20/720p/mp4/file.mp4" type="video/mp4">
@@ -95,15 +58,38 @@ footer a { font-weight: 600; }
         </figure>
       </div>
       <p class="cap">Real pins for Vancouver, Toronto, Seattle and Calgary. Zoom out to see pins group, tap one for details.</p>
-    </section>
-  </main>
+    </div>
+  </section>
 
-  <footer>
-    <span>48 hours near you.</span>
-    <span><a href="https://twodayadmin.app/page/privacy-policy">Privacy Policy</a> &nbsp; <a href="https://twodayadmin.app/page/terms-and-condition">Terms &amp; Conditions</a></span>
-    <span>help@twoday.live</span>
-    <span>© 2026 TwøDay™. Social Maps Inc.</span>
-  </footer>
-</div>
+  <section class="band band--cloud" aria-labelledby="contact">
+    <div class="wrap">
+      <h2 id="contact">Cøntact us</h2>
+      <div class="contact">
+        <div><h3>General user inquiries</h3><a href="mailto:help@twoday.live">help@twoday.live</a></div>
+        <div><h3>Business and event inquiries</h3><a href="mailto:admin@twoday.live">admin@twoday.live</a></div>
+        <div><h3>Mailing address</h3><p>8 The Green #21720<br>Dover, Delaware 19901, USA</p></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div>
+      <a class="brand" href="index.html"><img src="img/twoday_logo_3.svg" alt="TwøDay home" width="144" height="32"></a>
+      <p>48 hours near you.</p>
+    </div>
+    <ul aria-label="Legal">
+      <li><a href="https://twodayadmin.app/page/privacy-policy">Privacy Policy</a></li>
+      <li><a href="https://twodayadmin.app/page/terms-and-condition">Terms &amp; Conditions</a></li>
+    </ul>
+    <ul aria-label="Contact and download">
+      <li><a href="mailto:help@twoday.live">help@twoday.live</a></li>
+      <li><a href="https://apps.apple.com/app/id6743925359">App Store</a></li>
+      <li><a href="https://play.google.com/store/apps/details?id=twoday.app">Google Play</a></li>
+    </ul>
+    <p class="foot-legal">© 2026 TwøDay™. Social Maps Inc.</p>
+  </div>
+</footer>
 </body>
 </html>
