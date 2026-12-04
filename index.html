@@ -7,8 +7,15 @@
 <title>TwøDay: 48 Hour Interactive Entertainment Map</title>
 <meta name="description" content="TwøDay is a live map of events, activities and places near you for the next 48 hours.">
 <link rel="icon" type="image/png" href="img/twoday_icon_favicon_favicon_32x32_1.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="TwøDay: 48 Hour Interactive Entertainment Map">
+<meta property="og:description" content="TwøDay is a live map of events, activities and places near you for the next 48 hours.">
+<meta property="og:image" content="https://yohadi.github.io/twoday-preview/img/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="site.css">
+<script src="site.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -21,6 +28,7 @@
     <nav class="nav" id="nav" aria-label="Main">
       <ul>
         <li><a href="home.html">HØME</a></li>
+        <li><a href="try/index.html">MAP</a></li>
         <li><a href="download.html">DØWNLOAD</a></li>
         <li><a href="discover.html">DISCØVER</a></li>
         <li><a href="connect.html">CØNNECT</a></li>
@@ -49,21 +57,101 @@
   <section class="stage" id="try" aria-label="Try the TwøDay map">
     <div class="wrap">
       <div class="duo">
-        <iframe class="map" src="try/index.html" title="Try the TwøDay map" allow="geolocation"></iframe>
+        <iframe class="map" src="try/index.html" title="Try the TwøDay map" allow="geolocation; fullscreen"></iframe>
         <figure class="phone">
-          <video controls playsinline preload="none" aria-label="TwøDay demo video" poster="https://static.wixstatic.com/media/b91517_56bdf809806241b784b7452694b1de20f002.jpg">
-            <source src="https://video.wixstatic.com/video/b91517_56bdf809806241b784b7452694b1de20/720p/mp4/file.mp4" type="video/mp4">
+          <video controls playsinline preload="none" aria-label="TwøDay video" poster="media/twoday-demo-portrait.jpg">
+            <source src="media/twoday-demo-portrait.mp4" type="video/mp4">
           </video>
-          <figcaption>Placeholder video. The final demo cut goes here.</figcaption>
         </figure>
       </div>
-      <p class="cap">Real pins for Vancouver, Toronto, Seattle and Calgary. Zoom out to see pins group, tap one for details.</p>
+      <p class="cap">Real pins for Vancouver, Toronto, Seattle and Calgary. Search a place, filter what you see, and tap a pin for details.</p>
+    </div>
+  </section>
+
+  <section class="figures" aria-label="TwøDay in numbers">
+    <div class="wrap">
+      <ul class="figures__list">
+        <li><strong>6,000+</strong> users</li>
+        <li><strong>45,000+</strong> things to do on the map in the next 48 hours</li>
+        <li><strong>48</strong> metro areas</li>
+        <li><strong>30+</strong> countries where pins have been created</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="band band--ink mission" aria-labelledby="mission">
+    <div class="wrap">
+      <div class="mission__text">
+        <h2 id="mission">Our mission</h2>
+        <p>Spontaneity is our Core Value. Our mission at TwøDay™ is to help users get OFF their phones and ENGAGED with their surroundings. We believe, in a world where people are glued to their phones 24/7, everyone can use a little more time “away from their keyboard”. Find out everything there is to do within 48 hours near you.</p>
+      </div>
+    </div>
+    <video class="wide" controls playsinline preload="none" aria-label="TwøDay mission video" poster="https://static.wixstatic.com/media/b91517_56bdf809806241b784b7452694b1de20f002.jpg">
+      <source src="https://video.wixstatic.com/video/b91517_56bdf809806241b784b7452694b1de20/1080p/mp4/file.mp4" type="video/mp4">
+    </video>
+  </section>
+
+  <section class="band business" id="business" aria-labelledby="business-title">
+    <div class="wrap business__grid">
+      <div>
+        <h2 id="business-title">Put your business on the map</h2>
+        <p class="lead">Tell us about your venue and the TwøDay team will add your pin to the map.</p>
+      </div>
+      <form class="pin-form" id="pin-form" action="mailto:admin@twoday.live?subject=Pin%20request" method="post" enctype="text/plain">
+        <p class="pin-form__req">Fields marked * are required.</p>
+        <div class="field">
+          <label for="venue">Business or venue name <span class="req" aria-hidden="true">*</span></label>
+          <input id="venue" name="venue" type="text" autocomplete="organization" required aria-describedby="venue-err">
+          <p class="hint err" id="venue-err">Enter the business or venue name.</p>
+        </div>
+        <fieldset class="pins">
+          <legend>Pin type <span class="req" aria-hidden="true">*</span></legend>
+          <label class="pin-opt"><input type="radio" name="pin" value="Live entertainment (blue pin)" required aria-describedby="pin-err"><span class="pin-mark" aria-hidden="true"></span><span><b>Live entertainment</b>Blue pin. Live events, festivals, workshops.</span></label>
+          <label class="pin-opt"><input type="radio" name="pin" value="Recreation (green pin)" aria-describedby="pin-err"><span class="pin-mark pin-mark--rec" aria-hidden="true"></span><span><b>Recreation</b>Green pin. Parks, courts, climbing, skate parks.</span></label>
+          <p class="hint err" id="pin-err">Choose a pin type.</p>
+        </fieldset>
+        <div class="field">
+          <label for="address">Address <span class="req" aria-hidden="true">*</span></label>
+          <input id="address" name="address" type="text" autocomplete="street-address" required aria-describedby="address-err">
+          <p class="hint err" id="address-err">Enter the address.</p>
+        </div>
+        <div class="field">
+          <label for="website">Website</label>
+          <input id="website" name="website" type="text" inputmode="url" autocomplete="url">
+        </div>
+        <div class="field">
+          <label for="whats-on">What is on and when</label>
+          <textarea id="whats-on" name="whats-on" rows="3" aria-describedby="whats-on-hint"></textarea>
+          <p class="hint" id="whats-on-hint">For live entertainment: the event, the date and the time.</p>
+        </div>
+        <div class="field-pair">
+          <div class="field">
+            <label for="contact-name">Contact name <span class="req" aria-hidden="true">*</span></label>
+            <input id="contact-name" name="contact-name" type="text" autocomplete="name" required aria-describedby="contact-name-err">
+            <p class="hint err" id="contact-name-err">Enter a contact name.</p>
+          </div>
+          <div class="field">
+            <label for="contact-email">Contact email <span class="req" aria-hidden="true">*</span></label>
+            <input id="contact-email" name="contact-email" type="email" autocomplete="email" required aria-describedby="contact-email-err">
+            <p class="hint err" id="contact-email-err">Enter an email address, like name@example.com.</p>
+          </div>
+        </div>
+        <div class="field">
+          <label for="notes">Anything else</label>
+          <textarea id="notes" name="notes" rows="3"></textarea>
+        </div>
+        <div class="pin-form__send">
+          <button class="btn" type="submit">Email pin request</button>
+          <p class="hint">This opens your email app with the details filled in.</p>
+          <p class="hint pin-form__status" id="pin-status" role="status"></p>
+        </div>
+      </form>
     </div>
   </section>
 
   <section class="band band--cloud" aria-labelledby="contact">
     <div class="wrap">
-      <h2 id="contact">Cøntact us</h2>
+      <h2 id="contact">Contact us</h2>
       <div class="contact">
         <div><h3>General user inquiries</h3><a href="mailto:help@twoday.live">help@twoday.live</a></div>
         <div><h3>Business and event inquiries</h3><a href="mailto:admin@twoday.live">admin@twoday.live</a></div>

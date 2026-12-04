@@ -3,8 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- preview only: remove this line at launch so the map can be found by search engines -->
+<meta name="robots" content="noindex, nofollow">
 <title>Try TwøDay</title>
 <link rel="icon" href="./assets/twoday_icon_favicon_favicon_32x32_1.png">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Try TwøDay: the live 48 hour map">
+<meta property="og:description" content="Events, activities and recreation near you in the next 48 hours. No download needed.">
+<meta property="og:image" content="https://yohadi.github.io/twoday-preview/img/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
@@ -24,16 +32,24 @@
       addEventListener('message', on); ask();
     });
   }
-  var FIRST = loadCity(CITY0);
-  FIRST.catch(function () {}); // setCity reports the failure; this only stops an early "uncaught" console error
+  // the live read, web-contract.md "Reading pins": exactly these four fields, no filters (they are not in the server's cache key)
+  var API = 'https://twodayadmin.app/api/v1/';
+  function homeData(lat, lng) {
+    return fetch(API + 'home-data', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ type: 'user', latitude: lat, longitude: lng, distance: '161' }) }).then(function (r) { if (!r.ok) throw r.status; return r.json(); });
+  }
+  // shortcut: prefetches the snapshot because the API answers only twodayadmin.app origins today; prefetch homeData instead once CORS allows twoday.live
+  var FIRST = /(^#|&)map=[\d.]+\/-?[\d.]+\/-?[\d.]+/.test(location.hash) ? null : loadCity(CITY0);
+  if (FIRST) FIRST.catch(function () {}); // place() reports the failure; this only stops an early "uncaught" console error
 </script>
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" integrity="sha384-SYKAG6cglRMN0RVvhNeBY0r3FYKNOJtznwA0v7B5Vp9tr31xAHsZC0DqkQ/pZDmj" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/supercluster@8.0.1/dist/supercluster.min.js" integrity="sha384-HkQmq7PC2BUVUkCsRUnOyzpliMb5M4pVPnjEiyI92tdS8buRHN6ZnehP1n1Acj84" crossorigin="anonymous"></script>
 <style>
 :root {
   --ink: #121212; --sky: #2CC1F2; --white: #FFFFFF; --cloud: #EAF8FE;
-  --line: #D9DEE2; --soft: rgba(18, 18, 18, .7); --rec: #34C759; --hi: #8B5CF6; --gold: #FFD700;
+  --line: #D9DEE2; --edge: #8A9298; --soft: rgba(18, 18, 18, .7); --rec: #34C759; --hi: #8B5CF6; --gold: #FFD700;
   /* the one shadow, only for things floating over the map */
+  /* --edge outlines fields and toggles (3.2:1 on white, WCAG 1.4.11); --line stays for dividers */
   --float: 0 4px 18px rgba(18, 18, 18, .12);
   --r: 16px;
   --head: "Helvetica Neue", Helvetica, Arial, sans-serif;
@@ -51,7 +67,7 @@ h1, h2, h3 { font-family: var(--head); text-transform: uppercase; font-weight: 7
 
 /* controls: 40px pills; selected is always ink with white text */
 .pill, .seg button, .tog, .chev { min-height: 40px; border-radius: 999px; font-weight: 600; font-size: 13px; white-space: nowrap; }
-.pill { border: 1px solid var(--line); background: var(--white); padding: 0 14px; }
+.pill { border: 1px solid var(--edge); background: var(--white); padding: 0 14px; }
 .pill[aria-pressed="true"], .seg button[aria-pressed="true"], .chev[aria-expanded="true"] { background: var(--ink); color: var(--white); border-color: var(--ink); }
 
 #top { position: absolute; top: 12px; left: 12px; right: 12px; bottom: 96px; display: flex; flex-direction: column; gap: 8px;
@@ -62,15 +78,59 @@ h1, h2, h3 { font-family: var(--head); text-transform: uppercase; font-weight: 7
 .tr { display: flex; align-items: center; gap: 8px; max-width: 100%; }
 #tools h1 { display: flex; flex: none; margin: 0 8px 0 6px; }
 #logo { height: 22px; width: auto; }
-.seg { display: flex; border: 1px solid var(--line); border-radius: 999px; padding: 2px; min-width: 0; }
+.seg { display: flex; border: 1px solid var(--edge); border-radius: 999px; padding: 2px; min-width: 0; }
 .seg button { border: 0; background: none; padding: 0 14px; }
-#cities { overflow-x: auto; scrollbar-width: none; }
-#cities::-webkit-scrollbar { display: none; }
-#cities .pill { border-color: transparent; flex: none; }
-.type { display: flex; align-items: center; border: 1px solid var(--line); border-radius: 999px; padding: 2px; }
+/* search reaches anywhere; the four cities sit under it as shortcuts */
+#where { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.search { position: relative; width: 300px; max-width: 100%; }
+#q { width: 100%; min-height: 40px; margin: 0; padding: 0 14px 0 38px; border: 1px solid var(--edge); border-radius: 999px; font: inherit;
+  color: var(--ink); background: var(--white) 14px 50% / 16px no-repeat;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='7' cy='7' r='5.25' fill='none' stroke='%23121212' stroke-width='1.8'/%3E%3Cpath d='M11 11l3.5 3.5' stroke='%23121212' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E"); }
+#q::placeholder { color: var(--soft); }
+#q::-webkit-search-cancel-button { -webkit-appearance: none; width: 14px; height: 14px; cursor: pointer;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3 3l8 8M11 3l-8 8' stroke='%23121212' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E"); }
+#drop { position: absolute; z-index: 3; top: calc(100% + 6px); left: 0; width: max(100%, 280px); padding: 6px; background: var(--white);
+  border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--float); }
+#sugg { list-style: none; margin: 0; padding: 0; }
+#sugg li { display: flex; flex-direction: column; justify-content: center; min-height: 44px; padding: 6px 10px; border-radius: 10px; cursor: pointer; }
+#sugg li[aria-selected="true"], #sugg li:hover { background: var(--cloud); }
+#sugg .nm { font-weight: 600; }
+#sugg .dt { font-size: 12.5px; color: var(--soft); }
+#qmsg { margin: 0; padding: 10px; color: var(--soft); }
+#qmsg:empty { display: none; }
+#cities .pill { flex: none; }
+/* expand to the full page when embedded; back to the site when already full page */
+#full { display: grid; place-items: center; flex: none; width: 40px; height: 40px; padding: 0; margin-left: auto; color: var(--ink); }
+#full svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* the place change cover: hides the camera jump and the tiles filling in */
+#cover { position: absolute; inset: 0; z-index: 1; display: grid; place-content: center; justify-items: center; gap: 14px;
+  background: var(--cloud); animation: coverin .2s ease-out; transition: opacity .3s ease-out; }
+#cover.lift { opacity: 0; }
+#cover svg { width: 72px; height: 72px; fill: var(--sky); animation: bob 1.4s ease-in-out infinite alternate; }
+#cover i { width: 34px; height: 8px; margin-top: -8px; border-radius: 50%; animation: shade 1.4s ease-in-out infinite alternate;
+  background: radial-gradient(closest-side, rgba(18, 18, 18, .22), rgba(18, 18, 18, 0)); }
+#cover p { margin: 0; font: 700 15px/1.2 var(--head); text-transform: uppercase; letter-spacing: .02em; text-align: center; padding: 0 24px; }
+@keyframes coverin { from { opacity: 0; } }
+@keyframes bob { to { transform: translateY(-10px); } }
+@keyframes shade { to { transform: scale(.7); opacity: .6; } }
+
+/* MapLibre's zoom buttons in this file's pill style, stacked above Locate me */
+.maplibregl-ctrl-top-right { top: auto; right: 12px; bottom: 92px; z-index: 9999; } /* above the pins, which stack up to about 6000 */
+.maplibregl-ctrl-top-right .maplibregl-ctrl { margin: 0; }
+.maplibregl-ctrl-group:not(:empty) { border: 1px solid var(--line); border-radius: 999px; box-shadow: var(--float); overflow: hidden; }
+.maplibregl-ctrl-group button { width: 44px; height: 44px; }
+.maplibregl-ctrl-group button + button { border-top: 1px solid var(--line); }
+.maplibregl-ctrl-group button:focus:focus-visible { box-shadow: none; outline: 2px solid var(--ink); outline-offset: -5px; border-radius: 50%; }
+/* ?pick=1 only: lets Lucas compare the base map colours live */
+#basepick { position: absolute; left: 12px; bottom: 92px; z-index: 2; display: flex; align-items: center; gap: 4px; padding: 2px 2px 2px 14px;
+  background: var(--white); border: 1px solid var(--line); border-radius: 999px; box-shadow: var(--float); font-size: 12.5px; font-weight: 600; }
+#basepick button { min-width: 40px; }
+.type { display: flex; align-items: center; border: 1px solid var(--edge); border-radius: 999px; padding: 2px; }
 .tog { display: flex; align-items: center; gap: 8px; border: 0; background: none; padding: 0 12px 0 10px; color: var(--soft); }
 .tog[aria-pressed="true"] { color: var(--ink); }
 .chev { border: 0; background: none; padding: 0 12px; font-weight: 700; }
+.chev svg { display: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 /* key dot in the pin colour: filled when the layer is on, an empty ring when off */
 .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 2px var(--ink); }
 #t-live.on .dot { background: var(--sky); box-shadow: inset 0 0 0 1px var(--ink); }
@@ -86,16 +146,30 @@ h1, h2, h3 { font-family: var(--head); text-transform: uppercase; font-weight: 7
   .tr { flex-wrap: wrap; width: 100%; }
   #tools h1 { margin: 0 4px 0 6px; }
   #logo { height: 18px; }
-  #cities { flex: 1 1 0; }
-  #days { flex-basis: 100%; }
+  /* phone: logo, search and expand on one line, shortcuts and days full width under them */
+  #where { display: contents; }
+  .search { flex: 1 1 0; width: auto; }
+  #q { font-size: 16px; min-height: 36px; } /* 16px stops iOS zooming into the field */
+  #full { order: 1; width: 36px; height: 36px; margin-left: 0; }
+  #cities { order: 2; flex-basis: 100%; }
+  #cities .pill { flex: 1 0 auto; }
+  /* suggestions take the toolbar's full width under the first row */
+  #tools { position: relative; }
+  .search { position: static; }
+  #drop { top: 48px; left: 6px; right: 6px; width: auto; }
+  #days { order: 3; flex-basis: 100%; }
   #days button { flex: 1; }
   .type { flex: 1 1 auto; }
+  /* short labels and an icon for Filter keep all three types on one line down to 360px; narrower, User Activities wraps rather than hides */
+  .lg { display: none; }
+  .chev svg { display: block; }
+  #tools .tr:nth-child(2) { gap: 4px; }
   .pill, .seg button, .tog, .chev { min-height: 36px; }
   #tools { gap: 6px; padding: 6px; }
   .tog { flex: 1; padding: 0 6px; gap: 5px; font-size: 12.5px; }
-  .chev { padding: 0 8px; font-size: 12.5px; }
-  /* an open card keeps only the first toolbar row, so the map stays visible */
-  #stage:has(#card:not([hidden])) #tools .tr + .tr, #stage:has(#card:not([hidden])) #meta { display: none; }
+  .chev { padding: 0 6px; font-size: 12.5px; }
+  /* the details page covers the map, so what is under it also leaves the tab order */
+  #stage:has(#detail:not([hidden])) > :not(#detail, #toast, #signin, #ask) { visibility: hidden; }
 }
 
 #panel { width: min(360px, 100%); flex: 0 1 auto !important; min-height: 0; overflow: auto; overscroll-behavior: contain;
@@ -107,7 +181,14 @@ h1, h2, h3 { font-family: var(--head); text-transform: uppercase; font-weight: 7
 #panel::after { content: ""; display: block; position: sticky; bottom: -12px; height: 12px; margin: 0 -16px -12px;
   background: var(--white); border-top: 1px solid var(--line); }
 #panel h3 { font-size: 13px; margin: 16px 0 4px; }
-#panel label { display: flex; gap: 12px; align-items: center; min-height: 40px; cursor: pointer; }
+#panel label { display: flex; flex: 1; gap: 12px; align-items: center; min-height: 44px; cursor: pointer; }
+/* a category with subcategories: its row opens them right under it, like the app's dropdown */
+.cat { display: flex; align-items: center; }
+.subtog { position: relative; display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; }
+.subtog svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform .16s ease-out; }
+.subtog[aria-expanded="true"] svg { transform: rotate(180deg); }
+.subtog .n { right: 0; top: 2px; }
+#panel .subs { margin: 0 0 10px 32px; }
 #panel input { appearance: none; -webkit-appearance: none; flex: none; width: 20px; height: 20px; margin: 0; cursor: pointer;
   border: 2px solid var(--ink); border-radius: 5px; background: var(--white) center / 14px no-repeat; }
 #panel input:checked { background-color: var(--ink);
@@ -119,36 +200,75 @@ h1, h2, h3 { font-family: var(--head); text-transform: uppercase; font-weight: 7
 #locate { position: absolute; right: 12px; bottom: 40px; z-index: 2; display: flex; align-items: center; gap: 8px;
   min-height: 44px; padding: 0 16px 0 12px; font-weight: 700; box-shadow: var(--float); }
 #locate img { width: 18px; height: 18px; }
-#toast { position: absolute; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 5; background: var(--ink); box-shadow: var(--float);
-  color: var(--white); border-radius: 999px; padding: 10px 16px; font-weight: 600; max-width: calc(100% - 24px); text-align: center; }
+/* a guest's create opens the sign-in sheet, as in the app; it mirrors Locate me on the left */
+#create { position: absolute; left: 12px; bottom: 40px; z-index: 2; display: flex; align-items: center; gap: 6px;
+  min-height: 44px; padding: 0 16px 0 12px; font-weight: 700; box-shadow: var(--float); }
+#create svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+#toast { position: absolute; left: 12px; right: 12px; bottom: 96px; width: fit-content; margin: 0 auto; z-index: 5; background: var(--ink); box-shadow: var(--float);
+  color: var(--white); border-radius: 999px; padding: 10px 16px; font-weight: 600; text-align: center; }
 #toast:empty { display: none; }
+/* an open filter panel reaches down to 96px, so its messages go to the bottom edge instead of over its rows */
+#stage:has(#panel:not([hidden])) #toast { bottom: 12px; }
 
-#card { position: absolute; z-index: 4; left: 0; right: 0; bottom: 0; max-height: 55%; overflow: auto;
-  background: var(--white); border-radius: var(--r) var(--r) 0 0; border-top: 1px solid var(--line); padding: 20px 20px 22px;
-  box-shadow: var(--float); }
-#card:not([hidden]) { animation: cardin .22s cubic-bezier(.2, .8, .3, 1); }
-@keyframes cardin { from { transform: translateY(12px); opacity: 0; } }
+/* the details page: full height over the map on phones, a tall side panel on wide screens so the map stays in view */
+#detail { position: absolute; z-index: 6; inset: 0; overflow: auto; overscroll-behavior: contain; background: var(--white);
+  scrollbar-width: thin; scrollbar-color: var(--ink) transparent; }
+#detail:not([hidden]) { animation: pagein .24s cubic-bezier(.2, .8, .3, 1); }
+@keyframes pagein { from { transform: translateX(24px); opacity: 0; } }
 @media (min-width: 720px) {
-  #card { left: auto; right: 12px; top: 12px; bottom: auto; width: 360px; max-height: calc(100% - 24px);
-    border-radius: var(--r); border: 1px solid var(--line); }
-  /* keep the toolbar clear of the open card; its rows wrap instead of hiding behind it */
-  #stage:has(#card:not([hidden])) #tools { max-width: calc(100% - 384px); }
+  #detail { left: auto; top: 12px; right: 12px; bottom: 12px; width: 400px; border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--float); }
+  /* keep the toolbar and the map buttons clear of the open panel; toolbar rows wrap instead of hiding behind it */
+  #stage:has(#detail:not([hidden])) #tools { max-width: calc(100% - 424px); }
+  #stage:has(#detail:not([hidden])) #locate, #stage:has(#detail:not([hidden])) .maplibregl-ctrl-top-right { right: 424px; }
   .tr { flex-wrap: wrap; }
+  /* the shortcuts hang under the search field; logo, days and expand line up with the field */
+  #tools .tr:first-child { align-items: flex-start; }
+  #tools h1 { margin-top: 9px; }
 }
-#card .x { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
-  border-radius: 50%; border: 1px solid var(--line); background: var(--white); font-size: 22px; line-height: 1; }
-#card .emo { font-size: 32px; line-height: 1; font-family: var(--emoji); }
-#card h2 { font-size: 22px; line-height: 1.1; margin: 10px 52px 12px 0; overflow-wrap: break-word; text-wrap: balance; }
-#card p { margin: 8px 0; }
-/* date and time on one line: the script writes <strong>day</strong><br>time */
-#card p:has(> strong) { font-size: 15px; font-weight: 600; }
-#card p:has(> strong) br { display: none; }
-#card p > strong { font-weight: inherit; }
-#card p > strong::after { content: " \00B7 "; }
-#card .muted { color: var(--soft); }
+/* the way back floats over the photo and stays put while the page scrolls */
+#detail .head { position: sticky; top: 0; z-index: 2; height: 0; }
+#detail .back { position: absolute; top: 12px; left: 12px; display: inline-flex; align-items: center; gap: 6px; min-height: 44px;
+  padding: 0 16px 0 10px; font-weight: 700; box-shadow: var(--float); }
+#detail .back svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+/* the hero is a block in the pin's colour holding Val's pin and the emoji; a photo, when it loads, covers it */
+.hero { position: relative; display: grid; place-items: center; aspect-ratio: 16 / 10; overflow: hidden; }
+.hero .mark { position: relative; width: min(40%, 156px); }
+.hero svg { display: block; width: 100%; fill: var(--white); }
+/* the disc centre sits at 455 of the pin's 1024 */
+.hero .e { position: absolute; left: 50%; top: 44.4%; transform: translate(-50%, -50%); font: 52px/1 var(--emoji); }
+.hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .25s ease-out; }
+.hero img.ok { opacity: 1; }
+.badge { position: absolute; left: 16px; bottom: 14px; z-index: 1; padding: 7px 12px; border-radius: 999px; background: var(--ink); color: var(--white);
+  font: 700 12px/1 var(--head); text-transform: uppercase; letter-spacing: .04em; }
+.strip { display: flex; gap: 8px; padding: 12px 20px 4px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.strip button { flex: none; width: 76px; height: 52px; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: var(--cloud); scroll-snap-align: start; }
+.strip button[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 2px; }
+.strip img { display: block; width: 100%; height: 100%; object-fit: cover; }
+#detail .body { padding: 18px 20px 24px; }
+#detail .body.pad { padding-top: 72px; }
+/* the type, keyed by the same dot as the toolbar pills */
+.kind { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 12.5px; font-weight: 600; color: var(--soft); }
+.kind::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px var(--ink); }
+#detail h2 { font-size: 24px; line-height: 1.1; margin: 8px 0 10px; overflow-wrap: break-word; text-wrap: balance; }
+#detail h3 { font-size: 13px; margin: 24px 0 6px; }
+#detail p { margin: 6px 0; }
+#detail .when { font-size: 15px; font-weight: 600; }
+#detail .muted { color: var(--soft); }
+.about p { margin: 0 0 .6em; overflow-wrap: break-word; }
+.about.clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; }
+.textbtn { min-height: 44px; padding: 0; border: 0; background: none; color: var(--ink); font-weight: 700; text-decoration: underline; }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; margin: 24px 0 0; padding-top: 16px; border-top: 1px solid var(--line); }
+.facts dt { color: var(--soft); font-size: 12.5px; line-height: 20px; }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+.facts a, .dates a { color: var(--ink); font-weight: 600; }
+.dates { list-style: none; margin: 0; padding: 0; }
+.dates li { display: flex; align-items: center; min-height: 44px; }
+.dates li + li { border-top: 1px solid var(--line); }
 .tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
 .tag { border: 1px solid var(--ink); border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; }
+.tag.sub { border-color: var(--line); }
 .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.acts .btn.main { flex: 1 1 auto; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 999px;
   font-weight: 700; text-decoration: none; border: 1.5px solid var(--ink); background: var(--white); color: var(--ink); }
 .btn.main { background: var(--ink); color: var(--white); }
@@ -158,16 +278,19 @@ h1, h2, h3 { font-family: var(--head); text-transform: uppercase; font-weight: 7
 .list li + li { border-top: 1px solid var(--line); }
 .list button { width: 100%; min-height: 48px; text-align: left; display: flex; gap: 12px; align-items: center; background: none;
   border: 0; padding: 10px 0; font-weight: 600; }
-.list .e { font-size: 20px; font-family: var(--emoji); }
-.nudge { margin-top: 18px; background: var(--sky); color: var(--ink); border-radius: var(--r); padding: 16px; }
-.nudge p { margin: 0 0 12px; font-weight: 600; }
-.nudge .btn { background: var(--ink); color: var(--white); margin: 0 6px 6px 0; }
-.nudge .later { min-height: 44px; background: none; border: 0; color: var(--ink); text-decoration: underline; font-weight: 700; padding: 0 6px; }
+.list .e { flex: none; width: 28px; font-size: 20px; text-align: center; font-family: var(--emoji); }
+.list .dt { display: block; font-size: 12.5px; font-weight: 400; color: var(--soft); }
+/* what only the app does, said once in brand sky instead of a row of buttons that cannot work here */
+.inapp { margin-top: 28px; background: var(--sky); color: var(--ink); border-radius: var(--r); padding: 16px; }
+#detail .inapp p { margin: 0 0 12px; font-weight: 600; }
+.inapp .btn { background: var(--ink); color: var(--white); margin: 0 6px 6px 0; }
 
 #bar { position: relative; overflow: hidden; flex: none; display: flex; align-items: center; gap: 16px; min-height: 64px;
   padding: 10px 16px 10px 150px; background: var(--sky); color: var(--ink); }
 /* Val's pin, large and cropped off the left edge like her social kit */
 #barpin { position: absolute; left: -64px; top: -40px; width: 200px; height: 200px; fill: var(--white); }
+/* phone: the details page carries its own app card, so the bar steps aside instead of stacking a second sky block under it */
+@media (max-width: 719px) { body:has(#detail:not([hidden])) #bar { display: none; } }
 #bar p { position: relative; flex: 1; margin: 0; max-width: 62ch; font-size: 14px; font-weight: 600; }
 @media (max-width: 479px) {
   #bar { padding-left: 92px; }
@@ -176,12 +299,30 @@ h1, h2, h3 { font-family: var(--head); text-transform: uppercase; font-weight: 7
 }
 #getapp { position: relative; flex: none; min-height: 44px; padding: 0 20px; border: 0; border-radius: 999px;
   background: var(--ink); color: var(--white); font-weight: 700; white-space: nowrap; }
-#apps { position: absolute; right: 12px; bottom: 12px; z-index: 6; width: min(300px, calc(100% - 24px)); padding: 18px;
+#apps, #signin { position: absolute; right: 12px; bottom: 12px; z-index: 6; width: min(300px, calc(100% - 24px)); padding: 18px;
   background: var(--white); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--float); }
-#apps p { margin: 0 0 8px; font: 700 16px/1.2 var(--head); text-transform: uppercase; letter-spacing: -0.01em; }
-#apps p.more { margin: 0 36px 14px 0; font: 400 13px/1.45 Inter, system-ui, sans-serif; text-transform: none; letter-spacing: 0; }
-#apps .btn { display: flex; width: 100%; margin-top: 8px; background: var(--ink); color: var(--white); }
-#apps .x { position: absolute; top: 6px; right: 6px; width: 44px; height: 44px; border: 0; background: none; font-size: 22px; color: var(--ink); }
+#apps p, #signin h2 { margin: 0 0 8px; font: 700 16px/1.2 var(--head); text-transform: uppercase; letter-spacing: -0.01em; }
+#apps p.more, #signin p { margin: 0 36px 14px 0; font: 400 13px/1.45 Inter, system-ui, sans-serif; text-transform: none; letter-spacing: 0; }
+#apps .btn, #signin .btn { display: flex; width: 100%; margin-top: 8px; background: var(--ink); color: var(--white); }
+#apps .x, #signin .x { position: absolute; top: 6px; right: 6px; width: 44px; height: 44px; border: 0; background: none; font-size: 22px; color: var(--ink); }
+/* one sign-in sheet for the first-tap prompt and for anything a guest cannot do; centred, since it can open from anywhere */
+#signin { position: fixed; margin: 0; right: auto; bottom: auto; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(340px, calc(100% - 24px)); max-width: none; }
+#signin::backdrop { background: rgba(18, 18, 18, .4); }
+#signin p.why { font-weight: 700; }
+#signin .textbtn { display: block; margin: 6px auto -6px; }
+/* the first-tap prompt: compact, never a wall, and placed away from the spot that was tapped */
+#ask { position: absolute; z-index: 7; left: 12px; right: 12px; bottom: 12px; padding: 14px 16px 10px; background: var(--white);
+  border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--float); }
+#ask.up { bottom: auto; top: var(--top, 12px); }
+#ask p { margin: 0; }
+#ask .acts { margin-top: 10px; }
+@media (min-width: 720px) { #ask { right: auto; width: 340px; } }
+/* phone: the prompt at the bottom lifts the map buttons above it instead of covering them */
+@media (max-width: 719px) {
+  #stage:has(#ask:not([hidden], .up)) #locate, #stage:has(#ask:not([hidden], .up)) #create { bottom: calc(var(--askH) + 24px); }
+  #stage:has(#ask:not([hidden], .up)) .maplibregl-ctrl-top-right { bottom: calc(var(--askH) + 76px); }
+}
+#t-act .tog { text-decoration: none; }
 [hidden] { display: none !important; }
 
 .pin, .gpin { cursor: pointer; }
@@ -205,31 +346,58 @@ h1, h2, h3 { font-family: var(--head); text-transform: uppercase; font-weight: 7
 .pin .n { right: -4px; top: -2px; }
 .maplibregl-ctrl-attrib { font-size: 11px; }
 .maplibregl-ctrl-bottom-right { z-index: 9999; }
+/* ?sheet=1 pin sheet: tiles in the map's land grey so the white rims show, each pin at 1x and 3x */
+#sheet { position: fixed; inset: 0; z-index: 10000; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr));
+  gap: 12px; padding: 12px; background: var(--white); align-content: start; }
+#sheet figure { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 28px; margin: 0; padding: 20px; background: #F2F3F0; border-radius: var(--r); }
+#sheet .x3 { zoom: 3; }
+#sheet figcaption { flex-basis: 100%; font-weight: 600; }
+/* ?debug=track only: what tracking would send, newest first; taps pass through it */
+#tracklog { position: fixed; left: 12px; bottom: 76px; z-index: 10; width: min(380px, calc(100% - 24px)); max-height: 148px; overflow: hidden; padding: 10px 12px;
+  background: var(--white); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--float); pointer-events: none; font-size: 11.5px; line-height: 1.35; }
+#tracklog h2 { font-size: 12px; margin-bottom: 4px; }
+#tracklog ol { list-style: none; margin: 0; padding: 0; }
+#tracklog li { padding: 3px 0; overflow-wrap: anywhere; }
+#tracklog li + li { border-top: 1px solid var(--line); }
+#tracklog .b { font-weight: 700; }
+@media (max-width: 719px) { #tracklog { left: 8px; width: calc(100% - 176px); } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 </head>
 <body>
 <main id="stage">
-  <div id="map" role="region" aria-label="Map of things to do"></div>
+  <!-- search, filters and the map buttons come before the map so Tab reaches them before every pin -->
   <div id="top">
     <div id="tools">
       <div class="tr">
         <h1><img id="logo" src="./assets/twoday_logo_1.svg" alt="TwøDay"></h1>
-        <div id="cities" class="seg" role="group" aria-label="City"></div>
+        <div id="where">
+          <div class="search">
+            <input id="q" type="search" role="combobox" aria-label="Search a place" placeholder="Search a place" autocomplete="off"
+              spellcheck="false" aria-autocomplete="list" aria-expanded="false" aria-controls="sugg">
+            <div id="drop" hidden><ul id="sugg" role="listbox" aria-label="Places"></ul><p id="qmsg" role="status"></p></div>
+          </div>
+          <div id="cities" class="chips" role="group" aria-label="Shortcuts"></div>
+        </div>
         <div id="days" class="seg" role="group" aria-label="When">
           <button type="button" data-d="today" aria-pressed="false">Today</button>
           <button type="button" data-d="tomorrow" aria-pressed="false">Tomorrow</button>
           <button type="button" data-d="48" aria-pressed="true">48 hours</button>
         </div>
+        <a id="full" class="pill" hidden></a>
       </div>
       <div class="tr">
         <div class="type on" id="t-live">
-          <button type="button" class="tog" aria-pressed="true" data-k="live"><span class="dot"></span>Live Events</button>
-          <button type="button" class="chev" data-k="live" aria-expanded="false" aria-controls="panel" aria-label="Filter Live Events">Filter</button>
+          <button type="button" class="tog" aria-pressed="true" data-k="live" aria-label="Live Events"><span class="dot"></span><span><span class="lg">Live </span>Events</span></button>
+          <button type="button" class="chev" data-k="live" aria-expanded="false" aria-controls="panel" aria-label="Filter Live Events"><span class="lg">Filter</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
         </div>
         <div class="type on" id="t-rec">
           <button type="button" class="tog" aria-pressed="true" data-k="rec"><span class="dot"></span>Recreation</button>
-          <button type="button" class="chev" data-k="rec" aria-expanded="false" aria-controls="panel" aria-label="Filter Recreation">Filter</button>
+          <button type="button" class="chev" data-k="rec" aria-expanded="false" aria-controls="panel" aria-label="Filter Recreation"><span class="lg">Filter</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+        </div>
+        <!-- guests never see user made pins (web-contract.md), so for them this opens the sign-in sheet -->
+        <div class="type" id="t-act">
+          <button type="button" class="tog" aria-haspopup="dialog" data-k="act" aria-label="User Activities"><span class="dot"></span><span><span class="lg">User </span>Activities</span></button>
         </div>
       </div>
       <div id="meta">
@@ -240,8 +408,22 @@ h1, h2, h3 { font-family: var(--head); text-transform: uppercase; font-weight: 7
     <div id="panel" role="group" hidden></div>
   </div>
   <button type="button" id="locate" class="pill"><img src="./assets/icon-01.svg" alt="">Locate me</button>
+  <button type="button" id="create" class="pill" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Create activity</button>
+  <div id="map" role="region" aria-label="Map of things to do"></div>
+  <div id="cover" hidden><svg viewBox="0 0 1024 1024" aria-hidden="true"></svg><i></i><p role="status"></p></div>
   <div id="toast" role="status"></div>
-  <div id="card" role="dialog" aria-label="Details" hidden></div>
+  <div id="detail" role="dialog" aria-label="Details" hidden></div>
+  <section id="ask" aria-label="Your TwøDay account" hidden>
+    <p role="status"></p>
+    <div class="acts"><button type="button" class="btn main" id="ask-in" aria-haspopup="dialog">Get the app</button><button type="button" class="btn" id="ask-out">Keep exploring</button></div>
+  </section>
+  <!-- a native modal dialog: the page behind it is inert, Tab stays inside, Escape closes, ::backdrop dims the map -->
+  <dialog id="signin" aria-labelledby="signin-h">
+    <button type="button" class="x" aria-label="Close">&times;</button>
+    <h2 id="signin-h">Get TwøDay to sign in</h2>
+    <p class="why" hidden>Please sign in to create activities on the map.</p>
+    <p>Your TwøDay account works in the app.</p>
+  </dialog>
   <div id="apps" role="dialog" aria-label="Get the app" hidden>
     <button type="button" class="x" aria-label="Close">&times;</button>
     <p>Get TwøDay</p>
@@ -263,42 +445,59 @@ const COL = { live: '#2CC1F2', rec: '#34C759', hi: '#8B5CF6' };
 // the app's segment order is blue, green, red, purple; the red tier never appears in these snapshots
 const ORDER = ['live', 'rec', 'hi'];
 const APPS = [['Download on the App Store', 'https://apps.apple.com/app/id6743925359'], ['Get it on Google Play', 'https://play.google.com/store/apps/details?id=twoday.app']];
+// empty on purpose: nothing is stored or sent until Lucas has checked tracking against the privacy policy and the store privacy answers (planned: https://twodayadmin.app/api/v1/web/events)
+const TRACK_URL = '';
+const DEBUG_TRACK = new URLSearchParams(location.search).get('debug') === 'track'; // shows what would be sent, with an id that is never stored
 // Val's pin (twoday_icon_favicon_components_map_pin.svg): the two ring halves, then the centre dot
 const RING = 'M875.57,181.54c134.22,178.2,120.28,432.52-42.01,594.81-112.08,112.08-321.55,247.65-321.55,247.65l-273.19-205.65,155.81-156.55-2.16,33.62c-1.17,16.9,0,32.51,24.3,38.49,103.07,35.04,221.63,11.6,303.79-70.56,99.62-99.68,113.06-252.9,40.28-367.01l114.73-114.79ZM190.47,133.18C352.57-28.92,606.58-43.05,784.72,90.81l1.23-.43-155.56,156.3,2.1-32.26c1.11-16.9,2.96-29.11-24.24-38.43-103.26-35.59-222.37-12.21-304.77,70.2-99.68,99.68-113.06,252.9-40.28,367.01l-114.79,114.73C14.18,549.72,28.18,295.41,190.47,133.18Z';
 const DOT = 'M393.53,336.3c65.45-65.44,171.54-65.44,236.98,0,65.45,65.45,65.45,171.54,0,236.98-65.45,65.38-171.54,65.38-236.98,0-65.45-65.44-65.45-171.54,0-236.98Z';
 
+// the app's own lists, labels verbatim (lib/core/utilities/discover_piles.dart): [key, label, subcategories]. Music's subcategories are the genres.
+const GENRES = [['edm', 'EDM / Electronic'], ['hiphop', 'Hip-Hop / Rap'], ['pop', 'Pop'], ['rock', 'Rock / Indie'], ['country', 'Country'],
+  ['rnb', 'R&B / Soul'], ['jazz', 'Jazz / Blues'], ['latin', 'Latin'], ['classical', 'Classical'], ['metal', 'Metal / Punk'],
+  ['folk', 'Folk / Acoustic'], ['world', 'Reggae / Afrobeats / World'], ['gospel', 'Gospel / Worship'], ['tribute', 'Tribute & Covers']];
 const CATS = {
-  live: [['free', 'Free'], ['music', 'Music'], ['comedy', 'Comedy'], ['games', 'Games & Sports'], ['trivia', 'Trivia'],
-    ['theater', 'Theater'], ['food', 'Food & Drink'], ['nightlife', 'Nightlife'], ['family', 'Family'], ['art', 'Art'],
-    ['workshop', 'Workshops & Classes'], ['tours', 'Tours & Outdoors']],
-  rec: [['free', 'Free'], ['games', 'Games'], ['family', 'Family'], ['sports', 'Sports'], ['art', 'Art & Culture'],
-    ['fitness', 'Fitness'], ['parks', 'Parks'], ['amusement', 'Amusement'], ['action', 'Action & Adventure'],
-    ['wellness', 'Wellness'], ['outdoors', 'Outdoors'], ['climbing', 'Climbing']]
+  live: [['free', 'Free'], ['music', 'Music', GENRES],
+    ['comedy', 'Comedy', [['standup', 'Stand-up'], ['improv', 'Improv'], ['sketch', 'Sketch / Drag / Variety'], ['openmic', 'Open Mic']]],
+    ['games', 'Games & Sports', [['hockey', 'Hockey'], ['basketball', 'Basketball'], ['football', 'Football'], ['soccer', 'Soccer'],
+      ['baseball', 'Baseball'], ['combat', 'Boxing / MMA / Wrestling'], ['motorsport', 'Motorsport'], ['othersport', 'Other Sports'],
+      ['esports', 'Esports'], ['gamenight', 'Game Night / Bingo']]],
+    ['trivia', 'Trivia', [['pubquiz', 'Pub Quiz'], ['themed', 'Themed Trivia'], ['musicbingo', 'Music Bingo']]],
+    ['theater', 'Theater', [['musical', 'Musical'], ['play', 'Play'], ['opera', 'Opera'], ['dance', 'Dance / Ballet'], ['film', 'Film'],
+      ['storytelling', 'Storytelling / Spoken Word'], ['circus', 'Circus / Magic'], ['iceshow', 'Ice Show']]],
+    ['food', 'Food & Drink', [['tasting', 'Tastings'], ['festival', 'Food Festival / Market'], ['dinner', 'Special Dinner / Brunch'],
+      ['cookingclass', 'Cooking Class']]],
+    ['nightlife', 'Nightlife', [['club', 'Club / DJ Night'], ['bar', 'Bar & Pub'], ['party', 'Party / Themed Night'],
+      ['happyhour', 'Happy Hour'], ['social', 'Social / Singles Mixer']]],
+    ['family', 'Family', [['kidsshow', 'Kids’ Show'], ['storytime', 'Storytime / Learning'], ['fair', 'Festival / Fair'],
+      ['holiday', 'Holiday Event'], ['active', 'Active Outing']]],
+    ['art', 'Art', [['exhibition', 'Exhibition / Gallery'], ['market', 'Art Market / Craft Fair'], ['paintnight', 'Paint Night / Art Class'],
+      ['artwalk', 'Art Walk']]],
+    ['workshop', 'Workshops & Classes', [['class', 'Hands-on Class'], ['talk', 'Talk / Panel'], ['networking', 'Networking & Business'],
+      ['tech', 'Tech & Startup'], ['bookclub', 'Book Club / Language Exchange']]],
+    ['tours', 'Tours & Outdoors', [['sightseeing', 'Sightseeing / City Tours'], ['boat', 'Boat / Cruise'], ['venuetour', 'Stadium & Venue Tours'],
+      ['nature', 'Guided Hikes / Nature Walks'], ['active', 'Run Clubs / Group Rides']]]],
+  rec: [['free', 'Free'],
+    ['games', 'Games', [['bowling', 'Bowling'], ['arcade', 'Arcade & VR'], ['escaperoom', 'Escape Room'], ['lasertag', 'Laser Tag'],
+      ['minigolf', 'Mini Golf'], ['billiards', 'Billiards & Darts'], ['boardgames', 'Board-Game Cafe']]],
+    ['family', 'Family', [['playground', 'Playground'], ['zoo', 'Zoo & Aquarium'], ['kidsmuseum', 'Kids’ Museum'], ['funcentre', 'Family Fun Centre'],
+      ['farm', 'Farm & Petting Zoo'], ['trampoline', 'Trampoline Park']]],
+    ['sports', 'Sports', [['golf', 'Golf & Driving Range'], ['courts', 'Tennis / Pickleball / Courts'], ['rink', 'Ice or Roller Rink'],
+      ['fields', 'Sports Fields'], ['racetrack', 'Racetrack'], ['stadium', 'Stadium / Arena'], ['skatepark', 'Skate & Bike Park']]],
+    ['art', 'Art & Culture', [['museum', 'Gallery / Museum'], ['studio', 'Pottery / Paint Studio'], ['publicart', 'Public Art'],
+      ['cultural', 'Cultural Centre']]],
+    ['fitness', 'Fitness', [['gym', 'Gym'], ['yoga', 'Yoga & Pilates'], ['climbing', 'Climbing'], ['pool', 'Pool'], ['martialarts', 'Martial Arts & Dance']]],
+    ['parks', 'Parks', [['citypark', 'City Park'], ['garden', 'Garden'], ['beach', 'Beach'], ['viewpoint', 'Viewpoint'], ['dogpark', 'Dog Park']]],
+    ['amusement', 'Amusement', [['themepark', 'Theme Park'], ['waterpark', 'Water Park'], ['trampoline', 'Trampoline Park'],
+      ['attraction', 'Attraction / Observation Deck'], ['tours', 'Guided Tours']]],
+    ['action', 'Action & Adventure', [['karting', 'Go-Karts'], ['axe', 'Axe Throwing'], ['paintball', 'Paintball & Airsoft'],
+      ['zipline', 'Zipline & Ropes'], ['skatepark', 'Skate & Bike Park'], ['ski', 'Ski & Snowboard'], ['surf', 'Surf & Water Sports'],
+      ['climbing', 'Climbing'], ['rafting', 'Rafting & River Trips'], ['haunted', 'Haunted House']]],
+    ['wellness', 'Wellness', [['sauna', 'Sauna & Nordic Spa'], ['hotsprings', 'Hot Springs'], ['float', 'Float Tank'], ['dayspa', 'Day Spa']]],
+    ['outdoors', 'Outdoors', [['hiking', 'Hiking Trail'], ['mountain', 'Mountain'], ['water', 'Lake or River'], ['camping', 'Campground'],
+      ['paddle', 'Paddle Spot']]],
+    ['climbing', 'Climbing', [['bouldering', 'Bouldering Gym'], ['ropes', 'Rope Climbing Gym'], ['outdoorcrag', 'Outdoor Climbing']]]]
 };
-const GENRES = [['edm', 'EDM / Electronic'], ['hiphop', 'Hip-Hop'], ['pop', 'Pop'], ['rock', 'Rock'], ['country', 'Country'],
-  ['rnb', 'R&B'], ['jazz', 'Jazz'], ['latin', 'Latin'], ['classical', 'Classical'], ['metal', 'Metal'], ['folk', 'Folk'],
-  ['world', 'World'], ['gospel', 'Gospel'], ['tribute', 'Tribute']];
-const SUBS = {
-  live: { comedy: 'standup improv sketch openmic', games: 'hockey basketball football soccer baseball combat motorsport othersport esports gamenight',
-    trivia: 'pubquiz themed musicbingo', theater: 'musical play opera dance film storytelling circus iceshow',
-    food: 'tasting festival dinner cookingclass', nightlife: 'club bar party happyhour social',
-    family: 'kidsshow storytime fair holiday active', art: 'exhibition market paintnight artwalk',
-    workshop: 'class talk networking tech bookclub', tours: 'sightseeing boat venuetour nature active' },
-  rec: { games: 'bowling arcade escaperoom lasertag minigolf billiards boardgames', family: 'playground zoo kidsmuseum funcentre farm trampoline',
-    sports: 'golf courts rink fields racetrack stadium skatepark', art: 'museum studio publicart cultural',
-    fitness: 'gym yoga climbing pool martialarts', parks: 'citypark garden beach viewpoint dogpark',
-    amusement: 'themepark waterpark trampoline attraction tours', action: 'karting axe paintball zipline skatepark ski surf climbing rafting haunted',
-    wellness: 'sauna hotsprings float dayspa', outdoors: 'hiking mountain water camping paddle', climbing: 'bouldering ropes outdoorcrag' }
-};
-const SUBLABEL = { standup: 'Stand-up', openmic: 'Open mic', othersport: 'Other sports', combat: 'Combat sports', gamenight: 'Game night',
-  pubquiz: 'Pub quiz', themed: 'Themed trivia', musicbingo: 'Music bingo', iceshow: 'Ice show', cookingclass: 'Cooking class',
-  happyhour: 'Happy hour', kidsshow: "Kids' show", storytime: 'Story time', paintnight: 'Paint night', artwalk: 'Art walk',
-  bookclub: 'Book club', venuetour: 'Venue tour', boat: 'Boat tours', escaperoom: 'Escape room', lasertag: 'Laser tag',
-  minigolf: 'Mini golf', boardgames: 'Board games', kidsmuseum: "Kids' museum", funcentre: 'Fun centre', racetrack: 'Race track',
-  skatepark: 'Skate park', publicart: 'Public art', martialarts: 'Martial arts', citypark: 'City park', dogpark: 'Dog park',
-  themepark: 'Theme park', waterpark: 'Water park', karting: 'Go-karting', axe: 'Axe throwing', haunted: 'Haunted house',
-  hotsprings: 'Hot springs', float: 'Float tank', dayspa: 'Day spa', water: 'On the water', ropes: 'Rope climbing', outdoorcrag: 'Outdoor crag' };
-const subLabel = k => SUBLABEL[k] || k[0].toUpperCase() + k.slice(1);
 
 // ---------- pure logic (covered by ?selftest=1) ----------
 const tierD = n => n >= 100 ? 96 : n >= 30 ? 80 : n >= 10 ? 66 : 54;
@@ -307,6 +506,63 @@ const unproj = (x, y, S) => [x / S * 360 - 180, Math.atan(Math.sinh(Math.PI * (1
 const topEmoji = ms => { const c = new Map(); for (const p of ms) { const e = p.l.icon_override; if (e) c.set(e, (c.get(e) || 0) + 1); }
   return [...c].sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0]); };
 const esc = s => String(s).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');
+// the server caches home-data per 0.1 degree cell, so the browser keys its cache the same way
+const cell = (lat, lng) => (Math.round(lat * 10) / 10).toFixed(1) + ',' + (Math.round(lng * 10) / 10).toFixed(1);
+const km = (a, b) => { const R = Math.PI / 180; return 12742 * Math.asin(Math.sqrt(Math.sin((b[0] - a[0]) * R / 2) ** 2 + Math.cos(a[0] * R) * Math.cos(b[0] * R) * Math.sin((b[1] - a[1]) * R / 2) ** 2)); };
+const nearestCity = (lat, lng) => Object.keys(CITIES).map(c => [c, km([lat, lng], [CITIES[c][1], CITIES[c][2]])]).sort((a, b) => a[1] - b[1])[0];
+// guests see provider pins only (web-contract.md); user made pins are dropped before they reach the map
+const PUBLIC = new Set(['recreation', 'ticketmaster', 'googleevents', 'seatgeek']);
+// what city_searched may send (web-contract.md): the city and country only, never a street, house number or venue
+const placeArea = p => [p.city || ([p.type, p.osm_value].some(t => /^(city|town|village)$/.test(t)) ? p.name : p.state || p.country), p.countrycode || p.country]
+  .filter((x, i, a) => x && a.indexOf(x) === i).map(String).join(', ');
+// tracking rows (web-contract.md): pin rows in the app's pin-engagement shape, with the listing's own id as text (prepare() may have swapped in a number)
+const pinRow = (p, type, url) => Object.assign({ pin_id: String(p.l.id), pin_type: String(p.l.type).trim().toLowerCase(), interaction_type: type,
+  highlighted: p.tier === 'hi' || !!p.promo }, url ? { url } : {}, { timestamp: new Date().toISOString() });
+const evRow = (event_type, meta) => ({ event_type, meta, timestamp: new Date().toISOString() });
+const round1 = n => Math.round(n * 10) / 10; // 0.1 degree, about 11 km: the cell the server caches pins by
+const moveWait = (last, now) => Math.max(0, last + 5000 - now); // at most one map_move per 5 s
+const batches = rows => { const out = []; for (let i = 0; i < rows.length; i += 50) out.push(rows.slice(i, i + 50)); return out; };
+const batchBody = (guest_id, rows) => ({ guest_id, interactions: rows.filter(r => r.pin_id != null), events: rows.filter(r => r.event_type) });
+// one line of the ?debug=track log, field names as sent
+const rowText = r => (r.interaction_type || r.event_type) + ' ' + Object.entries(r.meta || r)
+  .filter(([k]) => !/^(interaction_type|event_type|timestamp)$/.test(k)).map(([k, v]) => k + '=' + v).join(' ');
+// Photon GeoJSON to [{name, detail, lat, lng, area}], same place listed twice kept once
+const photonPlaces = j => {
+  const seen = new Set();
+  return (j.features || []).map(f => {
+    const p = f.properties || {}, c = (f.geometry || {}).coordinates || [], name = p.name || p.street || p.city || '';
+    const detail = [p.city, p.state, p.country].filter((x, i, a) => x && x !== name && a.indexOf(x) === i).join(', ');
+    return { name: String(name), detail: String(detail), lat: Number(c[1]), lng: Number(c[0]), area: placeArea(p) };
+  }).filter(r => r.name && isFinite(r.lat) && isFinite(r.lng) && !seen.has(r.name + r.detail) && seen.add(r.name + r.detail));
+};
+// links sometimes arrive as text that looks like a Python list ("['https://...']"); only safe http(s) links come out
+const linkList = v => (Array.isArray(v) ? v : String(v || '').match(/https?:\/\/[^\s'",\]]+/g) || []).map(safeUrl).filter(Boolean);
+// outbound link kinds, web-contract.md names: ours are /t (tickets) and /g/ (guest lists); a listing's own website is website; any other event link is custom_link
+const linkKind = (u, site) => /^https:\/\/(www\.)?google\.com\/maps\/dir\//.test(u) ? 'directions'
+  : /^https:\/\/twodayadmin\.app\/g\//.test(u) ? 'guest_list' : /^https:\/\/twodayadmin\.app\/t([/?]|$)/.test(u) ? 'tickets'
+  : u === site ? 'website' : 'custom_link';
+const GUEST = /^https:\/\/twodayadmin\.app\/g\/[\w-]+\/?$/; // the app's FREE ENTRY test (guest_list_badge.dart)
+// Ticketmaster sends one photo in up to five crops: keep one per image id, and the huge _SOURCE file only when it is the only one
+const photoList = v => { const seen = new Set(); return linkList(v).sort((a, b) => /_SOURCE$/.test(a) - /_SOURCE$/.test(b))
+  .filter(u => { const k = (u.match(/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/) || [u])[0]; return !seen.has(k) && seen.add(k); }); };
+// SeatGeek descriptions repeat the title and the venue and carry the lineup: keep the prose, hand the lineup to the facts
+const aboutParts = (l, name) => { let lineup = ''; const paras = String(l.description || '').split(/\n+/).map(s => s.trim()).filter(t => {
+  const m = t.match(/^Featuring:\s*(.+)/i); if (m) { lineup = m[1]; return false; }
+  return t && t !== name && !(l.venue_name && /^Venue:/i.test(t)); }); return { paras, lineup }; };
+// "$59 - $59" reads "$59"; "$8 - $14" reads "$8 to $14"
+const priceText = r => { const s = String(r || '').trim(), m = s.match(/^(\S+)\s*-\s*(\S+)$/); return m ? (m[1] === m[2] ? m[1] : m[1] + ' to ' + m[2]) : s; };
+// the details page lives in the hash next to the map view: #map=zoom/lat/lng&pin=<listing id>
+const hashPin = h => { const m = h.match(/[#&]pin=([^&]*)/); return m ? decodeURIComponent(m[1]) : null; };
+const withPin = (h, id) => { const parts = h.replace(/^#/, '').split('&').filter(x => x && !x.startsWith('pin='));
+  if (id != null) parts.push('pin=' + encodeURIComponent(id)); return parts.length ? '#' + parts.join('&') : ''; };
+// the app's rule (mobile-app.md 2.5): a type's first category on the full map hides the other type; clearing the last category brings it back. Returns the type it hid.
+function autoTypes(st, k, had) {
+  const o = k === 'live' ? 'rec' : 'live', n = st.cats[k].size;
+  st.types[k] = true;
+  if (!had && n && st.types[o] && !st.cats[o].size) { st.types[o] = false; return o; }
+  if (had && !n && !st.cats[o].size) st.types[o] = true;
+  return null;
+}
 // Val's two ring halves: the one holding the tip, and the upper one
 const [ARC_TIP, ARC_TOP] = RING.split('ZM').map((s, i) => i ? 'M' + s : s + 'Z');
 const EMO_AT = [[[0, 0]], [[-.2, 0], [.2, 0]], [[0, -.2], [-.18, .12], [.18, .12]]], EMO_FS = [.6, .44, .36];
@@ -409,6 +665,39 @@ function selftest() {
   const gp = groupPin(54, { live: 2, rec: 5 }, 7, ['a', 'b']), fills = [...gp.querySelectorAll('path')].map(x => x.getAttribute('fill'));
   ok(fills[1] === COL.rec && fills[2] === COL.live && gp.querySelectorAll('text').length === 1, 'tip arc takes the biggest tier, one emoji at 54px');
   ok(groupPin(66, { hi: 3 }, 1200, []).querySelector('.n').textContent === '999+', 'single-tier group with no emoji, 999+ cap');
+  ok(cell(49.2827, -123.1207) === '49.3,-123.1' && cell(49.26, -123.14) === '49.3,-123.1', 'cache cell is the server 0.1 degree cell');
+  ok(nearestCity(49.25, -123.0)[0] === 'vancouver' && nearestCity(45.5, -73.57)[1] > 100, 'nearest snapshot city and its distance');
+  ok(prepare({ listings: [{ id: 1, latitude: 1, longitude: 1, type: 'Activity' }, { id: 2, latitude: 1, longitude: 1, type: 'SeatGeek' }] }).pins.length === 1, 'user made pins never reach the map');
+  const ph = photonPlaces({ features: [{ properties: { name: 'Paris', state: 'Ile-de-France', country: 'France' }, geometry: { coordinates: [2.35, 48.85] } },
+    { properties: { name: 'Paris', state: 'Ile-de-France', country: 'France' }, geometry: { coordinates: [2.35, 48.85] } }, { properties: {}, geometry: { coordinates: [0, 0] } }] });
+  ok(ph.length === 1 && ph[0].detail === 'Ile-de-France, France' && ph[0].lat === 48.85, 'photon places: deduped, nameless dropped, detail joined');
+  ok(linkList("['https://a.com/x', 'https://b.com']").length === 2 && linkList(['javascript:alert(1)', 'https://a.com']).join() === 'https://a.com/', 'links: list-looking text parsed, unsafe dropped');
+  ok(linkKind('https://twodayadmin.app/t?u=x&k=y') === 'tickets' && linkKind('https://twodayadmin.app/g/abc') === 'guest_list' &&
+    linkKind('https://www.google.com/maps/dir/?api=1&destination=1,2') === 'directions' && linkKind('https://x.com/', 'https://x.com/') === 'website' &&
+    linkKind('https://eventbrite.ca/e/1') === 'custom_link', 'outbound link kinds');
+  const tm = 'https://s1.ticketm.net/dam/a/c3e/a50c66c8-7d3d-4922-bdf0-062b858e2c3e';
+  const ps = photoList([tm + '_SOURCE', tm + '_RETINA_LANDSCAPE_16_9.jpg', tm + '_TABLET_LANDSCAPE_16_9.jpg', 'https://d.cloudfront.net/p.jpg']);
+  ok(ps.length === 2 && ps[0].endsWith('_RETINA_LANDSCAPE_16_9.jpg'), 'photos: one per Ticketmaster image, the huge source file last');
+  const ab = aboutParts({ description: 'VSO - Glass\n\nFeaturing: VSO, Philip Glass\n\nVenue: Orpheum', venue_name: 'Orpheum' }, 'VSO - Glass');
+  ok(!ab.paras.length && ab.lineup === 'VSO, Philip Glass' && aboutParts({ description: 'Venue: Orpheum\nA night out.' }, 'x').paras.length === 2, 'about: title, venue and lineup lines leave the prose');
+  ok(priceText('$59 - $59') === '$59' && priceText('$8 - $14') === '$8 to $14', 'price range reads plainly');
+  ok(hashPin('#map=12/49.2/-123.1&pin=tm_1') === 'tm_1' && withPin('#map=12/49/-123&pin=1', null) === '#map=12/49/-123' &&
+    withPin('#map=1/2/3', 'a b') === '#map=1/2/3&pin=a%20b' && withPin('#pin=5', null) === '', 'pin in the hash next to the map view');
+  const ty = freshState();
+  ty.cats.live.add('music');
+  ok(autoTypes(ty, 'live', false) === 'rec' && !ty.types.rec, 'first event category on the full map hides recreation');
+  ty.cats.rec.add('parks');
+  ok(autoTypes(ty, 'rec', false) === null && ty.types.rec && ty.types.live, 'a pick on a narrowed map stacks');
+  ty.cats.rec.clear(); autoTypes(ty, 'rec', true); ty.cats.live.clear(); autoTypes(ty, 'live', true);
+  ok(ty.types.live && ty.types.rec, 'clearing the last category brings the full map back');
+  const pr = pinRow({ l: { id: 'sg_1', type: ' SeatGeek ' }, tier: 'live', promo: true }, 'tap'), pu = pinRow({ l: { id: 7, type: 'Recreation' }, tier: 'rec' }, 'website', 'https://a.com/');
+  ok(pr.pin_id === 'sg_1' && pr.pin_type === 'seatgeek' && pr.highlighted === true && !('url' in pr) && pu.pin_id === '7' && !pu.highlighted && pu.url === 'https://a.com/', 'pin row: text id, lower case type, url only on links');
+  ok(placeArea({ name: '800 Main St', type: 'house', city: 'Vancouver', countrycode: 'CA' }) === 'Vancouver, CA' && placeArea({ name: 'Squamish', type: 'town', state: 'British Columbia', countrycode: 'CA' }) === 'Squamish, CA' &&
+    placeArea({ name: 'Rogers Pass', type: 'locality', state: 'British Columbia', countrycode: 'CA' }) === 'British Columbia, CA', 'searched place keeps city and country only');
+  ok(round1(49.2827) === 49.3 && round1(-123.1207) === -123.1 && moveWait(0, 9e3) === 0 && moveWait(10e3, 12e3) === 3e3, 'map_move rounding and 5 s throttle');
+  const rows = Array.from({ length: 120 }, (_, i) => i % 2 ? evRow('map_move', {}) : { pin_id: String(i) }), bs = batches(rows), bb = batchBody('g', bs[2]);
+  ok(bs.map(b => b.length).join() === '50,50,20' && bb.interactions.length === 10 && bb.events.length === 10 && bb.guest_id === 'g', 'batches of at most 50 rows, split by kind');
+  ok(rowText(evRow('map_open', { embedded: false, city: 'vancouver' })) === 'map_open embedded=false city=vancouver', 'debug log line');
   console.log('selftest ok');
 }
 
@@ -416,9 +705,10 @@ function selftest() {
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const st = freshState();
 const cache = {};          // city -> { pins, byId, stale, gen }
-let city = null, C = null, shown = [], ver = 0, openId = null, cardsOpened = 0, nudged = false, openPanel = null, lastFocus = null;
+let city = null, C = null, shown = [], ver = 0, openId = null /* the open listing's own id as text: p.id numbers change between datasets */, openPanel = null, lastFocus = null;
 let pieCache = {}, cluCache = {}, raf = 0;
 const markers = new Map(); // key -> { mk, el, sig, tap }
+const expanded = new Set(); // filter categories whose subcategories are open, 'live:comedy'
 
 const localDay = ms => { const d = new Date(ms); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 // shortcut: event times are read in the viewer's timezone, not the city's; fine while visitors mostly look at their own city
@@ -426,13 +716,13 @@ const at = (d, t) => new Date(d + 'T' + (t || '00:00:00')).getTime();
 const tbd = l => l.time_tbd || !l.start_time || l.start_time.startsWith('00:00');
 const safeUrl = u => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : null; } catch (e) { return null; } };
 const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-const go = o => RM ? map.jumpTo(o) : map.flyTo(o);
+const go = (o, ev) => RM ? map.jumpTo(o, ev) : map.flyTo(o, ev); // ev { user: 1 } marks a move a person asked for, for map_move
 
 function prepare(data) {
   const now = Date.now(), pins = [];
   for (const l of data.listings || []) {
     const lat = parseFloat(l.latitude), lng = parseFloat(l.longitude);
-    if (!isFinite(lat) || !isFinite(lng) || l.id == null) continue;
+    if (!isFinite(lat) || !isFinite(lng) || l.id == null || !PUBLIC.has(String(l.type).trim().toLowerCase())) continue;
     const kind = String(l.type).toLowerCase() === 'recreation' ? 'rec' : 'live';
     // a few SeatGeek ids are text ("sg_123"); give them a unique number so sorts, keys and lookups keep working
     const n = Number(l.id), id = isFinite(n) ? n : 1e12 + pins.length;
@@ -458,23 +748,48 @@ function endAt(l, start) {
 if (new URLSearchParams(location.search).get('selftest') === '1') selftest();
 
 // ---------- map ----------
+// embedded in the landing page's iframe, or opened directly as the full Map page
+const EMBED = window.self !== window.top;
+// positron recoloured, quiet to fuller; all pale enough that sky and green pins stay the loudest thing on the map
+const BASE = {
+  a: { background: '#F3F4F1', water: '#D6E8EF', park: '#E0ECDB', wood: '#E3EDDF', building: '#E9EAE6' },
+  b: { background: '#F4F5F1', water: '#C4E4F1', park: '#D5EBCD', wood: '#DAEDD3', building: '#E7E9E4' },
+  c: { background: '#F2F5EE', water: '#AFDBEE', park: '#C6E6BA', wood: '#CEE9C3', building: '#E4E8E1' }
+};
+let base = (new URLSearchParams(location.search).get('base') || '').toLowerCase();
+if (!BASE[base]) base = 'b';
 let map, styled = false;
 try {
   if (!window.Supercluster) throw new Error('supercluster missing');
   map = new maplibregl.Map({
     container: 'map', style: 'https://tiles.openfreemap.org/styles/positron',
-    center: [CITIES[CITY0][2], CITIES[CITY0][1]], zoom: 13.5, minZoom: 9.5,
+    center: [CITIES[CITY0][2], CITIES[CITY0][1]], zoom: 13.5, minZoom: 9.5, hash: 'map', // the hash carries the view (and the open pin) to the full page and to shared links
     attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false,
-    cooperativeGestures: true // page scrolls past the map; ctrl+scroll or two fingers moves it
+    cooperativeGestures: EMBED // embedded, the page scrolls past the map; full page, one finger and the wheel move it
   });
 } catch (e) { $('#count').textContent = 'The map could not load. Please refresh the page.'; throw e; }
 map.once('style.load', () => styled = true);
 map.on('error', () => { if (!styled) toast('The map background could not load.'); });
-map.touchZoomRotate.disableRotation();map.on('load', () => { for (const l of map.getStyle().layers) if (l['source-layer'] === 'poi') map.setLayoutProperty(l.id, 'visibility', 'none'); });
+map.touchZoomRotate.disableRotation();
+map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+function paintBase(k) {
+  const b = BASE[base = k];
+  map.setPaintProperty('background', 'background-color', b.background);
+  map.setPaintProperty('water', 'fill-color', b.water);
+  map.setPaintProperty('waterway', 'line-color', b.water);
+  map.setPaintProperty('park', 'fill-color', b.park);
+  map.setPaintProperty('landcover_wood', 'fill-color', b.wood);
+  map.setPaintProperty('building', 'fill-color', b.building);
+}
+map.once('style.load', () => paintBase(base));
+// the camera centres in the map left visible under the toolbar, so a searched place or a group tap lands mid screen
+const padTop = () => map.setPadding({ top: Math.max(0, $('#tools').getBoundingClientRect().bottom - $('#stage').getBoundingClientRect().top), bottom: 0, left: 0, right: 0 });
+// shortcut: padding follows window size, not toolbar text that rewraps; watch #tools with a ResizeObserver if that ever shows
+map.once('load', padTop); addEventListener('resize', padTop);
 // small frames: fold the attribution into its "i" button, so it does not cover the map
 map.once('load', () => { const a = document.querySelector('.maplibregl-ctrl-attrib'); if (a && innerWidth < 600) { a.classList.remove('maplibregl-compact-show'); a.removeAttribute('open'); } });
 map.on('move', () => { if (!raf) raf = requestAnimationFrame(render); });
-map.on('click', e => { if (!e.originalEvent.target.closest('.maplibregl-marker')) closeCard(); });
+map.on('click', e => { if (!e.originalEvent.target.closest('.maplibregl-marker')) closeAll(); });
 
 function pinColor(p) {
   const c = p.l.pin_color;
@@ -533,11 +848,11 @@ function clusterData() {
 
 function addPin(want, p, members) {
   const n = members.length;
-  want.set('p' + p.id, { ll: [p.lng, p.lat], anchor: 'bottom', off: [0, 2.5], pid: p.id,
+  want.set('p' + p.id, { ll: [p.lng, p.lat], anchor: 'bottom', off: [0, 2.5], pid: String(p.l.id),
     label: n > 1 ? n + ' things here' : p.l.display_name || p.l.name || 'Untitled',
     sig: pinColor(p) + p.promo + (p.l.icon_override || '') + n,
     z: p.tier === 'hi' || p.promo ? 4000 : p.kind === 'live' ? 3000 : 2000,
-    make: () => pinEl(p, n), tap: n > 1 ? () => openList(members) : () => openCard(p) });
+    make: () => pinEl(p, n), tap: n > 1 ? () => openList(members) : () => openDetail(p) });
 }
 
 function render() {
@@ -555,7 +870,7 @@ function render() {
       for (const p of g.m) cnt[p.tier] = (cnt[p.tier] || 0) + 1;
       want.set('g' + g.m[0].id, { ll: g.ll, anchor: 'bottom', off: [0, 3], group: true, sig: 'g' + ORDER.map(k => cnt[k] || 0).join(','),
         z: 5000 + g.m.length, label: g.m.length + ' things, zoom in',
-        make: () => groupPin(tierD(g.m.length), cnt, g.m.length, topEmoji(g.m)), tap: () => go({ center: g.ll, zoom: Math.min(map.getZoom() + 2.2, 12.6) }) });
+        make: () => groupPin(tierD(g.m.length), cnt, g.m.length, topEmoji(g.m)), tap: () => go({ center: g.ll, zoom: Math.min(map.getZoom() + 2.2, 12.6) }, { user: 1 }) });
     }
   } else {
     const { solo, idx } = clusterData(), items = [];
@@ -605,7 +920,7 @@ function openCluster(idx, id) {
     leaves.forEach((p, i) => { const a = 2 * Math.PI * i / leaves.length; p.lat = c[1] + 0.0008 * Math.cos(a); p.lng = c[0] + 0.0008 * Math.sin(a); p.spread = true; });
     ver++;
   }
-  go({ center: c, zoom: 16 });
+  go({ center: c, zoom: 16 }, { user: 1 });
   render();
 }
 
@@ -619,6 +934,7 @@ function refresh() {
     : C && C.stale ? 'in the 48 hours from this snapshot' : 'in the next 48 hours';
   cnt.replaceChildren();
   if (!C) cnt.textContent = 'Loading pins';
+  else if (C.note) cnt.textContent = C.note;
   else if (n) cnt.textContent = n + ' ' + things + ' to do ' + when;
   else {
     cnt.textContent = 'Nothing matches that yet.';
@@ -627,7 +943,7 @@ function refresh() {
     b.onclick = () => { Object.assign(st, freshState(), { T: st.T, T1: st.T1, until: st.until }); closePanel(); syncControls(); refresh(); };
     cnt.append(b);
   }
-  if (openId != null && !shown.some(p => p.id === openId)) closeCard();
+  if (openId != null && !shown.some(p => String(p.l.id) === openId)) closePage();
   render();
 }
 
@@ -643,6 +959,7 @@ function syncControls() {
 
 for (const b of document.querySelectorAll('.tog')) b.onclick = () => {
   const k = b.dataset.k, other = k === 'live' ? 'rec' : 'live';
+  if (k === 'act') return showSignIn(true, b); // a guest gets the sign-in sheet, never a dead toggle
   if (st.types[k] && !st.types[other]) return; // at least one type stays on
   st.types[k] = !st.types[k];
   syncControls(); refresh();
@@ -675,45 +992,78 @@ function renderPanel() {
     const lab = make('label'), inp = make('input');
     inp.type = 'checkbox'; inp.id = id; inp.checked = checked; inp.onchange = onchange;
     lab.append(inp, document.createTextNode(text));
-    panel.append(lab);
+    return lab;
   };
-  const changed = () => { st.types[k] = true; syncControls(); refresh(); renderPanel(); };
-  box('f-' + k + '-all', 'All ' + label, !cats.size, () => { cats.clear(); st.subs[k] = {}; if (k === 'live') st.genres.clear(); changed(); });
-  for (const [c, text] of CATS[k]) box('f-' + k + '-' + c, text, cats.has(c), () => {
-    if (cats.has(c)) { cats.delete(c); delete st.subs[k][c]; if (c === 'music') st.genres.clear(); } else cats.add(c);
-    changed();
-  });
-  const chips = (title, list, set, id, cap = true) => {
-    const grp = make('div'); grp.setAttribute('role', 'group'); grp.setAttribute('aria-label', title);
-    const wrap = make('div', 'chips');
-    for (const [key, text] of list) {
-      const b = make('button', 'pill', text);
-      b.type = 'button'; b.id = id + key; b.setAttribute('aria-pressed', set.has(key));
-      b.onclick = () => { set.has(key) ? set.delete(key) : set.add(key); changed(); };
-      wrap.append(b);
-    }
-    if (cap) grp.append(make('p', 'cap', title));
-    grp.append(wrap);
-    return grp;
+  // had: whether this type had any category before the change, which is what decides the app's type switch
+  const changed = had => {
+    const hid = autoTypes(st, k, had);
+    if (hid) toast('Showing ' + label + ' only. Tap ' + (hid === 'rec' ? 'Recreation' : 'Live Events') + ' to bring it back.');
+    syncControls(); refresh(); renderPanel();
   };
-  const picked = CATS[k].filter(([c]) => cats.has(c));
-  if (k === 'live' && cats.has('music')) panel.append(make('h3', null, 'Genres'), chips('Genres', GENRES, st.genres, 'f-g-', false));
-  const withSubs = picked.filter(([c]) => SUBS[k][c]);
-  if (withSubs.length) {
-    panel.append(make('h3', null, 'Subcategories'));
-    for (const [c, text] of withSubs) {
-      const set = st.subs[k][c] || (st.subs[k][c] = new Set());
-      panel.append(chips(text, SUBS[k][c].split(' ').map(s => [s, subLabel(s)]), set, 'f-s-' + k + '-' + c + '-'));
-    }
+  panel.append(box('f-' + k + '-all', 'All ' + label, !cats.size, () => {
+    const had = cats.size > 0;
+    cats.clear(); st.subs[k] = {}; if (k === 'live') st.genres.clear();
+    changed(had);
+  }));
+  for (const [c, text, subs] of CATS[k]) {
+    const key = k + ':' + c, lab = box('f-' + k + '-' + c, text, cats.has(c), () => {
+      const had = cats.size > 0;
+      if (cats.has(c)) { cats.delete(c); delete st.subs[k][c]; if (c === 'music') st.genres.clear(); } else { cats.add(c); if (subs) expanded.add(key); }
+      changed(had);
+    });
+    if (!subs) { panel.append(lab); continue; }
+    // music's subcategories are matched against the pin's genres, every other one against subcats (mobile-app.md 2.2)
+    const music = k === 'live' && c === 'music', set = () => music ? st.genres : st.subs[k][c] || (st.subs[k][c] = new Set());
+    const open = expanded.has(key), n = (music ? st.genres : st.subs[k][c] || new Set()).size, row = make('div', 'cat'), more = make('button', 'subtog');
+    more.type = 'button'; more.id = 'f-m-' + k + '-' + c;
+    more.setAttribute('aria-expanded', open); more.setAttribute('aria-label', text + ' subcategories');
+    more.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+    if (n) more.append(make('span', 'n', String(n)));
+    more.onclick = () => { open ? expanded.delete(key) : expanded.add(key); renderPanel(); };
+    row.append(lab, more);
+    panel.append(row);
+    if (!open) continue;
+    const grp = make('div', 'chips subs');
+    grp.id = 'f-x-' + k + '-' + c; grp.setAttribute('role', 'group'); grp.setAttribute('aria-label', text + ' subcategories');
+    more.setAttribute('aria-controls', grp.id);
+    const chip = (id, t, on, pick) => {
+      const b = make('button', 'pill', t);
+      b.type = 'button'; b.id = id; b.setAttribute('aria-pressed', on);
+      b.onclick = () => { const had = cats.size > 0; pick(set()); cats.add(c); changed(had); }; // a subcategory turns its category on, as in the app
+      grp.append(b);
+    };
+    chip('f-s-' + k + '-' + c + '-all', 'All ' + text, cats.has(c) && !n, s => s.clear());
+    for (const [s, t] of subs) chip('f-s-' + k + '-' + c + '-' + s, t, set().has(s), x => x.has(s) ? x.delete(s) : x.add(s));
+    panel.append(grp);
   }
   if (focusId && document.getElementById(focusId)) document.getElementById(focusId).focus();
 }
 
-// ---------- card ----------
+// ---------- details page ----------
+// category and subcategory names for the tags, in the app's labels
 function catLabels(p) {
-  const names = new Map(CATS[p.kind]);
-  return (Array.isArray(p.l.piles) ? p.l.piles : []).filter(c => c !== 'free' && names.has(c)).map(c => names.get(c));
+  const l = p.l, out = [], subcats = l.subcats && !Array.isArray(l.subcats) ? l.subcats : {};
+  for (const c of Array.isArray(l.piles) ? l.piles : []) {
+    const cat = CATS[p.kind].find(x => x[0] === c);
+    if (!cat || c === 'free') continue;
+    const have = p.kind === 'live' && c === 'music' ? l.genres : subcats[c];
+    out.push([cat[1]], ...(cat[2] || []).filter(([s]) => Array.isArray(have) && have.includes(s)).map(([, t]) => [t, 'sub']));
+  }
+  return out;
 }
+// Google sourced rating and count, kept in this one place. On for the preview because Lucas asked to see reviews;
+// set false before public launch unless he clears it (Google's terms on showing Places content off a Google map, licensing.md)
+const SHOW_RATINGS = true;
+function ratingText(p) {
+  const l = p.l, n = Number(l.user_ratings_total ?? l.reviews);
+  return SHOW_RATINGS && p.kind === 'rec' && l.rating ? 'Rated ' + l.rating + ' out of 5' + (n ? ' from ' + n.toLocaleString() + ' reviews' : '') : '';
+}
+const whenText = l => {
+  const day = new Date(l.start_date + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+  return tbd(l) ? day + ', time to be announced' : day + ' at ' + new Date(at(l.start_date, l.start_time)).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+};
+// every outbound pin link says what kind it is, for tracking (builder 3 reads data-link)
+const tagLink = (a, site) => { a.dataset.link = linkKind(a.href, site); return a; };
 function linkBtn(text, href, main, icon) {
   const a = make('a', 'btn' + (main ? ' main' : ''));
   if (icon) { const i = make('img'); i.src = icon; i.alt = ''; a.append(i); }
@@ -721,107 +1071,376 @@ function linkBtn(text, href, main, icon) {
   return a;
 }
 function storeLinks(box) { for (const [name, url] of APPS) box.append(linkBtn(name, url)); }
-
-function showCard(title, build) {
-  if (!$('#card').contains(document.activeElement)) lastFocus = document.activeElement;
-  const card = $('#card'), x = make('button', 'x', '×');
-  x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.onclick = closeCard;
-  card.replaceChildren(x);
-  card.setAttribute('aria-label', title);
-  build(card);
-  card.hidden = false;
-  card.scrollTop = 0;
-  x.focus();
+// a photo that removes itself (or its button) when it fails or is a 1px placeholder, so a broken image icon never shows
+function photo(src, lazy, gone) {
+  const i = make('img');
+  i.alt = ''; i.decoding = 'async'; i.referrerPolicy = 'no-referrer';
+  if (lazy) i.loading = 'lazy';
+  i.onerror = () => (gone || i).remove();
+  i.onload = () => i.naturalWidth < 2 ? (gone || i).remove() : i.classList.add('ok');
+  i.src = src;
+  return i;
 }
-function closeCard() {
-  const card = $('#card');
-  if (card.hidden) return;
-  const had = card.contains(document.activeElement);
-  card.hidden = true; openId = null; render();
+
+// history: each step the page adds (a list, a pin) is one browser history entry, so Back undoes it; state.td counts the steps
+let lastList = null, keepView = null;
+const steps = () => (history.state && history.state.td) || 0;
+const nav = (push, hash, state) => { try { history[push ? 'pushState' : 'replaceState'](state, '', hash || location.pathname + location.search); } catch (e) {} };
+
+function showPage(label, toList, build) {
+  const pg = $('#detail'), b = make('button', 'pill back');
+  if (pg.hidden) lastFocus = document.activeElement;
+  b.type = 'button';
+  b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+  b.append(toList ? 'Back to list' : 'Back to map');
+  b.onclick = toList ? () => history.back() : closeAll;
+  const head = make('div', 'head');
+  head.append(b);
+  pg.replaceChildren(head);
+  pg.setAttribute('aria-label', label);
+  build(pg);
+  pg.hidden = false;
+  pg.scrollTop = 0;
+  b.focus({ preventScroll: true });
+}
+// a person closing the page walks history back to where they opened it; the map stays where they left it
+function closeAll() {
+  if ($('#detail').hidden) return;
+  const n = steps();
+  if (!n) return closePage();
+  keepView = { center: map.getCenter(), zoom: map.getZoom() };
+  history.go(-n); // popstate closes the page
+}
+// closes without walking history (a filter or a new place took the pin away, or history already moved)
+function closePage() {
+  const pg = $('#detail');
+  if (pg.hidden) return;
+  if (hashPin(location.hash) != null || steps()) nav(false, withPin(location.hash, null), null);
+  const had = pg.contains(document.activeElement);
+  pg.hidden = true; openId = null; render();
   if (had && lastFocus && document.contains(lastFocus) && lastFocus !== document.body) lastFocus.focus();
 }
+addEventListener('popstate', () => {
+  const id = hashPin(location.hash), p = id != null && shown.find(x => String(x.l.id) === id);
+  if (p) openDetail(p, 'restore');
+  else if (history.state && history.state.list && lastList) openList(lastList, 'restore');
+  else closePage();
+  // a list shares the map entry's URL, so walking back from it fires no hashchange; drop keepView after any that does fire
+  if (keepView) setTimeout(() => keepView = null);
+});
+// MapLibre jumps to the view saved in the older entry; closing should leave the map where the person left it
+addEventListener('hashchange', () => { if (keepView) { map.jumpTo(keepView); keepView = null; } });
 
-function openCard(p) {
-  const l = p.l, name = l.display_name || l.name || 'Untitled';
-  openId = p.id;
-  showCard(name, card => {
-    if (l.icon_override) card.append(make('div', 'emo', l.icon_override));
-    card.append(make('h2', null, name));
-    if (p.kind === 'live' && l.start_date) {
-      const day = new Date(l.start_date + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
-      const time = tbd(l) ? 'Time to be announced' : new Date(p.start).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-      const w = make('p'); w.append(make('strong', null, day), make('br'), time); card.append(w);
+// the one entry point for "a pin's details opened" (tracking hooks in here). how: undefined from the map, 'list' from a list, 'restore' when the URL already says it
+function openDetail(p, how) {
+  const l = p.l, name = l.display_name || l.name || 'Untitled', open = !$('#detail').hidden;
+  const toList = how === 'list' || (how === 'restore' && steps() > 1 && !!lastList);
+  if (how !== 'restore') { const push = how === 'list' || !open; nav(push, withPin(location.hash, l.id), { td: push ? steps() + 1 : steps() || 1 }); }
+  openId = String(l.id);
+  if (how !== 'restore') track(pinRow(p, 'tap')); // a tap on one pin, or picking it from a list; a stack or group tap is not a pin tap
+  track(pinRow(p, 'details'));
+  const links = linkList(l.links), site = safeUrl(l.website), pics = photoList(l.images), col = pinColor(p);
+  const main = p.kind === 'live' ? links[0] || safeUrl(l.ticket_url) || site : site, guest = !!main && GUEST.test(main);
+  showPage(name, toList, pg => {
+    // hero: a block in the pin's colour with Val's pin and the emoji, which is what stays when there is no photo or it fails
+    const hero = make('div', 'hero');
+    hero.style.background = col;
+    const mark = make('div', 'mark');
+    mark.innerHTML = '<svg viewBox="0 0 1024 1024" aria-hidden="true"><path d="' + RING + '"/><circle cx="512" cy="455" r="295"/></svg>';
+    mark.append(make('span', 'e', l.icon_override || l.emoji || ''));
+    hero.append(mark);
+    // the app's badges: FREE ENTRY for one of our guest lists, else TOP PICK for a promoted pin
+    if (guest || p.promo) hero.append(make('span', 'badge', guest ? 'Free entry' : 'Top pick'));
+    const show = (src, lazy) => hero.insertBefore(photo(src, lazy), hero.querySelector('.badge'));
+    if (pics[0]) show(pics[0]);
+    pg.append(hero);
+    if (pics.length > 1) {
+      const strip = make('div', 'strip');
+      strip.setAttribute('role', 'group'); strip.setAttribute('aria-label', 'Photos');
+      pics.forEach((u, i) => {
+        const b = make('button');
+        b.type = 'button'; b.setAttribute('aria-label', 'Photo ' + (i + 1) + ' of ' + pics.length); b.setAttribute('aria-pressed', i === 0);
+        b.append(photo(u, true, b));
+        b.onclick = () => {
+          const old = hero.querySelector('img');
+          if (old) old.remove();
+          show(u);
+          for (const x of strip.children) x.setAttribute('aria-pressed', x === b);
+        };
+        strip.append(b);
+      });
+      pg.append(strip);
     }
+
+    const body = make('div', 'body'), kind = make('p', 'kind', p.kind === 'live' ? 'Live event' : 'Recreation');
+    kind.style.setProperty('--c', col);
+    body.append(kind, make('h2', null, name));
+    if (p.kind === 'live' && l.start_date) body.append(make('p', 'when', whenText(l)));
+    if (l.venue_name) body.append(make('p', 'muted', l.venue_name));
+    const rate = ratingText(p);
+    if (rate) body.append(make('p', null, rate));
     const tags = make('div', 'tags');
-    if (l.is_free === true) tags.append(make('span', 'tag free', 'Free'));
-    for (const t of catLabels(p)) tags.append(make('span', 'tag', t));
-    if (tags.childElementCount) card.append(tags);
-    if (l.address) card.append(make('p', 'muted', l.address));
-    if (p.kind === 'rec' && l.rating) {
-      const n = Number(l.user_ratings_total ?? l.reviews);
-      card.append(make('p', null, 'Rated ' + l.rating + ' out of 5' + (n ? ' from ' + n.toLocaleString() + ' reviews' : '')));
+    if (l.is_free === true) tags.append(make('span', 'tag', 'Free'));
+    for (const [t, sub] of catLabels(p)) tags.append(make('span', sub ? 'tag sub' : 'tag', t));
+    if (tags.childElementCount) body.append(tags);
+
+    // one main action, the app's rule (mobile-app.md 1.3 and 1.4), then Directions
+    const acts = make('div', 'acts');
+    if (main) acts.append(tagLink(linkBtn(p.kind === 'rec' ? 'Visit Website' : guest ? 'Guest List' : l.is_free === true ? 'More Info' : 'Find Tickets',
+      main, true, p.kind === 'live' ? './assets/icon-03.svg' : null), site));
+    acts.append(tagLink(linkBtn('Directions', 'https://www.google.com/maps/dir/?api=1&destination=' + parseFloat(l.latitude) + ',' + parseFloat(l.longitude), !main, './assets/icon-07.svg'), site));
+    body.append(acts);
+
+    const { paras, lineup } = aboutParts(l, name);
+    if (paras.length) {
+      const about = make('div', 'about clamp');
+      about.id = 'about';
+      for (const t of paras) about.append(make('p', null, t));
+      body.append(make('h3', null, 'About'), about);
     }
-    const acts = make('div', 'acts'), tix = p.kind === 'live' && safeUrl(l.ticket_link || (l.links || [])[0]), web = p.kind === 'rec' && safeUrl(l.website);
-    if (tix) acts.append(linkBtn(l.is_free === true ? 'More info' : 'Find tickets', tix, true, './assets/icon-03.svg'));
-    if (web) acts.append(linkBtn('Visit website', web, true));
-    acts.append(linkBtn('Directions', 'https://www.google.com/maps/dir/?api=1&destination=' + parseFloat(l.latitude) + "," + parseFloat(l.longitude), !tix && !web, './assets/icon-07.svg'));
-    card.append(acts);
-    if (++cardsOpened >= 3 && !nudged) {
-      nudged = true;
-      const box = make('div', 'nudge'), later = make('button', 'later', 'Not now');
-      later.type = 'button'; later.onclick = () => { box.remove(); card.querySelector('.x').focus(); };
-      box.append(make('p', null, 'Want to post your own plans and bring friends along? That part lives in the app.'));
-      storeLinks(box); box.append(later); card.append(box);
+
+    const facts = make('dl', 'facts'), row = (k, v) => { const d = make('dd'); d.append(v); facts.append(make('dt', null, k), d); };
+    if (lineup) row('Lineup', lineup);
+    if (l.address) row('Address', String(l.address));
+    if (l.price_range && l.is_free !== true) row('Price', priceText(l.price_range));
+    if (l.phone) { const a = make('a', null, String(l.phone)); a.href = 'tel:' + String(l.phone).replace(/[^\d+]/g, ''); row('Phone', a); }
+    if (site) {
+      const a = make('a', null, new URL(site).hostname.replace(/^www\./, ''));
+      a.href = site; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      row('Website', tagLink(a, site));
     }
+    if (facts.childElementCount) body.append(facts);
+
+    const more = (Array.isArray(l.other_dates) ? l.other_dates : []).filter(d => d && d.start_date);
+    if (more.length) {
+      const ul = make('ul', 'dates');
+      for (const d of more) {
+        const li = make('li'), u = safeUrl(d.link);
+        if (u) { const a = make('a', null, whenText(d)); a.href = u; a.target = '_blank'; a.rel = 'noopener noreferrer'; li.append(tagLink(a, site)); }
+        else li.textContent = whenText(d);
+        ul.append(li);
+      }
+      body.append(make('h3', null, 'More dates'), ul);
+    }
+
+    const app = make('div', 'inapp');
+    app.append(make('p', null, 'Save this, share it in a chat or bring friends along in the TwøDay app.'));
+    storeLinks(app);
+    body.append(app);
+    pg.append(body);
+  });
+  // long descriptions start clamped; the control appears only when something is actually cut off
+  const about = $('#about');
+  if (about && about.scrollHeight > about.clientHeight + 2) {
+    const b = make('button', 'textbtn', 'Read more');
+    b.type = 'button'; b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-controls', 'about');
+    b.onclick = () => { const cut = about.classList.toggle('clamp'); b.textContent = cut ? 'Read more' : 'Show less'; b.setAttribute('aria-expanded', !cut); };
+    about.after(b);
+  } else if (about) about.classList.remove('clamp');
+  // wide screens: a pin the side panel would cover slides into the map left beside it, so its open state stays in view
+  const W = map.getContainer().clientWidth, x = map.project([p.lng, p.lat]).x;
+  if (innerWidth >= 720 && x > W - 440) map.panBy([x - (W - 424) / 2, 0], { duration: RM ? 0 : 300 });
+  render();
+}
+
+// a stack of pins at one spot opens as a list in the same page; picking one goes to its details, with a way back to the list
+function openList(members, how) {
+  const open = !$('#detail').hidden;
+  lastList = members; openId = null;
+  if (how !== 'restore') nav(!open, withPin(location.hash, null), { td: open ? steps() || 1 : steps() + 1, list: 1 });
+  showPage(members.length + ' things here', false, pg => {
+    const body = make('div', 'body pad'), ul = make('ul', 'list');
+    body.append(make('h2', null, members.length + ' things here'));
+    for (const p of members) {
+      const li = make('li'), b = make('button'), txt = make('span');
+      b.type = 'button';
+      txt.append(p.l.display_name || p.l.name || 'Untitled', make('span', 'dt', p.kind === 'live' && p.l.start_date ? whenText(p.l) : 'Recreation'));
+      b.append(make('span', 'e', p.l.icon_override || p.l.emoji || ''), txt);
+      b.onclick = () => openDetail(p, 'list');
+      li.append(b); ul.append(li);
+    }
+    body.append(ul);
+    pg.append(body);
   });
   render();
 }
 
-function openList(members) {
-  openId = null;
-  showCard(members.length + ' things here', card => {
-    card.append(make('h2', null, members.length + ' things here'));
-    const ul = make('ul', 'list');
-    for (const p of members) {
-      const li = make('li'), b = make('button');
-      b.type = 'button';
-      b.append(make('span', 'e', p.l.icon_override || ''), make('span', null, p.l.display_name || p.l.name || 'Untitled'));
-      b.onclick = () => openCard(p);
-      li.append(b); ul.append(li);
-    }
-    card.append(ul);
-  });
+// ---------- places: reading pins anywhere, search, the cover, locate ----------
+const cells = {};          // 0.1 degree cell -> live answer, so panning back costs nothing
+const warmed = new Set();  // cells already asked to warm up once
+let here = null, seq = 0, liveOff = 0;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// home-data per web-contract.md: retry "Refreshing nearby data" at 2, 4 and 8 s; a network or CORS failure is never retried in a loop
+async function readLive(lat, lng, alive) {
+  // on Wix the map runs on Wix's own embed host, which the API will never allow, so the page code answers instead:
+  // near the four cities by city (place() asks), anywhere else by the 0.1 degree cell, which the Wix backend reads server side
+  if (window.BRIDGE) { if (nearestCity(lat, lng)[1] <= 100) throw 'off'; return loadCity(cell(lat, lng)); }
+  if (Date.now() < liveOff) throw 'off';
+  for (const wait of [2000, 4000, 8000, 0]) {
+    let j;
+    try { j = await homeData(lat, lng); } catch (e) { if (e instanceof TypeError) liveOff = Date.now() + 300e3; throw e; }
+    if (j && j.status !== false && j.data) return { listings: j.data.listings, generated_at: j.generated_at };
+    if (!(j && /refreshing/i.test(j.message)) || !wait) throw j && /refreshing/i.test(j.message) ? 'refreshing' : 'bad';
+    await sleep(wait);
+    if (!alive()) throw 'left';
+  }
 }
 
-// ---------- city, locate, app links ----------
-async function setCity(c, fly) {
-  if (c === city) return;
-  city = c;
-  syncControls();
-  closeCard();
-  const [label, lat, lng] = CITIES[c];
-  if (fly) go({ center: [lng, lat], zoom: 13.5 });
-  if (!cache[c]) { C = null; $('#snap').textContent = ''; refresh(); }
-  try {
-    if (!cache[c]) cache[c] = prepare(await (c === CITY0 && FIRST ? FIRST : loadCity(c)));
-  } catch (e) {
-    if (c === CITY0) FIRST = null; // the early fetch failed: retries fetch fresh
-    if (city === c) { city = null; syncControls(); $('#count').textContent = 'Could not load ' + label + ' right now. Tap it to try again.'; }
-    return;
+// t: { lat, lng, name (a real place name or none), city (a shortcut key or none) }; how: 'start', 'jump' or 'pan'
+async function place(t, how, zoom) {
+  const my = ++seq, k = cell(t.lat, t.lng), alive = () => my === seq;
+  here = t; city = t.city || null;
+  syncControls(); hideAsk();
+  if (how !== 'pan') closePage();
+  const arrived = how === 'jump' ? travel(t, zoom) : () => {};
+  if (!cells[k] && !$('#cover').hidden) { C = null; $('#snap').textContent = ''; refresh(); } // far moves only: a short hop keeps its pins until the new ones land
+  let D = cells[k], why = null;
+  if (!D) try { D = cells[k] = prepare(await readLive(t.lat, t.lng, alive)); D.src = 'live'; } catch (e) { why = e; }
+  if (!alive()) return;
+  if (why === 'refreshing') toast('Pins near here are still loading on our side. Try again in a minute.');
+  if (!D) {
+    const [c, d] = nearestCity(t.lat, t.lng);
+    if (d <= 100) try {
+      if (!cache[c]) { cache[c] = prepare(await (c === CITY0 && FIRST ? FIRST : loadCity(c))); cache[c].src = c; }
+      D = cache[c];
+    } catch (e) { if (c === CITY0) FIRST = null; why = 'snap'; } // the early fetch failed: retries fetch fresh
+    if (!alive()) return;
+    if (!D) {
+      D = prepare({ listings: [] });
+      D.note = why === 'snap' || window.BRIDGE ? 'Pins could not load right now. Search again or tap a shortcut to retry.'
+        : 'Pins for ' + (t.name || 'this area') + ' are not on this preview yet. They arrive when the map moves to twoday.live.';
+    }
   }
-  if (city !== c) return;
-  C = cache[c];
+  if (!D.pins.length && !D.note) D.note = 'Nothing on the map near here yet.';
+  show(D);
+  arrived();
+  // a thin area gets one warm-up and one re-read a minute later (web-contract.md); only with a real place name, never coordinates
+  if (D.src === 'live' && t.name && !warmed.has(k) && D.pins.filter(p => p.kind === 'live').length < 10) {
+    warmed.add(k);
+    fetch(API + 'warm-city', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ lat: t.lat, lng: t.lng, city_name: t.name }) }).catch(() => {});
+    setTimeout(async () => {
+      try { const W = prepare(await readLive(t.lat, t.lng, () => here === t)); W.src = 'live'; cells[k] = W; if (here === t) show(W); } catch (e) {}
+    }, 60e3);
+  }
+}
+
+function show(D) {
+  if (D === C) return;
+  C = D;
   const ref = C.ref;
   st.T = localDay(ref); st.T1 = localDay(new Date(ref).setDate(new Date(ref).getDate() + 1)); st.until = ref + 48 * 3600e3;
-  $('#snap').textContent = isFinite(C.gen) ? (window.BRIDGE ? 'Updated ' : 'Snapshot from ') +new Date(C.gen).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+  const when = isFinite(C.gen) ? new Date(C.gen).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+  $('#snap').textContent = !when ? '' : C.src === 'live' || window.BRIDGE ? 'Updated ' + when : CITIES[C.src][0] + ' snapshot from ' + when;
   refresh();
+  // a reload or a shared link reopens the pin its URL names, once its pins are in
+  if (pendingPin != null) {
+    const p = shown.find(x => String(x.l.id) === pendingPin);
+    pendingPin = null;
+    if (p) openDetail(p, 'restore');
+    else { nav(false, withPin(location.hash, null), null); toast('That pin is not on the map anymore.'); }
+  }
 }
+
+// far moves get the cover and a jump (a long flight is what loads the tiles as squares); hops inside the view just fly
+let coverSeq = 0;
+function travel(t, zoom) {
+  const cov = $('#cover'), to = [t.lng, t.lat], my = ++coverSeq;
+  if (map.getBounds().contains(to)) { cov.hidden = true; go({ center: to, zoom }); return () => {}; }
+  let pins = false, idle = false;
+  const lift = () => { if (my !== coverSeq) return; cov.classList.add('lift'); setTimeout(() => { if (my === coverSeq) cov.hidden = true; }, RM ? 0 : 300); };
+  cov.classList.remove('lift');
+  cov.hidden = false;
+  cov.querySelector('p').textContent = 'Heading to ' + (t.name || 'your location');
+  setTimeout(() => {
+    if (my !== coverSeq) return;
+    map.jumpTo({ center: to, zoom });
+    map.once('idle', () => { idle = true; if (pins) lift(); });
+  }, RM ? 0 : 200);
+  setTimeout(lift, 8000); // never let the cover stick
+  return () => { pins = true; if (idle) lift(); };
+}
+$('#cover svg').innerHTML = '<path d="' + RING + DOT + '"/>';
+
+// a pan far enough from the loaded place reads the new area quietly
+map.on('moveend', () => {
+  const c = map.getCenter();
+  if (here && $('#cover').hidden && km([c.lat, c.lng], [here.lat, here.lng]) > 30) place({ lat: c.lat, lng: c.lng }, 'pan');
+});
 
 for (const c in CITIES) {
   const b = make('button', 'pill', CITIES[c][0]);
-  b.type = 'button'; b.dataset.c = c; b.onclick = () => setCity(c, true);
+  b.type = 'button'; b.dataset.c = c;
+  b.onclick = () => { q.value = ''; place({ lat: CITIES[c][1], lng: CITIES[c][2], name: CITIES[c][0], city: c }, 'jump', 13.5); };
   $('#cities').append(b);
 }
+
+// shortcut: Photon is a free public service with no uptime promise and throttles heavy use; move to a keyed geocoder (research recommends Stadia Starter) before public launch.
+let geoAbort = null;
+async function geocode(text) {
+  if (geoAbort) geoAbort.abort();
+  geoAbort = new AbortController();
+  const r = await fetch('https://photon.komoot.io/api/?q=' + encodeURIComponent(text) + '&limit=5&lang=en', { signal: geoAbort.signal });
+  if (!r.ok) throw r.status;
+  return photonPlaces(await r.json());
+}
+
+// the search combobox: type 3+ letters, arrows move, Enter picks, Escape closes
+const q = $('#q'), sugg = $('#sugg');
+let results = [], active = -1, qT = 0;
+function showDrop(list, msg) {
+  results = list; active = -1;
+  sugg.replaceChildren(...list.map((r, i) => {
+    const li = make('li');
+    li.id = 'opt' + i; li.setAttribute('role', 'option'); li.setAttribute('aria-selected', 'false');
+    li.append(make('span', 'nm', r.name));
+    if (r.detail) li.append(make('span', 'dt', r.detail));
+    li.onpointerdown = e => e.preventDefault(); // keep focus in the field
+    li.onclick = () => pick(r);
+    return li;
+  }));
+  $('#qmsg').textContent = msg || '';
+  $('#drop').hidden = !list.length && !msg;
+  q.setAttribute('aria-expanded', list.length > 0);
+  q.removeAttribute('aria-activedescendant');
+}
+function setActive(i) {
+  active = i;
+  for (const li of sugg.children) li.setAttribute('aria-selected', li.id === 'opt' + i);
+  q.setAttribute('aria-activedescendant', 'opt' + i);
+  sugg.children[i].scrollIntoView({ block: 'nearest' });
+}
+// stops a search answer still on its way, so it cannot reopen the list or be picked later
+const stopSearch = () => { clearTimeout(qT); if (geoAbort) geoAbort.abort(); };
+function pick(r) {
+  stopSearch();
+  q.value = r.name;
+  showDrop([]);
+  if (matchMedia('(pointer: coarse)').matches) q.blur(); // lets the phone keyboard drop so the map shows
+  if (r.area) track(evRow('city_searched', { place: r.area }));
+  place({ lat: r.lat, lng: r.lng, name: r.name }, 'jump', 12);
+}
+q.oninput = () => {
+  clearTimeout(qT);
+  results = []; active = -1; q.removeAttribute('aria-activedescendant'); // Enter waits for the answer to what is typed now
+  const text = q.value.trim();
+  if (text.length < 3) { if (geoAbort) geoAbort.abort(); return showDrop([]); }
+  qT = setTimeout(async () => {
+    try {
+      const list = await geocode(text);
+      if (q.value.trim() === text && document.activeElement === q) showDrop(list, list.length ? '' : 'No places match "' + text + '".');
+    } catch (e) { if (e.name !== 'AbortError' && document.activeElement === q) showDrop([], 'Search is not answering right now. Try again in a moment.'); }
+  }, 300);
+};
+q.onkeydown = e => {
+  const n = results.length;
+  if (e.key === 'ArrowDown' && n) { e.preventDefault(); setActive((active + 1) % n); }
+  else if (e.key === 'ArrowUp' && n) { e.preventDefault(); setActive(active <= 0 ? n - 1 : active - 1); }
+  else if (e.key === 'Enter' && n) { e.preventDefault(); pick(results[Math.max(active, 0)]); }
+  else if (e.key === 'Escape' && !$('#drop').hidden) { e.preventDefault(); e.stopPropagation(); showDrop([]); }
+};
+q.onblur = () => { stopSearch(); showDrop([]); };
 
 let toastT = 0;
 function toast(text) { $('#toast').textContent = text; clearTimeout(toastT); toastT = setTimeout(() => $('#toast').textContent = '', 4500); }
@@ -829,15 +1448,46 @@ function toast(text) { $('#toast').textContent = text; clearTimeout(toastT); toa
 $('#locate').onclick = () => {
   if (!navigator.geolocation) return toast('Location is not available in this browser.');
   navigator.geolocation.getCurrentPosition(pos => {
-    const { latitude: la, longitude: lo } = pos.coords, R = Math.PI / 180;
-    const km = (a, b) => 12742 * Math.asin(Math.sqrt(Math.sin((b[0] - a[0]) * R / 2) ** 2 + Math.cos(a[0] * R) * Math.cos(b[0] * R) * Math.sin((b[1] - a[1]) * R / 2) ** 2));
-    let best = null, bd = Infinity;
-    for (const c in CITIES) { const d = km([la, lo], [CITIES[c][1], CITIES[c][2]]); if (d < bd) { bd = d; best = c; } }
-    if (bd > 80) { toast('We are not in your city yet. Showing Vancouver.'); setCity('vancouver', true); return; }
-    setCity(best, false);
-    go({ center: [lo, la], zoom: 14 });
+    q.value = '';
+    place({ lat: pos.coords.latitude, lng: pos.coords.longitude }, 'jump', 14);
   }, () => toast('We could not get your location.'), { timeout: 10000 });
 };
+
+// full screen: embedded, open this page in the top window at the same view; full page, the logo and this button go back to the site
+{
+  const full = $('#full'), icon = d => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>';
+  if (EMBED) {
+    full.innerHTML = icon('M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5');
+    full.target = '_top';
+    full.setAttribute('aria-label', 'Open the map full screen');
+    full.onclick = () => { full.href = location.href; }; // the hash holds the current view
+    full.href = location.href;
+    // shortcut: on Wix the embed has no page URL of its own to open, so there is no button there; add one once the map has its own Wix page
+    full.hidden = !!window.BRIDGE;
+  } else {
+    full.innerHTML = icon('M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5');
+    full.href = '../index.html#try';
+    full.setAttribute('aria-label', 'Back to the site');
+    full.hidden = false;
+    const home = make('a'), logo = $('#logo');
+    home.href = '../index.html'; home.setAttribute('aria-label', 'TwøDay home');
+    logo.replaceWith(home); home.append(logo);
+  }
+  full.title = full.getAttribute('aria-label');
+}
+
+// ?pick=1: a small switch so the base map colours can be compared live
+if (new URLSearchParams(location.search).get('pick') === '1') {
+  const sw = make('div', null, 'Base map');
+  sw.id = 'basepick'; sw.setAttribute('role', 'group'); sw.setAttribute('aria-label', 'Base map');
+  for (const k in BASE) {
+    const b = make('button', 'pill', k.toUpperCase());
+    b.type = 'button'; b.setAttribute('aria-pressed', k === base); b.setAttribute('aria-label', 'Base map ' + k.toUpperCase());
+    b.onclick = () => { paintBase(k); for (const x of sw.querySelectorAll('button')) x.setAttribute('aria-pressed', x === b); };
+    sw.append(b);
+  }
+  $('#stage').append(sw);
+}
 
 $('#barpin').innerHTML = '<path d="' + RING + DOT + '"/>';
 storeLinks($('#apps'));
@@ -845,18 +1495,164 @@ const setApps = open => { $('#apps').hidden = !open; $('#getapp').setAttribute('
 $('#getapp').onclick = () => setApps($('#apps').hidden);
 $('#apps .x').onclick = () => { setApps(false); $('#getapp').focus(); };
 
+// ---------- tracking: web-contract.md "Events sent to our own API (tracking)" ----------
+// off (no queue, no storage, no network) unless TRACK_URL is set or ?debug=track; tracking never breaks the map or shows an error
+let tq = null, gid = null, tlog = null;
+try {
+  if (TRACK_URL) { gid = localStorage.getItem('td_guest'); if (!gid) localStorage.setItem('td_guest', gid = crypto.randomUUID()); }
+  else if (DEBUG_TRACK) gid = crypto.randomUUID(); // throwaway, never stored
+} catch (e) { gid = null; } // storage blocked: send nothing rather than count one visitor as many
+if (gid) {
+  tq = [];
+  setInterval(flushTrack, 10e3);
+  addEventListener('pagehide', flushTrack);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushTrack(); });
+}
+if (tq && DEBUG_TRACK) {
+  tlog = make('section');
+  tlog.id = 'tracklog'; tlog.setAttribute('aria-label', 'Tracking preview');
+  tlog.append(make('h2', null, TRACK_URL ? 'Tracking preview' : 'Tracking preview. Nothing is sent.'), make('ol'));
+  document.body.append(tlog);
+}
+function logLine(text, cls) {
+  const ol = tlog.querySelector('ol');
+  ol.prepend(make('li', cls, text));
+  while (ol.children.length > 30) ol.lastChild.remove();
+}
+function track(row) {
+  if (!tq) return;
+  tq.push(row);
+  if (tlog) logLine(rowText(row));
+}
+function flushTrack() {
+  if (!tq || !tq.length) return;
+  for (const rows of batches(tq.splice(0))) {
+    const body = batchBody(gid, rows);
+    if (tlog) { console.log('track batch', JSON.stringify(body, null, 2)); logLine('Batch of ' + rows.length + (rows.length === 1 ? ' row' : ' rows') + (TRACK_URL ? ' sent' : ', not sent'), 'b'); }
+    if (TRACK_URL) try { fetch(TRACK_URL, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => {}); } catch (e) {}
+  }
+}
+// every outbound pin link on the details page carries data-link; click covers mouse, touch and Enter, auxclick the middle button
+for (const t of ['click', 'auxclick']) $('#detail').addEventListener(t, e => {
+  const a = e.target.closest('a[data-link]'), p = a && shown.find(x => String(x.l.id) === openId);
+  if (p && (t === 'click' || e.button === 1)) track(pinRow(p, a.dataset.link, a.href));
+});
+// pan and zoom a person made: MapLibre marks gestures and buttons with originalEvent (the wheel only shows as an active scrollZoom), group taps pass user; search and place jumps are not counted. The last resting place in each 5 s wins.
+let moveLast = 0, moveT = 0, moveRow = null, moveZ = 0, moveUser = false;
+map.on('movestart', e => { moveZ = map.getZoom(); moveUser = !!(e.originalEvent || e.user) || map.scrollZoom.isActive(); });
+map.on('moveend', e => {
+  if (!tq || !(moveUser || e.originalEvent || e.user)) return;
+  const c = map.getCenter(), z = map.getZoom();
+  moveRow = evRow('map_move', { zoom: round1(z), lat: round1(c.lat), lng: round1(c.lng), kind: Math.abs(z - moveZ) > .01 ? 'zoom' : 'pan' });
+  if (!moveT) moveT = setTimeout(() => { moveT = 0; moveLast = Date.now(); track(moveRow); }, moveWait(moveLast, Date.now()));
+});
+
+// ---------- guests: one sign-in sheet, and a one-time prompt on the first map tap ----------
+// web accounts do not exist yet (backend-api.md section 3), so the sheet sends people to the app, where their account works
+let signFrom = null;
+function showSignIn(why, from) {
+  signFrom = from || document.activeElement;
+  $('#signin .why').hidden = !why;
+  if (!$('#signin').open) $('#signin').showModal();
+  $('#signin a').focus();
+}
+function closeSignIn() {
+  $('#signin').close();
+  (signFrom && document.contains(signFrom) && signFrom !== document.body ? signFrom : $('.maplibregl-canvas')).focus();
+}
+{
+  const s = $('#signin'), stay = make('button', 'textbtn', 'Keep exploring');
+  storeLinks(s);
+  stay.type = 'button'; stay.onclick = closeSignIn;
+  s.append(stay);
+  $('#signin .x').onclick = closeSignIn;
+  s.addEventListener('cancel', e => { e.preventDefault(); closeSignIn(); }); // Escape: close the same way, so focus goes back
+  // a tap on the dimmed map outside the sheet closes it
+  s.addEventListener('pointerdown', e => { const r = s.getBoundingClientRect(); if (e.target === s && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) closeSignIn(); });
+}
+$('#create').onclick = e => showSignIn(true, e.currentTarget);
+const hideAsk = () => { $('#ask').hidden = true; map.off('movestart', hideAsk); };
+// placed away from the tap: at the bottom, or under the toolbar when the tap was low enough for the prompt to cover it
+function showAsk(y) {
+  const ask = $('#ask'), s = $('#stage').getBoundingClientRect();
+  ask.querySelector('p').replaceChildren(make('strong', null, 'Got a TwøDay account?'), ' It works in the app. Here you can keep exploring as a guest.');
+  ask.hidden = false;
+  map.once('movestart', hideAsk); // it steps aside as soon as the person moves on; a search, shortcut or Locate me hides it in place()
+  $('#stage').style.setProperty('--askH', ask.offsetHeight + 'px'); // phone: the map buttons lift above it
+  track(evRow('signin_prompt', { action: 'shown' }));
+  // on a phone the tap may have opened the full details page; then the bottom is the quiet place
+  const low = ($('#detail').hidden || innerWidth >= 720) && y > s.bottom - ask.offsetHeight - 24;
+  ask.classList.toggle('up', low);
+  if (low) ask.style.setProperty('--top', ($('#tools').getBoundingClientRect().bottom - s.top + 8) + 'px');
+}
+$('#ask-in').onclick = () => { hideAsk(); track(evRow('signin_prompt', { action: 'signin' })); showSignIn(false); };
+$('#ask-out').onclick = () => { hideAsk(); track(evRow('signin_prompt', { action: 'guest' })); };
+{
+  // asked once per page while tracking is off (web-contract.md: nothing stored until TRACK_URL is set); once per browser session after that.
+  // storage can be blocked in embeds, so it fails quiet
+  let asked = false;
+  if (TRACK_URL) { asked = true; try { asked = !!sessionStorage.getItem('td_asked'); } catch (e) {} }
+  // capture phase and no preventDefault: the tap still opens the pin or moves the map; the prompt comes after it has done its job
+  if (!asked) $('#map').addEventListener('click', e => {
+    if (asked) return;
+    asked = true;
+    if (TRACK_URL) try { sessionStorage.setItem('td_asked', '1'); } catch (er) {}
+    setTimeout(() => showAsk(e.clientY), 400);
+  }, true);
+}
+
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
-  if (openPanel) closePanel(true);
+  if ($('#signin').open) closeSignIn();
+  else if (openPanel) closePanel(true);
   else if (!$('#apps').hidden) { setApps(false); $('#getapp').focus(); }
-  else closeCard();
+  else if (!$('#ask').hidden && $('#ask').contains(document.activeElement)) { hideAsk(); $('.maplibregl-canvas').focus(); }
+  else closeAll();
 });
 document.addEventListener('pointerdown', e => {
   if (openPanel && !e.target.closest('#panel, .type')) closePanel();
   if (!$('#apps').hidden && !e.target.closest('#apps, #getapp')) setApps(false);
 });
 
-setCity(CITY0, false);
+// ?sheet=1: every pin state on one page at 1x and 3x, drawn by the same code as the map, for comparing against the app
+if (new URLSearchParams(location.search).get('sheet') === '1') {
+  const pin = (tier, emo, more) => Object.assign({ tier, promo: false, l: { icon_override: emo } }, more);
+  const sheet = make('div');
+  sheet.id = 'sheet';
+  for (const [label, mk] of [
+    ['Live event, 48px', () => pinEl(pin('live', '🎸'), 1)],
+    ['Recreation, 48px', () => pinEl(pin('rec', '🖼️'), 1)],
+    ['Highlighted, 48px', () => pinEl(pin('hi', '🎤'), 1)],
+    ['Promoted, gold outline', () => pinEl(pin('live', '🎟️', { promo: true }), 1)],
+    ['No emoji, centre dot', () => pinEl(pin('rec', ''), 1)],
+    ['Server pin_color #FF6B35', () => pinEl(pin('live', '🏒', { l: { icon_override: '🏒', pin_color: '#FF6B35' } }), 1)],
+    ['Stack of 3 at one spot', () => pinEl(pin('live', '🎭'), 3)],
+    ['Stack of 12, badge caps at 9+', () => pinEl(pin('rec', '🌳'), 12)],
+    ['Group of 7, 54px, one emoji', () => groupPin(54, { live: 2, rec: 5 }, 7, ['🌳', '🎸'])],
+    ['Group of 18, 66px, two emoji', () => groupPin(66, { live: 11, rec: 7 }, 18, ['🎸', '🌳', '🎭'])],
+    ['Group of 64, 80px, three emoji', () => groupPin(80, { live: 20, rec: 40, hi: 4 }, 64, ['🌳', '🎸', '🎤'])],
+    ['Group of 240, 96px', () => groupPin(96, { live: 150, rec: 90 }, 240, ['🎸', '🌳', '🎭'])],
+    ['Group of 1,200, one tier, no emoji', () => groupPin(96, { hi: 1200 }, 1200, [])],
+    ['Recreation cluster of 6, 48px', () => groupPin(48, { rec: 6 }, 6, ['🌳'])],
+    ['Recreation cluster of 30, 52px', () => groupPin(52, { rec: 30 }, 30, ['🏊'])],
+    ['Recreation cluster of 75, 60px', () => groupPin(60, { rec: 75 }, 75, ['⛳'])],
+    ['Recreation cluster of 140, 68px', () => groupPin(68, { rec: 140 }, 140, ['🥾', '🌳'])]
+  ]) {
+    const f = make('figure'), x1 = make('div'), x3 = make('div', 'x3');
+    x1.append(mk()); x3.append(mk());
+    f.append(x1, x3, make('figcaption', null, label));
+    sheet.append(f);
+  }
+  document.body.append(sheet);
+}
+
+// start where the map opened (a city, or the view a shared link carried in its hash); near a city its shortcut lights up
+// steps saved before a reload belong to the old page, so they are dropped and closing simply clears the pin
+let pendingPin = hashPin(location.hash);
+if (steps()) nav(false, location.hash, null);
+const c0 = map.getCenter(), [c1, d1] = nearestCity(c0.lat, c0.lng);
+place(d1 < 15 ? { lat: c0.lat, lng: c0.lng, name: CITIES[c1][0], city: c1 } : { lat: c0.lat, lng: c0.lng }, 'start');
+track(evRow('map_open', { embedded: EMBED, city }));
 </script>
 </body>
 </html>
