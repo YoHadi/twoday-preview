@@ -115,7 +115,7 @@ h3 { font-size: var(--t-h3); line-height: 1.1; letter-spacing: -.01em; }
 .btn:hover { background: #2a2a2a; border-color: #2a2a2a; }
 /* text links inside the page: the underline thickens on hover (eased in Motion) */
 main a:not(.btn) { text-decoration-thickness: 1px; }
-main a:not(.btn):hover { text-decoration-thickness: 3px; }
+@media (hover: hover) { main a:not(.btn):hover { text-decoration-thickness: 3px; } }
 .btn--light { background: var(--white); color: var(--ink); border-color: var(--white); }
 .btn--light:hover { background: var(--cloud); border-color: var(--cloud); }
 .btns { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
@@ -264,7 +264,7 @@ main a:not(.btn):hover { text-decoration-thickness: 3px; }
 @media (hover: hover) { .rows a:hover { background: var(--white); } }
 .rows a:active { background: var(--sky); }
 .rows h3 { font-size: clamp(28px, 3.4vw, 48px); margin: 0; }
-.rows a:hover h3 { text-decoration: underline; text-decoration-thickness: 3px; }
+@media (hover: hover) { .rows a:hover h3 { text-decoration: underline; text-decoration-thickness: 3px; } }
 .rows img { width: 168px; height: 112px; object-fit: cover; border-radius: var(--r); }
 @media (max-width: 699px) {
   .rows a { grid-template-columns: 1fr 88px; }
@@ -417,7 +417,7 @@ main a:not(.btn):hover { text-decoration-thickness: 3px; }
 .figures__list--two { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 720px; margin-top: 40px; }
 .figures__list--two li:nth-child(n) { margin-top: 0; border-top: 0; }
 .figures__list--two li:nth-child(2) { border-left: 1px solid rgba(18,18,18,.2); padding-left: 20px; }
-.figures__list--two a { font-weight: 600; }
+.figures__list--two a { font-weight: 600; padding-block: 13px; } /* inline padding: a 44 px tap target without moving the line */
 .ratings .after { font-size: var(--t-small); max-width: 60ch; }
 
 /* ---- Motion. One idea: the site moves like a map. Pins drop, lines draw, touch answers, pages glide.
@@ -444,8 +444,7 @@ main a:not(.btn):hover { text-decoration-thickness: 3px; }
 }
 @keyframes drop { from { translate: 0 -14px; } }
 
-/* Touch answers on a phone too: there is no hover, so a press shows the fill or underline a pointer gets on hover, at once.
-   (site.js listens for touches so iPhone Safari applies :active at all.) */
+/* Touch answers on a phone too: a press shows what hover shows a pointer, at once (site.js makes iPhone Safari apply :active) */
 .nav a:active { background: rgb(255 255 255 / .35); }
 @media (max-width: 1079px) { .nav a:active { background: none; text-decoration: underline 3px; text-underline-offset: .3em; } }
 .faq summary:active, .pin-opt:active { background: var(--cloud); }
@@ -456,8 +455,7 @@ main a:not(.btn):active { text-decoration-thickness: 3px; }
   .faq-toc ul a { transition: background-color var(--d-press) var(--ease), color var(--d-press) var(--ease); }
   .brand { transition: scale var(--d-press) var(--ease); }
   .brand:active { scale: .97; }
-  /* what a press makes appear arrives instead of blinking in: an opened answer (in every browser, also where its height
-     cannot animate), a form error, the form's status line. Each restarts when it shows again. */
+  /* what a press makes appear fades in, also where an answer's height cannot animate; each restarts when it shows again */
   .faq details[open] > div, .err, .pin-form__status { animation: appear var(--d-hover) var(--ease); }
   /* Play: the pill steps out as the video starts (site.js removes it when this ends) */
   .vid > .btn.gone { animation: vt-out var(--d-press) linear forwards; pointer-events: none; }

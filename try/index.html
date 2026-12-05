@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" integrity="sha384-MinO0mNliZ3vwppuPOUnGa+iq619pfMhLVUXfC4LHwSCvF9H+6P/KO4Q7qBOYV5V" crossorigin="anonymous">
 <script>
-  // start the city fetch before the 800 KB map library downloads
+  // start the city fetch before the 800 KB map library downloads (on the Wix page; standalone reads live once the map runs, in place())
   var CITY0 = (new URLSearchParams(location.search).get('city') || '').toLowerCase();
   if (!/^(vancouver|toronto|seattle|calgary)$/.test(CITY0)) CITY0 = 'vancouver';
   // On the Wix page (BRIDGE is set by scripts/build_wix.py) the page code answers with live pins by city; standalone reads the live API (homeData).
@@ -34,11 +34,13 @@
   // the live read, web-contract.md "Reading pins": exactly these four fields, no filters (they are not in the server's cache key)
   var API = 'https://twodayadmin.app/api/v1/';
   function homeData(lat, lng) {
-    return fetch(API + 'home-data', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    var limit = window.AbortSignal && AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined; // an API that never answers lands in the failure note
+    return fetch(API + 'home-data', { method: 'POST', signal: limit, headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify({ type: 'user', latitude: lat, longitude: lng, distance: '161' }) }).then(function (r) { if (!r.ok) throw r.status; return r.json(); });
   }
   var FIRST = window.BRIDGE && !/(^#|&)map=[\d.]+\/-?[\d.]+\/-?[\d.]+/.test(location.hash) ? loadCity(CITY0) : null; // Wix page only: ask its page code before the map library downloads
   if (FIRST) FIRST.catch(function () {}); // place() reports the failure; this only stops an early "uncaught" console error
+  // shortcut: standalone starts the live read only once the map library has loaded; start homeData for CITY0 here if first pins feel slow
 </script>
 <noscript><style>#getapp { display: none; }</style></noscript>
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" integrity="sha384-SYKAG6cglRMN0RVvhNeBY0r3FYKNOJtznwA0v7B5Vp9tr31xAHsZC0DqkQ/pZDmj" crossorigin="anonymous"></script>
@@ -88,6 +90,7 @@ h1, h2, h3 { font-family: var(--head); text-transform: uppercase; font-weight: 7
 .tr { display: flex; align-items: center; gap: 8px; max-width: 100%; }
 #tools h1 { display: flex; flex: none; margin: 0 8px 0 6px; }
 #logo { height: 22px; width: auto; }
+a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the logo link on the full page is a 44 px tap target */
 .seg { display: flex; border: 1px solid var(--edge); border-radius: 999px; padding: 2px; min-width: 0; }
 .seg button { border: 0; background: none; padding: 0 14px; }
 /* search reaches anywhere; the four cities sit under it as shortcuts */
@@ -359,8 +362,9 @@ h1, h2, h3 { font-family: var(--head); text-transform: uppercase; font-weight: 7
 /* the app links grow out of the Get the app button under them */
 #apps { transform-origin: 100% 100%; animation: open var(--t3) var(--move); }
 /* closing fades them out where the browser can keep them shown meanwhile (display allow-discrete); elsewhere they simply go */
-#apps, #signin, #signin::backdrop { transition: opacity var(--t2) var(--move), display var(--t2) allow-discrete, overlay var(--t2) allow-discrete; }
-#apps[hidden], #signin:not([open]), #signin:not([open])::backdrop { opacity: 0; pointer-events: none; }
+#apps, #signin, #ask { transition: opacity var(--t2) var(--move), display var(--t2) allow-discrete, overlay var(--t2) allow-discrete; }
+#signin::backdrop { transition: opacity 240ms cubic-bezier(.32, .72, 0, 1), display 240ms allow-discrete, overlay 240ms allow-discrete; } /* literal values, as above */
+#apps[hidden], #ask[hidden], #signin:not([open]), #signin:not([open])::backdrop { opacity: 0; pointer-events: none; }
 #signin p.why { font-weight: 700; }
 #signin .textbtn { display: block; margin: 6px auto -6px; }
 /* the first-tap prompt: compact, never a wall, and placed away from the spot that was tapped */
@@ -588,6 +592,7 @@ const cell = (lat, lng) => (Math.round(lat * 10) / 10).toFixed(1) + ',' + (Math.
 const km = (a, b) => { const R = Math.PI / 180; return 12742 * Math.asin(Math.sqrt(Math.sin((b[0] - a[0]) * R / 2) ** 2 + Math.cos(a[0] * R) * Math.cos(b[0] * R) * Math.sin((b[1] - a[1]) * R / 2) ** 2)); };
 const nearestCity = (lat, lng) => Object.keys(CITIES).map(c => [c, km([lat, lng], [CITIES[c][1], CITIES[c][2]])]).sort((a, b) => a[1] - b[1])[0];
 // guests see provider pins only (web-contract.md); user made pins are dropped before they reach the map
+const old = D => D && Date.now() - D.ref > 600e3; // an answer older than 10 minutes is read again, so ended events never stay on the map
 const PUBLIC = new Set(['recreation', 'ticketmaster', 'googleevents', 'seatgeek']);
 // what city_searched may send (web-contract.md): the city and country only, never a street, house number or venue
 const placeArea = p => [p.city || ([p.type, p.osm_value].some(t => /^(city|town|village)$/.test(t)) ? p.name : p.state || p.country), p.countrycode || p.country]
@@ -797,6 +802,9 @@ function selftest() {
   const rows = Array.from({ length: 120 }, (_, i) => i % 2 ? evRow('map_move', {}) : { pin_id: String(i) }), bs = batches(rows), bb = batchBody('g', bs[2]);
   ok(bs.map(b => b.length).join() === '50,50,20' && bb.interactions.length === 10 && bb.events.length === 10 && bb.guest_id === 'g', 'batches of at most 50 rows, split by kind');
   ok(rowText(evRow('map_open', { embedded: false, city: 'vancouver' })) === 'map_open embedded=false city=vancouver', 'debug log line');
+  const yday = localDay(Date.now() - 864e5);
+  ok(prepare({ listings: [{ id: 1, latitude: 1, longitude: 1, type: 'Ticketmaster', start_date: yday, start_time: '19:00:00', end_date: yday, end_time: '21:00:00' }] }).pins[0].past === true, 'an ended event is past even when it is the only listing');
+  ok(!old({ ref: Date.now() }) && old({ ref: Date.now() - 601e3 }) && !old(null), 'an answer older than 10 minutes is read again');
   console.log('selftest ok');
 }
 
@@ -883,11 +891,18 @@ function paintBase(k) {
   map.setPaintProperty('landcover_wood', 'fill-color', b.wood);
   map.setPaintProperty('building', 'fill-color', b.building);
 }
+// positron's shield filters compare ref_length, which most roads lack, and log a console warning for it; a missing length now counts as too long
+function quietShields() {
+  for (const id of ['highway-shield-non-us', 'highway-shield-us-interstate', 'road_shield_us']) {
+    const f = map.getLayer(id) && map.getFilter(id);
+    if (f && JSON.stringify(f[1]) === '["<=",["get","ref_length"],6]') map.setFilter(id, ['all', ['<=', ['coalesce', ['get', 'ref_length'], 99], 6], ...f.slice(2)]);
+  }
+}
 if (OWN) {
   // 3D buildings only once the map is tilted (two fingers, or Shift and the arrow keys); the style hides them flat
   const tilt = () => { const v = map.getPitch() > 20 ? 'visible' : 'none'; if (map.getLayoutProperty('building-3d', 'visibility') !== v) map.setLayoutProperty('building-3d', 'visibility', v); };
   map.once('style.load', tilt); map.on('pitch', tilt);
-} else map.once('style.load', () => paintBase(base));
+} else map.once('style.load', () => { paintBase(base); quietShields(); });
 // the camera centres in the map left visible under the toolbar, so a searched place or a group tap lands mid screen
 const padTop = () => map.setPadding({ top: Math.max(0, $('#tools').getBoundingClientRect().bottom - $('#stage').getBoundingClientRect().top), bottom: 0, left: 0, right: 0 });
 // shortcut: padding follows window size, not toolbar text that rewraps; watch #tools with a ResizeObserver if that ever shows
@@ -1430,8 +1445,11 @@ function openList(members, how) {
 const cells = {};          // 0.1 degree cell -> live answer, so panning back costs nothing
 const warmed = new Set();  // cells already asked to warm up once
 let here = null, seq = 0, liveOff = 0;
+// a tab left open: once the shown answer is past the 10 minute limit it is read again, so ended events leave the map
+const recheck = () => { if (!document.hidden && here && C && !C.retry && old(C)) place(here, 'pan'); };
+document.addEventListener('visibilitychange', recheck);
+setInterval(recheck, 60e3);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const old = D => D && Date.now() - D.ref > 600e3; // an answer older than 10 minutes is read again, so ended events never come back from the cache
 
 // home-data per web-contract.md: retry "Refreshing nearby data" at 2, 4 and 8 s; a network or CORS failure is never retried in a loop
 async function readLive(lat, lng, alive, force) {
@@ -1442,7 +1460,7 @@ async function readLive(lat, lng, alive, force) {
   for (const wait of [2000, 4000, 8000, 0]) {
     let j;
     try { j = await homeData(lat, lng); } catch (e) { if (e instanceof TypeError) liveOff = Date.now() + 300e3; throw e; }
-    if (j && j.status !== false && j.data) { liveOff = 0; return { listings: j.data.listings, generated_at: j.generated_at }; } // reachable again: pans read live again
+    if (j && j.status !== false && j.data && Array.isArray(j.data.listings)) { liveOff = 0; return { listings: j.data.listings, generated_at: j.generated_at }; } // reachable again: pans read live again
     if (!(j && /refreshing/i.test(j.message)) || !wait) throw j && /refreshing/i.test(j.message) ? 'refreshing' : 'bad';
     await sleep(wait);
     if (!alive()) throw 'left';
@@ -1464,16 +1482,16 @@ async function place(t, how, zoom) {
   if (!D && window.BRIDGE) { // on the Wix page, near the four cities the page code reads by city name
     const [c, d] = nearestCity(t.lat, t.lng);
     if (d <= 100) try {
-      if (!cache[c] || old(cache[c])) cache[c] = prepare(await (c === CITY0 && FIRST ? FIRST : loadCity(c)));
+      if (!cache[c] || old(cache[c])) { const early = c === CITY0 && FIRST; FIRST = null; cache[c] = prepare(await (early || loadCity(c))); } // the early answer is used once
       D = cache[c];
-    } catch (e) { if (c === CITY0) FIRST = null; } // the early fetch failed: retries fetch fresh
+    } catch (e) {} // a failed read is asked fresh next time
     if (!alive()) return;
   }
   if (!D) { // never old pins: an empty map that says why, with a way to ask again
     D = prepare({ listings: [] });
     D.retry = true;
     D.note = !navigator.onLine ? 'You are offline, so pins cannot load.'
-      : why === 'refreshing' ? 'Pins near here are still loading on our side. Try again in a minute.' : 'Pins could not load right now.';
+      : why === 'refreshing' ? 'Pins near here are still loading on our side.' : 'Pins could not load right now.';
   }
   if (!D.pins.length && !D.note) D.note = 'Nothing on the map near here yet.';
   show(D);
@@ -1499,7 +1517,7 @@ function show(D) {
   refresh();
   if ($('#cover').hidden) dropWhenReady(); // behind the cover they wait for it to lift
   // a reload or a shared link reopens the pin its URL names, once its pins are in
-  if (pendingPin != null) {
+  if (pendingPin != null && !D.retry) { // a failed read keeps it, so Try again can still open it
     const p = shown.find(x => String(x.l.id) === pendingPin);
     pendingPin = null;
     if (p) openDetail(p, 'restore');

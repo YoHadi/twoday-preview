@@ -100,7 +100,7 @@
         <h2 id="business-title">Put your business on the map</h2>
         <p class="lead">Tell us about your venue and the TwøDay team will add your pin to the map.</p>
       </div>
-      <form class="pin-form" id="pin-form" action="mailto:admin@twoday.live?subject=Pin%20request" method="post" enctype="text/plain">
+      <form class="pin-form" id="pin-form">
         <p class="pin-form__req">Fields marked * are required.</p>
         <div class="field">
           <label for="venue">Business or venue name <span class="req" aria-hidden="true">*</span></label>
@@ -144,7 +144,7 @@
           <textarea id="notes" name="notes" rows="3"></textarea>
         </div>
         <div class="pin-form__send">
-          <button class="btn" type="submit">Email pin request</button>
+          <button class="btn" type="submit" formaction="mailto:admin@twoday.live?subject=Pin%20request" formmethod="post" formenctype="text/plain">Email pin request</button>
           <p class="hint">This opens your email app with the details filled in.</p>
           <p class="hint pin-form__status" id="pin-status" role="status"></p>
         </div>

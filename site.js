@@ -1,7 +1,7 @@
 /* TwøDay preview site: small enhancements. Every page works without this file. */
 
 /* Add-your-pin form: lays the answers out as a readable email to admin@twoday.live.
-   Without JavaScript the form's own mailto action still opens the email app. */
+   Without JavaScript the submit button's mailto formaction still opens the email app (on the button, not the form, so browsers do not warn about an insecure form). */
 const pinForm = document.getElementById('pin-form');
 // shortcut: opens the visitor's email app, replace with the Wix form or the business account endpoint when the page is ported
 pinForm?.addEventListener('submit', e => {
