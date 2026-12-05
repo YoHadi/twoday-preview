@@ -21,7 +21,7 @@
   // start the city fetch before the 800 KB map library downloads (on the Wix page; standalone reads live once the map runs, in place())
   var CITY0 = (new URLSearchParams(location.search).get('city') || '').toLowerCase();
   if (!/^(vancouver|toronto|seattle|calgary)$/.test(CITY0)) CITY0 = 'vancouver';
-  // On the Wix page (BRIDGE is set by scripts/build_wix.py) the page code answers with live pins by city; standalone reads the live API (homeData).
+  // On the Wix page (BRIDGE is set by the Wix build) the page code answers with live pins by city; standalone reads the live API (homeData).
   function loadCity(c) {
     return new Promise(function (ok, no) {
       function ask() { parent.postMessage({ pins: c }, '*'); } // the page code may not be listening yet, so keep asking
@@ -34,9 +34,10 @@
   // the live read, web-contract.md "Reading pins": exactly these four fields, no filters (they are not in the server's cache key)
   var API = 'https://twodayadmin.app/api/v1/';
   function homeData(lat, lng) {
-    var limit = window.AbortSignal && AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined; // an API that never answers lands in the failure note
-    return fetch(API + 'home-data', { method: 'POST', signal: limit, headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ type: 'user', latitude: lat, longitude: lng, distance: '161' }) }).then(function (r) { if (!r.ok) throw r.status; return r.json(); });
+    var ac = new AbortController(), limit = setTimeout(function () { ac.abort(); }, 15000); // an API that never answers lands in the failure note
+    return fetch(API + 'home-data', { method: 'POST', signal: ac.signal, headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ type: 'user', latitude: lat, longitude: lng, distance: '161' }) }).then(function (r) { if (!r.ok) throw r.status; return r.json(); })
+      .finally(function () { clearTimeout(limit); });
   }
   var FIRST = window.BRIDGE && !/(^#|&)map=[\d.]+\/-?[\d.]+\/-?[\d.]+/.test(location.hash) ? loadCity(CITY0) : null; // Wix page only: ask its page code before the map library downloads
   if (FIRST) FIRST.catch(function () {}); // place() reports the failure; this only stops an early "uncaught" console error
@@ -593,6 +594,7 @@ const km = (a, b) => { const R = Math.PI / 180; return 12742 * Math.asin(Math.sq
 const nearestCity = (lat, lng) => Object.keys(CITIES).map(c => [c, km([lat, lng], [CITIES[c][1], CITIES[c][2]])]).sort((a, b) => a[1] - b[1])[0];
 // guests see provider pins only (web-contract.md); user made pins are dropped before they reach the map
 const old = D => D && Date.now() - D.ref > 600e3; // an answer older than 10 minutes is read again, so ended events never stay on the map
+const markPast = (pins, now) => { let n = 0; for (const p of pins) if (!p.past && p.end < now) { p.past = true; n++; } return n; }; // ended events leave without a read
 const PUBLIC = new Set(['recreation', 'ticketmaster', 'googleevents', 'seatgeek']);
 // what city_searched may send (web-contract.md): the city and country only, never a street, house number or venue
 const placeArea = p => [p.city || ([p.type, p.osm_value].some(t => /^(city|town|village)$/.test(t)) ? p.name : p.state || p.country), p.countrycode || p.country]
@@ -804,7 +806,9 @@ function selftest() {
   ok(rowText(evRow('map_open', { embedded: false, city: 'vancouver' })) === 'map_open embedded=false city=vancouver', 'debug log line');
   const yday = localDay(Date.now() - 864e5);
   ok(prepare({ listings: [{ id: 1, latitude: 1, longitude: 1, type: 'Ticketmaster', start_date: yday, start_time: '19:00:00', end_date: yday, end_time: '21:00:00' }] }).pins[0].past === true, 'an ended event is past even when it is the only listing');
-  ok(!old({ ref: Date.now() }) && old({ ref: Date.now() - 601e3 }) && !old(null), 'an answer older than 10 minutes is read again');
+  ok(!old({ ref: Date.now() }) && old({ ref: Date.now() - 601e3 }) && !old(null), 'old(): an answer counts as old after 10 minutes');
+  const mp = [{ end: Date.now() - 1 }, { end: Date.now() + 6e4 }, { past: true, end: 0 }, {}];
+  ok(markPast(mp, Date.now()) === 1 && mp[0].past && !mp[1].past && !mp[3].past, 'markPast(): an event that has ended since the read is marked past');
   console.log('selftest ok');
 }
 
@@ -840,7 +844,7 @@ function prepare(data) {
     const p = { id, l, lat, lng, kind, tier: l.is_highlighted ? 'hi' : kind, promo: !!l.promo };
     if (kind === 'live' && l.start_date) {
       p.start = at(l.start_date, tbd(l) ? '00:00:00' : l.start_time);
-      p.past = endAt(l, p.start) < now;
+      p.end = endAt(l, p.start); p.past = p.end < now;
     }
     if (kind === 'rec') p.score = (parseFloat(l.rating) || 0) * 50 + Math.min(Number(l.user_ratings_total ?? l.reviews) || 0, 200);
     pins.push(p);
@@ -1445,12 +1449,23 @@ function openList(members, how) {
 const cells = {};          // 0.1 degree cell -> live answer, so panning back costs nothing
 const warmed = new Set();  // cells already asked to warm up once
 let here = null, seq = 0, liveOff = 0;
-// a tab left open: once the shown answer is past the 10 minute limit it is read again, so ended events leave the map
-// it waits while a read is running (settled lags seq) or the account prompt is open, so it never cancels a read or closes the prompt
-let settled = 0;
-const recheck = () => { if (!document.hidden && settled === seq && $('#ask').hidden && here && C && !C.retry && old(C)) place(here, 'pan'); };
+// a tab left open re-reads an answer past 10 minutes in the background, never while a page is open, offline or another read runs; a failure keeps the map
+let settled = 0, rechecking = false;
+async function recheck() {
+  if (!here || !C || C.retry || pageOpen()) return;
+  if (markPast(C.pins, Date.now())) refresh();
+  if (document.hidden || !navigator.onLine || rechecking || settled !== seq || !old(C)) return;
+  const my = seq, t = here, k = cell(t.lat, t.lng), [c, d] = nearestCity(t.lat, t.lng), byCity = window.BRIDGE && d <= 100;
+  rechecking = true;
+  try {
+    const D = prepare(await (byCity ? loadCity(c) : readLive(t.lat, t.lng, () => my === seq, true)));
+    if (byCity) cache[c] = D; else { D.src = 'live'; cells[k] = D; }
+    if (my === seq && !pageOpen()) show(D); // a page opened meanwhile: the next minute shows it
+  } catch (e) {} finally { rechecking = false; }
+}
 document.addEventListener('visibilitychange', recheck);
 setInterval(recheck, 60e3);
+addEventListener('online', () => C && C.retry && here ? place(here, 'retry') : recheck()); // back online: a failed map asks again, a good one rechecks
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // home-data per web-contract.md: retry "Refreshing nearby data" at 2, 4 and 8 s; a network or CORS failure is never retried in a loop
@@ -1475,6 +1490,7 @@ async function place(t, how, zoom) {
   if (old(cells[k])) delete cells[k];
   here = t; city = t.city || null;
   syncControls(); hideAsk(); askHeld = null;
+  if (how === 'jump' && pendingPin != null) { pendingPin = null; nav(false, withPin(location.hash, null), null); } // a shared pin that never loaded goes quietly
   if (how !== 'pan') closePage();
   const arrived = how === 'jump' ? travel(t, zoom) : how === 'start' ? firstCover(t) : () => {};
   if (!cells[k] && (how === 'retry' || !$('#cover').hidden)) { C = null; $('#snap').textContent = ''; refresh(); } // far moves and Try again only: a short hop keeps its pins until the new ones land
