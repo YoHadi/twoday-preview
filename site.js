@@ -18,6 +18,9 @@ pinForm?.addEventListener('submit', e => {
   document.getElementById('pin-status').textContent = 'Your email app should open now. If it did not, email admin@twoday.live.';
 });
 
+/* iPhone Safari shows :active press states (site.css, Touch answers) only on a page that listens for touches. */
+document.addEventListener('touchstart', () => {}, { passive: true });
+
 /* Mobile menu: the button opens and closes it and says Close while open. Escape, tabbing out of the
    header, or leaving the page (so Back never restores it open from the cache) closes it.
    Without JavaScript a <noscript> style in each page shows the links instead. */
@@ -64,7 +67,13 @@ for (const v of document.querySelectorAll('video[controls]')) {
   v.controls = false;
   v.before(box);
   box.append(v, play);
-  play.addEventListener('click', () => { v.controls = true; v.play(); play.remove(); v.focus(); });
+  play.addEventListener('click', () => {
+    v.controls = true; v.play(); v.focus();
+    // fades out first (site.css .gone); with reduced motion there is no animation and it goes at once
+    play.classList.add('gone');
+    const done = () => play.remove();
+    Promise.all(play.getAnimations().map(a => a.finished)).then(done, done);
+  });
 }
 
 /* FAQ: a link to a question (faqs.html#tickets) opens that question. */

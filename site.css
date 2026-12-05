@@ -444,6 +444,26 @@ main a:not(.btn):hover { text-decoration-thickness: 3px; }
 }
 @keyframes drop { from { translate: 0 -14px; } }
 
+/* Touch answers on a phone too: there is no hover, so a press shows the fill or underline a pointer gets on hover, at once.
+   (site.js listens for touches so iPhone Safari applies :active at all.) */
+.nav a:active { background: rgb(255 255 255 / .35); }
+@media (max-width: 1079px) { .nav a:active { background: none; text-decoration: underline 3px; text-underline-offset: .3em; } }
+.faq summary:active, .pin-opt:active { background: var(--cloud); }
+main a:not(.btn):active { text-decoration-thickness: 3px; }
+.site-footer a:active { text-decoration: underline; }
+@media (max-width: 899px) { .faq-toc ul a:active { background: var(--ink); color: var(--white); } }
+@media (prefers-reduced-motion: no-preference) {
+  .faq-toc ul a { transition: background-color var(--d-press) var(--ease), color var(--d-press) var(--ease); }
+  .brand { transition: scale var(--d-press) var(--ease); }
+  .brand:active { scale: .97; }
+  /* what a press makes appear arrives instead of blinking in: an opened answer (in every browser, also where its height
+     cannot animate), a form error, the form's status line. Each restarts when it shows again. */
+  .faq details[open] > div, .err, .pin-form__status { animation: appear var(--d-hover) var(--ease); }
+  /* Play: the pill steps out as the video starts (site.js removes it when this ends) */
+  .vid > .btn.gone { animation: vt-out var(--d-press) linear forwards; pointer-events: none; }
+}
+@keyframes appear { from { opacity: 0; } }
+
 /* Nav highlight: one pill that slides under whichever link the pointer is over. It rests, invisible,
    under the current page (or the first link) and fades out in place when the pointer leaves:
    the inset transition is delayed on the way out so the pill holds still while it fades. */

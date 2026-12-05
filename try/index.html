@@ -21,9 +21,8 @@
   // start the city fetch before the 800 KB map library downloads
   var CITY0 = (new URLSearchParams(location.search).get('city') || '').toLowerCase();
   if (!/^(vancouver|toronto|seattle|calgary)$/.test(CITY0)) CITY0 = 'vancouver';
-  // On the Wix page (BRIDGE is set by scripts/build_wix.py) the page code answers with live pins; standalone reads the snapshot files.
+  // On the Wix page (BRIDGE is set by scripts/build_wix.py) the page code answers with live pins by city; standalone reads the live API (homeData).
   function loadCity(c) {
-    if (!window.BRIDGE) return fetch('./data/' + c + '.json').then(function (r) { if (!r.ok) throw r.status; return r.json(); });
     return new Promise(function (ok, no) {
       function ask() { parent.postMessage({ pins: c }, '*'); } // the page code may not be listening yet, so keep asking
       var again = setInterval(ask, 1500), giveUp = setTimeout(function () { done(); no('timeout'); }, 25000);
@@ -38,8 +37,7 @@
     return fetch(API + 'home-data', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify({ type: 'user', latitude: lat, longitude: lng, distance: '161' }) }).then(function (r) { if (!r.ok) throw r.status; return r.json(); });
   }
-  // shortcut: prefetches the snapshot, now only the fallback when the live read fails, so each load downloads it unused; prefetch homeData here instead before launch
-  var FIRST = /(^#|&)map=[\d.]+\/-?[\d.]+\/-?[\d.]+/.test(location.hash) ? null : loadCity(CITY0);
+  var FIRST = window.BRIDGE && !/(^#|&)map=[\d.]+\/-?[\d.]+\/-?[\d.]+/.test(location.hash) ? loadCity(CITY0) : null; // Wix page only: ask its page code before the map library downloads
   if (FIRST) FIRST.catch(function () {}); // place() reports the failure; this only stops an early "uncaught" console error
 </script>
 <noscript><style>#getapp { display: none; }</style></noscript>
@@ -360,6 +358,9 @@ h1, h2, h3 { font-family: var(--head); text-transform: uppercase; font-weight: 7
 @keyframes signin { from { opacity: 0; transform: translate(-50%, -50%) scale(.96); } }
 /* the app links grow out of the Get the app button under them */
 #apps { transform-origin: 100% 100%; animation: open var(--t3) var(--move); }
+/* closing fades them out where the browser can keep them shown meanwhile (display allow-discrete); elsewhere they simply go */
+#apps, #signin, #signin::backdrop { transition: opacity var(--t2) var(--move), display var(--t2) allow-discrete, overlay var(--t2) allow-discrete; }
+#apps[hidden], #signin:not([open]), #signin:not([open])::backdrop { opacity: 0; pointer-events: none; }
 #signin p.why { font-weight: 700; }
 #signin .textbtn { display: block; margin: 6px auto -6px; }
 /* the first-tap prompt: compact, never a wall, and placed away from the spot that was tapped */
@@ -764,7 +765,7 @@ function selftest() {
   const s7 = sliceAngles({ a: 1, b: 2, c: 3, d: 4, e: 5, f: 6, g: 7 });
   ok(s7.length === 6 && s7[5].n === 3 && s7[0].c === 'g' && sliceAngles({ x: 9 })[0].a1 === 360, 'slices: at most six, the rest folded into the sixth; one colour is the full circle');
   ok(cell(49.2827, -123.1207) === '49.3,-123.1' && cell(49.26, -123.14) === '49.3,-123.1', 'cache cell is the server 0.1 degree cell');
-  ok(nearestCity(49.25, -123.0)[0] === 'vancouver' && nearestCity(45.5, -73.57)[1] > 100, 'nearest snapshot city and its distance');
+  ok(nearestCity(49.25, -123.0)[0] === 'vancouver' && nearestCity(45.5, -73.57)[1] > 100, 'nearest city and its distance');
   ok(prepare({ listings: [{ id: 1, latitude: 1, longitude: 1, type: 'Activity' }, { id: 2, latitude: 1, longitude: 1, type: 'SeatGeek' }] }).pins.length === 1, 'user made pins never reach the map');
   const ph = photonPlaces({ features: [{ properties: { name: 'Paris', state: 'Ile-de-France', country: 'France' }, geometry: { coordinates: [2.35, 48.85] } },
     { properties: { name: 'Paris', state: 'Ile-de-France', country: 'France' }, geometry: { coordinates: [2.35, 48.85] } }, { properties: {}, geometry: { coordinates: [0, 0] } }] });
@@ -799,10 +800,12 @@ function selftest() {
   console.log('selftest ok');
 }
 
+addEventListener('touchstart', () => {}, { passive: true }); // iPhone Safari shows :active press states only where a page listens for touches
+
 // ---------- state ----------
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const st = freshState();
-const cache = {};          // city -> { pins, byId, stale, gen }
+const cache = {};          // city -> { pins, byId, gen }, Wix page only
 let city = null, C = null, shown = [], ver = 0, openId = null /* the open listing's own id as text: p.id numbers change between datasets */, openPanel = null, lastFocus = null;
 let pieCache = {}, cluCache = {}, raf = 0;
 const markers = new Map(); // key -> { mk, el, sig, tap }
@@ -834,12 +837,9 @@ function prepare(data) {
     if (kind === 'rec') p.score = (parseFloat(l.rating) || 0) * 50 + Math.min(Number(l.user_ratings_total ?? l.reviews) || 0, 200);
     pins.push(p);
   }
-  const stale = pins.filter(p => p.kind === 'live' && !p.past).length < 20;
-  if (stale) pins.forEach(p => p.past = false);
-  const gen = Date.parse(data.generated_at);
-  return { pins, byId: new Map(pins.map(p => [p.id, p])), stale, gen, ref: stale && isFinite(gen) ? gen : now };
+  return { pins, byId: new Map(pins.map(p => [p.id, p])), gen: Date.parse(data.generated_at), ref: now };
 }
-// snapshots store time-TBD events and some late shows with an end at 00:00 of the start day
+// the API stores time-TBD events and some late shows with an end at 00:00 of the start day
 function endAt(l, start) {
   if (tbd(l)) return at(l.end_date || l.start_date, '23:59:59');
   const e = l.end_date ? at(l.end_date, l.end_time || '23:59:59') : start;
@@ -1062,12 +1062,13 @@ function refresh() {
   ver++;
   shown = C ? C.pins.filter(p => !p.past && matches(p, st)) : [];
   const n = shown.length, cnt = $('#count'), things = n === 1 ? 'thing' : 'things';
-  const fmt = day => new Date(day + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
-  const when = st.day === 'today' ? (C && C.stale ? 'on ' + fmt(st.T) : 'today') : st.day === 'tomorrow' ? (C && C.stale ? 'on ' + fmt(st.T1) : 'tomorrow')
-    : C && C.stale ? 'in the 48 hours from this snapshot' : 'in the next 48 hours';
+  const when = st.day === 'today' ? 'today' : st.day === 'tomorrow' ? 'tomorrow' : 'in the next 48 hours';
   cnt.replaceChildren();
   if (!C) cnt.textContent = 'Loading pins';
-  else if (C.note) cnt.textContent = C.note;
+  else if (C.note) {
+    cnt.textContent = C.note;
+    if (C.retry) { const b = make('button', null, 'Try again'); b.type = 'button'; b.onclick = () => place(here, 'retry'); cnt.append(b); }
+  }
   else if (n) cnt.textContent = n + ' ' + things + ' to do ' + when;
   else {
     cnt.textContent = 'Nothing matches that yet.';
@@ -1430,47 +1431,49 @@ const cells = {};          // 0.1 degree cell -> live answer, so panning back co
 const warmed = new Set();  // cells already asked to warm up once
 let here = null, seq = 0, liveOff = 0;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const old = D => D && Date.now() - D.ref > 600e3; // an answer older than 10 minutes is read again, so ended events never come back from the cache
 
 // home-data per web-contract.md: retry "Refreshing nearby data" at 2, 4 and 8 s; a network or CORS failure is never retried in a loop
-async function readLive(lat, lng, alive) {
+async function readLive(lat, lng, alive, force) {
   // on Wix the map runs on Wix's own embed host, which the API will never allow, so the page code answers instead:
   // near the four cities by city (place() asks), anywhere else by the 0.1 degree cell, which the Wix backend reads server side
   if (window.BRIDGE) { if (nearestCity(lat, lng)[1] <= 100) throw 'off'; return loadCity(cell(lat, lng)); }
-  if (Date.now() < liveOff) throw 'off';
+  if (!force && Date.now() < liveOff) throw 'off'; // a pan waits out a network failure; a tap, search or Try again asks again
   for (const wait of [2000, 4000, 8000, 0]) {
     let j;
     try { j = await homeData(lat, lng); } catch (e) { if (e instanceof TypeError) liveOff = Date.now() + 300e3; throw e; }
-    if (j && j.status !== false && j.data) return { listings: j.data.listings, generated_at: j.generated_at };
+    if (j && j.status !== false && j.data) { liveOff = 0; return { listings: j.data.listings, generated_at: j.generated_at }; } // reachable again: pans read live again
     if (!(j && /refreshing/i.test(j.message)) || !wait) throw j && /refreshing/i.test(j.message) ? 'refreshing' : 'bad';
     await sleep(wait);
     if (!alive()) throw 'left';
   }
 }
 
-// t: { lat, lng, name (a real place name or none), city (a shortcut key or none) }; how: 'start', 'jump' or 'pan'
+// t: { lat, lng, name (a real place name or none), city (a shortcut key or none) }; how: 'start', 'jump', 'pan' or 'retry'
 async function place(t, how, zoom) {
   const my = ++seq, k = cell(t.lat, t.lng), alive = () => my === seq;
+  if (old(cells[k])) delete cells[k];
   here = t; city = t.city || null;
   syncControls(); hideAsk(); askHeld = null;
   if (how !== 'pan') closePage();
   const arrived = how === 'jump' ? travel(t, zoom) : how === 'start' ? firstCover(t) : () => {};
-  if (!cells[k] && !$('#cover').hidden) { C = null; $('#snap').textContent = ''; refresh(); } // far moves only: a short hop keeps its pins until the new ones land
+  if (!cells[k] && (how === 'retry' || !$('#cover').hidden)) { C = null; $('#snap').textContent = ''; refresh(); } // far moves and Try again only: a short hop keeps its pins until the new ones land
   let D = cells[k], why = null;
-  if (!D) try { D = cells[k] = prepare(await readLive(t.lat, t.lng, alive)); D.src = 'live'; } catch (e) { why = e; }
+  if (!D) try { D = cells[k] = prepare(await readLive(t.lat, t.lng, alive, how !== 'pan')); D.src = 'live'; } catch (e) { why = e; }
   if (!alive()) return;
-  if (why === 'refreshing') toast('Pins near here are still loading on our side. Try again in a minute.');
-  if (!D) {
+  if (!D && window.BRIDGE) { // on the Wix page, near the four cities the page code reads by city name
     const [c, d] = nearestCity(t.lat, t.lng);
     if (d <= 100) try {
-      if (!cache[c]) { cache[c] = prepare(await (c === CITY0 && FIRST ? FIRST : loadCity(c))); cache[c].src = c; }
+      if (!cache[c] || old(cache[c])) cache[c] = prepare(await (c === CITY0 && FIRST ? FIRST : loadCity(c)));
       D = cache[c];
-    } catch (e) { if (c === CITY0) FIRST = null; why = 'snap'; } // the early fetch failed: retries fetch fresh
+    } catch (e) { if (c === CITY0) FIRST = null; } // the early fetch failed: retries fetch fresh
     if (!alive()) return;
-    if (!D) {
-      D = prepare({ listings: [] });
-      D.note = why === 'snap' || window.BRIDGE ? 'Pins could not load right now. Search again or tap a shortcut to retry.'
-        : 'Pins for ' + (t.name || 'this area') + ' are not on this preview yet. They arrive when the map moves to twoday.live.';
-    }
+  }
+  if (!D) { // never old pins: an empty map that says why, with a way to ask again
+    D = prepare({ listings: [] });
+    D.retry = true;
+    D.note = !navigator.onLine ? 'You are offline, so pins cannot load.'
+      : why === 'refreshing' ? 'Pins near here are still loading on our side. Try again in a minute.' : 'Pins could not load right now.';
   }
   if (!D.pins.length && !D.note) D.note = 'Nothing on the map near here yet.';
   show(D);
@@ -1492,7 +1495,7 @@ function show(D) {
   const ref = C.ref;
   st.T = localDay(ref); st.T1 = localDay(new Date(ref).setDate(new Date(ref).getDate() + 1)); st.until = ref + 48 * 3600e3;
   const when = isFinite(C.gen) ? new Date(C.gen).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
-  $('#snap').textContent = !when ? '' : C.src === 'live' || window.BRIDGE ? 'Updated ' + when : CITIES[C.src][0] + ' snapshot from ' + when;
+  $('#snap').textContent = when && 'Updated ' + when;
   refresh();
   if ($('#cover').hidden) dropWhenReady(); // behind the cover they wait for it to lift
   // a reload or a shared link reopens the pin its URL names, once its pins are in
