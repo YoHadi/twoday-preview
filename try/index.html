@@ -857,12 +857,14 @@ const BASE = {
   c: { background: '#F2F5EE', water: '#AFDBEE', park: '#C6E6BA', wood: '#CEE9C3', building: '#E4E8E1' }
 };
 let base = (new URLSearchParams(location.search).get('base') || '').toLowerCase();
+// ?map=new: TwøDay's own style (style.json, ?night=1 for style-night.json) in place of recoloured positron; positron stays the default until approved
+const OWN = new URLSearchParams(location.search).get('map') === 'new' ? (new URLSearchParams(location.search).get('night') === '1' ? 'style-night.json' : 'style.json') : '';
 if (!BASE[base]) base = 'b';
 let map, styled = false;
 try {
   if (!window.Supercluster) throw new Error('supercluster missing');
   map = new maplibregl.Map({
-    container: 'map', style: 'https://tiles.openfreemap.org/styles/positron',
+    container: 'map', style: OWN || 'https://tiles.openfreemap.org/styles/positron',
     center: [CITIES[CITY0][2], CITIES[CITY0][1]], zoom: 13.5, minZoom: 9.5, hash: 'map', // the hash carries the view (and the open pin) to the full page and to shared links
     attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false,
     cooperativeGestures: EMBED // embedded, the page scrolls past the map; full page, one finger and the wheel move it
@@ -881,7 +883,11 @@ function paintBase(k) {
   map.setPaintProperty('landcover_wood', 'fill-color', b.wood);
   map.setPaintProperty('building', 'fill-color', b.building);
 }
-map.once('style.load', () => paintBase(base));
+if (OWN) {
+  // 3D buildings only once the map is tilted (two fingers, or Shift and the arrow keys); the style hides them flat
+  const tilt = () => { const v = map.getPitch() > 20 ? 'visible' : 'none'; if (map.getLayoutProperty('building-3d', 'visibility') !== v) map.setLayoutProperty('building-3d', 'visibility', v); };
+  map.once('style.load', tilt); map.on('pitch', tilt);
+} else map.once('style.load', () => paintBase(base));
 // the camera centres in the map left visible under the toolbar, so a searched place or a group tap lands mid screen
 const padTop = () => map.setPadding({ top: Math.max(0, $('#tools').getBoundingClientRect().bottom - $('#stage').getBoundingClientRect().top), bottom: 0, left: 0, right: 0 });
 // shortcut: padding follows window size, not toolbar text that rewraps; watch #tools with a ResizeObserver if that ever shows
@@ -1653,7 +1659,7 @@ $('#locate').onclick = () => {
 }
 
 // ?pick=1: a small switch so the base map colours can be compared live
-if (new URLSearchParams(location.search).get('pick') === '1') {
+if (new URLSearchParams(location.search).get('pick') === '1' && !OWN) {
   const sw = make('div', null, 'Base map');
   sw.id = 'basepick'; sw.setAttribute('role', 'group'); sw.setAttribute('aria-label', 'Base map');
   for (const k in BASE) {
