@@ -15,6 +15,9 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="site.css">
+<script src="site.js" defer></script>
+<script type="speculationrules">{"prerender": [{"where": {"and": [{"href_matches": "/*"}, {"not": {"href_matches": ["/try", "/try/*", "/*/try", "/*/try/*"]}}, {"not": {"selector_matches": "a[href^='index.html']"}}]}, "eagerness": "moderate"}]}</script>
+<noscript><style>@media (max-width: 1079px) { .site-header { position: relative; } .menu-btn { display: none; } .site-header .wrap { flex-wrap: wrap; } .nav { position: static; clip-path: none; visibility: visible; flex-basis: 100%; max-height: none; background: none; border: 0; } .nav ul { padding: 0 0 16px; } .nav a { border-color: rgb(18 18 18 / .15); } }</style></noscript>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -23,7 +26,7 @@
 <header class="site-header">
   <div class="wrap">
     <a class="brand" href="index.html"><img src="img/twoday_logo_2.svg" alt="TwøDay home" width="135" height="30"></a>
-    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav" onclick="this.setAttribute('aria-expanded', this.getAttribute('aria-expanded') !== 'true')">Menu</button>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
     <nav class="nav" id="nav" aria-label="Main">
       <ul>
         <li><a href="home.html">HØME</a></li>
@@ -41,7 +44,6 @@
 
 <main id="main">
   <section class="sky title">
-    <div class="clouds" aria-hidden="true"><span class="cloud"></span><span class="cloud"></span></div>
     <div class="wrap">
       <h1>Discover</h1>
       <p class="lead">TwøDay™ Entertainment. 48 Hours of Entertainment &amp; Recreation “Near You”.</p>
@@ -73,23 +75,14 @@
       <h2 id="near">48 hours “near you”</h2>
       <p class="lead">Ticketed + free: events, activities, &amp; entertainment.</p>
       <div class="pair">
-        <img src="https://static.wixstatic.com/media/e7e94cbda5f34e48b8589cd7e21847ee.jpg/v1/fill/w_800,h_600,al_c,q_80,enc_auto/discover-1.jpg" alt="Concert crowd under purple stage lights and lasers" width="800" height="600" loading="lazy">
-        <img src="https://static.wixstatic.com/media/11062b_67895ff68fde4e38a13c5c3ac43e602e~mv2.jpeg/v1/fill/w_800,h_600,al_c,q_80,enc_auto/discover-2.jpg" alt="Performer in a feathered carnival mask and costume at a parade" width="800" height="600" loading="lazy">
+        <img src="media/twoday-fvded-in-the-park-wide.jpg" alt="Four young women in festival outfits posing on the grass at FVDED in the Park, city towers behind" width="1176" height="882" loading="lazy">
+        <img src="media/twoday-booth-team-shipyards.jpg" alt="The TwøDay team clowning around at their booth at the Shipyards, under a blue tent that reads What are you doing" width="1176" height="882" loading="lazy">
       </div>
       <h3 class="tri">Discover. Connect. Explore.</h3>
       <div class="btns">
-        <a class="btn btn--page" href="connect.html">Connect</a>
-        <a class="btn btn--page" href="explore.html">Explore</a>
+        <a class="btn" href="connect.html">Connect</a>
+        <a class="btn" href="explore.html">Explore</a>
       </div>
-    </div>
-  </section>
-
-  <section class="band" aria-label="From our co-founder">
-    <div class="wrap">
-      <figure class="quote quote--long">
-        <blockquote><p>“Our mission is to connect people not only to events, but to each other. The platform allows users to create their own activities, invite their surrounding community, and discover like-minded people nearby. This network effect transforms real-time discovery into real human connection.”</p></blockquote>
-        <figcaption>Lucas Malecek, Co-Founder</figcaption>
-      </figure>
     </div>
   </section>
 
@@ -100,6 +93,7 @@
       <div class="btns">
         <a class="btn" href="https://apps.apple.com/app/id6743925359" target="_blank" rel="noopener noreferrer">Download on the App Store</a>
         <a class="btn" href="https://play.google.com/store/apps/details?id=twoday.app" target="_blank" rel="noopener noreferrer">Get it on Google Play</a>
+        <a class="btn btn--light" href="index.html#try">Try the live map</a>
       </div>
     </div>
   </section>

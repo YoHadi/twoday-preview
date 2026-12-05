@@ -15,6 +15,9 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="site.css">
+<script src="site.js" defer></script>
+<script type="speculationrules">{"prerender": [{"where": {"and": [{"href_matches": "/*"}, {"not": {"href_matches": ["/try", "/try/*", "/*/try", "/*/try/*"]}}, {"not": {"selector_matches": "a[href^='index.html']"}}]}, "eagerness": "moderate"}]}</script>
+<noscript><style>@media (max-width: 1079px) { .site-header { position: relative; } .menu-btn { display: none; } .site-header .wrap { flex-wrap: wrap; } .nav { position: static; clip-path: none; visibility: visible; flex-basis: 100%; max-height: none; background: none; border: 0; } .nav ul { padding: 0 0 16px; } .nav a { border-color: rgb(18 18 18 / .15); } }</style></noscript>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -23,7 +26,7 @@
 <header class="site-header">
   <div class="wrap">
     <a class="brand" href="index.html"><img src="img/twoday_logo_2.svg" alt="TwøDay home" width="135" height="30"></a>
-    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav" onclick="this.setAttribute('aria-expanded', this.getAttribute('aria-expanded') !== 'true')">Menu</button>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
     <nav class="nav" id="nav" aria-label="Main">
       <ul>
         <li><a href="home.html">HØME</a></li>
@@ -41,7 +44,6 @@
 
 <main id="main">
   <section class="sky title stand">
-    <div class="clouds" aria-hidden="true"><span class="cloud"></span><span class="cloud"></span><span class="cloud"></span></div>
     <div class="wrap split">
       <div>
         <h1>Download</h1>

@@ -15,6 +15,9 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="site.css">
+<script src="site.js" defer></script>
+<script type="speculationrules">{"prerender": [{"where": {"and": [{"href_matches": "/*"}, {"not": {"href_matches": ["/try", "/try/*", "/*/try", "/*/try/*"]}}, {"not": {"selector_matches": "a[href^='index.html']"}}]}, "eagerness": "moderate"}]}</script>
+<noscript><style>@media (max-width: 1079px) { .site-header { position: relative; } .menu-btn { display: none; } .site-header .wrap { flex-wrap: wrap; } .nav { position: static; clip-path: none; visibility: visible; flex-basis: 100%; max-height: none; background: none; border: 0; } .nav ul { padding: 0 0 16px; } .nav a { border-color: rgb(18 18 18 / .15); } }</style></noscript>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -23,7 +26,7 @@
 <header class="site-header">
   <div class="wrap">
     <a class="brand" href="index.html"><img src="img/twoday_logo_2.svg" alt="TwøDay home" width="135" height="30"></a>
-    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav" onclick="this.setAttribute('aria-expanded', this.getAttribute('aria-expanded') !== 'true')">Menu</button>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
     <nav class="nav" id="nav" aria-label="Main">
       <ul>
         <li><a href="home.html" aria-current="page">HØME</a></li>
@@ -41,7 +44,6 @@
 
 <main id="main">
   <section class="sky title">
-    <div class="clouds" aria-hidden="true"><span class="cloud"></span><span class="cloud"></span><span class="cloud"></span></div>
     <div class="wrap split">
       <div>
         <h1>48 hours “near you”</h1>
@@ -76,8 +78,8 @@
   <section class="band band--cloud" aria-label="TwøDay sections">
     <div class="wrap">
       <ul class="rows">
-        <li><a href="discover.html"><h3>Discover</h3><p>What’s happening “near you” today &amp; tomorrow</p><img src="https://static.wixstatic.com/media/11062b_2a71880da8b04689b5ef2ddda139c453~mv2.jpg/v1/fill/w_336,h_224,al_c,q_80,enc_auto/discover.jpg" alt="Crowd on the grass in front of an outdoor festival stage" width="336" height="224" loading="lazy"></a></li>
-        <li><a href="connect.html"><h3>Connect</h3><p>With like-minded users, and create your own activities</p><img src="https://static.wixstatic.com/media/11062b_e9df7d3b5f884ee793b68f56f22a45b5~mv2.jpg/v1/fill/w_336,h_224,al_c,q_80,enc_auto/connect.jpg" alt="Two friends laughing at an outdoor concert" width="336" height="224" loading="lazy"></a></li>
+        <li><a href="discover.html"><h3>Discover</h3><p>What’s happening “near you” today &amp; tomorrow</p><img src="media/twoday-fvded-in-the-park.jpg" alt="Four young women in festival outfits posing on the grass at FVDED in the Park, city towers behind" width="336" height="224" loading="lazy"></a></li>
+        <li><a href="connect.html"><h3>Connect</h3><p>With like-minded users, and create your own activities</p><img src="media/twoday-country-club-festival.jpg" alt="Three men in blue TwøDay tank tops, two in cowboy hats, at Country Club festival" width="336" height="224" loading="lazy"></a></li>
         <li><a href="explore.html"><h3>Explore</h3><p>Unique and exciting “points of interest”</p><img src="https://static.wixstatic.com/media/b91517_f945abde0d9c41919ae5ad8b11cb34fd~mv2.png/v1/fill/w_336,h_224,al_c,q_80,enc_auto/explore.png" alt="Man in a TwøDay hoodie posing beside a carved totem by the water" width="336" height="224" loading="lazy"></a></li>
         <li><a href="download.html"><h3>Download</h3><p>48 hours “near you”</p><img src="https://static.wixstatic.com/media/b91517_c2d53321e370429a808c5d2ebcba2b3a~mv2.png/v1/fill/w_336,h_224,al_c,q_80,enc_auto/download.png" alt="Man in a TwøDay cap looking out over the water" width="336" height="224" loading="lazy"></a></li>
       </ul>
@@ -102,7 +104,7 @@
         <div class="btns"><a class="btn btn--light" href="download.html">Get the app</a></div>
       </div>
       <figure class="split__media shot">
-        <img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/df/b7/2c/dfb72c34-110e-c771-57bd-b559dbd8c896/10.png/460x1000bb.jpg" alt="The Underground welcome screen in the TwøDay app, with an Ask me anything box" width="460" height="1000" loading="lazy">
+        <img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/df/b7/2c/dfb72c34-110e-c771-57bd-b559dbd8c896/10.png/460x1000bb.jpg" alt="The Underground welcome screen in the TwøDay app, with an Ask me anything box" width="460" height="1000">
         <figcaption>Screenshot from the App Store listing.</figcaption>
       </figure>
     </div>
@@ -115,18 +117,23 @@
       <ul class="founders__list">
         <li>
           <figure class="quote quote--long">
+            <img src="media/twoday-founder-lucas-malecek.jpg" alt="Lucas Malecek, close-up portrait in front of a blue TwøDay wall" width="640" height="800" loading="lazy">
             <blockquote><p>“Our mission is to connect people not only to events, but to each other. The platform allows users to create their own activities, invite their surrounding community, and discover like-minded people nearby. This network effect transforms real-time discovery into real human connection.”</p></blockquote>
             <figcaption><b>Lucas Malecek</b>Co-Founder</figcaption>
           </figure>
         </li>
         <li>
           <figure class="quote quote--long">
+            <img src="media/twoday-founder-theo-wiles.jpg" alt="Theo Wiles, close-up portrait in front of a blue TwøDay wall" width="640" height="800" loading="lazy">
             <blockquote><p>“We wanted to create the most outgoing platform possible, while maintaining focus on a safe and comfortable user experience.”</p></blockquote>
             <figcaption><b>Theo Wiles</b>Co-Founder</figcaption>
           </figure>
         </li>
       </ul>
     </div>
+    <video class="wide" controls playsinline preload="none" aria-label="TwøDay founders video" poster="https://static.wixstatic.com/media/b91517_56bdf809806241b784b7452694b1de20f002.jpg">
+      <source src="https://video.wixstatic.com/video/b91517_56bdf809806241b784b7452694b1de20/1080p/mp4/file.mp4" type="video/mp4">
+    </video>
   </section>
 
   <section class="band band--cloud partners" aria-labelledby="partners">

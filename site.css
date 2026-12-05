@@ -17,12 +17,24 @@
   --gutter: clamp(16px, 5vw, 64px);
   --band: clamp(64px, 9vw, 128px);
   --r: 16px;
+  /* Motion: the only durations and curves on the site. --ease-pin (the overshoot) is for pins landing, nothing else. */
+  --d-press: 120ms; --d-hover: 240ms; --d-panel: 420ms;
+  --ease: cubic-bezier(.32, .72, 0, 1);
+  --ease-pin: cubic-bezier(.2, 1.4, .4, 1);
+  --hh: 84px; /* header height before scrolling */
 }
 
 /* Base: reset, body text, links, images. */
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--white); color: var(--ink); font: 400 var(--t-body)/1.6 var(--body); overflow-x: hidden; }
+::selection { background: var(--sky); color: var(--ink); }
+/* on sky the sky highlight would be invisible */
+.sky ::selection, .site-header ::selection, .download ::selection { background: var(--ink); color: var(--white); }
+/* anchor targets and anything focused by keyboard land below the sticky header */
+html { scroll-padding-top: 88px; }
+/* sky behind the header (the page change snapshot paints the body under it), white for the content */
+main { background: var(--white); }
+body { margin: 0; background: var(--sky); color: var(--ink); font: 400 var(--t-body)/1.6 var(--body); overflow-x: hidden; }
 img, video, iframe { display: block; max-width: 100%; }
 a { color: inherit; text-underline-offset: .2em; }
 p { margin: 0 0 1em; }
@@ -53,64 +65,64 @@ h3 { font-size: var(--t-h3); line-height: 1.1; letter-spacing: -.01em; }
 .sky { background: var(--sky); position: relative; overflow: hidden; }
 
 /* Header: TM logo, page links, Get the app pill. Sits on sky, ink links for contrast. */
-.site-header { background: var(--sky); position: relative; z-index: 10; }
-.site-header .wrap { display: flex; align-items: center; gap: 24px; min-height: 84px; }
-.brand { flex: none; margin-right: auto; }
+.site-header { background: var(--sky); position: sticky; top: 0; z-index: 10; }
+.site-header .wrap { display: flex; align-items: center; gap: 24px; min-height: var(--hh); }
+/* the hairline that appears once the page has scrolled (see Motion) */
+.site-header::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: rgba(18,18,18,.12); opacity: 0; pointer-events: none; }
+.brand { flex: none; margin-right: auto; display: flex; align-items: center; min-height: 44px; }
 .brand img { height: 30px; width: auto; }
-.nav ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 4px; }
-.nav a { display: block; font: 700 14px/1 var(--head); letter-spacing: .06em; text-decoration: none; padding: 10px 12px; border-radius: 999px; }
-.nav a:hover { text-decoration: underline; text-decoration-thickness: 2px; }
-.nav a[aria-current="page"] { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: .5em; }
+/* no gap between items: the li padding keeps the hover area unbroken from link to link */
+.nav ul { list-style: none; margin: 0; padding: 0; display: flex; position: relative; }
+.nav li { padding: 0 2px; }
+.nav a { display: block; position: relative; font: 700 14px/1 var(--head); letter-spacing: .06em; text-decoration: none; padding: 10px 12px; border-radius: 999px; }
+/* current page: a real element under the link, so it can slide between pages */
+.nav a[aria-current="page"]::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 2px; height: 3px; background: var(--ink); }
+/* hover: a soft white pill (the anchored version that slides is in Motion) */
+@media (hover: hover) { .nav a:hover { background: rgb(255 255 255 / .35); } }
 .menu-btn { display: none; }
 
-/* Mobile nav: below 1080px the links fold behind a Menu button (aria-expanded) into a white panel. */
+/* Mobile nav: below 1080px the links fold behind a Menu button (aria-expanded) into a white panel.
+   Closed, the panel is clipped away and visibility: hidden keeps it out of the tab order and screen readers. */
 @media (max-width: 1079px) {
-  .menu-btn { display: inline-flex; align-items: center; gap: 10px; order: 3; font: 700 14px/1 var(--head); letter-spacing: .06em; text-transform: uppercase; color: var(--ink); background: none; border: 2px solid var(--ink); border-radius: 999px; padding: 10px 16px; cursor: pointer; }
-  .menu-btn::before { content: ""; width: 16px; height: 10px; border-block: 2px solid currentColor; }
-  .menu-btn[aria-expanded="true"]::before { height: 2px; border-bottom: 0; }
-  .nav { display: none; position: absolute; top: 100%; left: 0; right: 0; background: var(--white); border-bottom: 2px solid var(--ink); }
-  .menu-btn[aria-expanded="true"] + .nav { display: block; }
-  .nav ul { flex-direction: column; gap: 0; max-width: calc(var(--max) + 2 * var(--gutter)); margin: 0 auto; padding: 12px var(--gutter) 20px; }
+  .menu-btn { display: inline-flex; align-items: center; position: relative; min-height: 44px; font: 700 14px/1 var(--head); letter-spacing: .06em; text-transform: uppercase; color: var(--ink); background: none; border: 2px solid var(--ink); border-radius: 999px; padding: 10px 16px 10px 42px; cursor: pointer; }
+  /* open: filled ink, so the state shows even where the bars are hidden */
+  .menu-btn[aria-expanded="true"] { background: var(--ink); color: var(--white); }
+  /* two bars that cross into an X when open */
+  .menu-btn::before, .menu-btn::after { content: ""; position: absolute; left: 16px; top: calc(50% - 1px); width: 16px; height: 2px; background: currentColor; translate: 0 -4px; }
+  .menu-btn::after { translate: 0 4px; }
+  .menu-btn[aria-expanded="true"]::before { translate: 0 0; rotate: 45deg; }
+  .menu-btn[aria-expanded="true"]::after { translate: 0 0; rotate: -45deg; }
+  .nav { position: absolute; top: 100%; left: 0; right: 0; max-height: calc(100dvh - var(--hh)); overflow-y: auto; overscroll-behavior: contain; background: var(--white); border-bottom: 2px solid var(--ink); clip-path: inset(0 0 100% 0); visibility: hidden; }
+  .menu-btn[aria-expanded="true"] + .nav { clip-path: inset(0 0 -2px 0); visibility: visible; }
+  .nav ul { flex-direction: column; max-width: calc(var(--max) + 2 * var(--gutter)); margin: 0 auto; padding: 12px var(--gutter) 20px; }
+  .nav li { padding: 0; }
   .nav a { font-size: 20px; padding: 14px 0; border-radius: 0; border-bottom: 1px solid var(--cloud); }
-  .nav a[aria-current="page"] { background: none; color: var(--ink); text-decoration: underline; text-decoration-thickness: 3px; }
-  .site-header .btn { order: 2; }
+  .nav a:hover { background: none; }
+  .nav a[aria-current="page"] { text-decoration: underline 3px; text-underline-offset: .3em; }
+  .nav a[aria-current="page"]::after { display: none; }
 }
 @media (max-width: 479px) {
-  .brand img { height: 24px; }
-  .site-header .wrap { gap: 10px; min-height: 72px; }
+  :root { --hh: 72px; }
+  .site-header .wrap { gap: 10px; }
   .brand img { height: 22px; }
-  .site-header .btn { padding: 10px 12px; font-size: 14px; white-space: nowrap; }
+  .site-header .btn { padding: 12px; font-size: 14px; white-space: nowrap; }
   .menu-btn { padding: 10px 12px; }
-  .menu-btn::before { display: none; }
+  .menu-btn::before, .menu-btn::after { display: none; }
 }
 
 /* Buttons: ink pill (primary), white pill (secondary, for sky). No icons, no arrows. */
 .btn { display: inline-block; font: 700 16px/1.2 var(--body); text-decoration: none; text-align: center; border-radius: 999px; padding: 15px 26px; background: var(--ink); color: var(--white); border: 2px solid var(--ink); }
-.btn:hover { background: #2a2a2a; }
+.btn:hover { background: #2a2a2a; border-color: #2a2a2a; }
+/* text links inside the page: the underline thickens on hover (eased in Motion) */
+main a:not(.btn) { text-decoration-thickness: 1px; }
+main a:not(.btn):hover { text-decoration-thickness: 3px; }
 .btn--light { background: var(--white); color: var(--ink); border-color: var(--white); }
-.btn--light:hover { background: var(--cloud); }
-.btn--page { font: 700 14px/1.2 var(--head); letter-spacing: .06em; }
+.btn--light:hover { background: var(--cloud); border-color: var(--cloud); }
 .btns { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
-
-/* Clouds: two or three flat white shapes drifting slowly behind a sky band. CSS only. */
-.clouds { position: absolute; inset: 0; pointer-events: none; }
-.cloud { position: absolute; left: -260px; width: 220px; height: 56px; border-radius: 56px; background: var(--white); opacity: .3; animation: drift 120s linear infinite; }
-.cloud::before, .cloud::after { content: ""; position: absolute; background: inherit; border-radius: 50%; }
-.cloud::before { width: 96px; height: 96px; left: 34px; top: -48px; }
-.cloud::after { width: 70px; height: 70px; left: 112px; top: -30px; }
-.cloud:nth-child(1) { top: 8%; scale: .8; }
-.cloud:nth-child(2) { top: 86%; scale: .5; animation-duration: 160s; animation-delay: -70s; }
-.cloud:nth-child(3) { top: auto; bottom: 4%; scale: .7; animation-duration: 200s; animation-delay: -140s; }
-@keyframes drift { to { translate: calc(100vw + 520px) 0; } }
 
 /* Title band: the sky opener of every inner page, left aligned. */
 .title { padding: clamp(40px, 7vw, 96px) 0 clamp(56px, 9vw, 120px); }
 .title > .wrap { position: relative; }
-/* inner-page clouds stay in the right half, away from the headline */
-.title .clouds { left: 55%; }
-/* no cloud may pass behind the headline */
-.hero .cloud:nth-child(1) { top: 62%; }
-@media (max-width: 699px) { .title .cloud:nth-child(1) { display: none; } }
 
 /* Text band: a heading and a single readable column of prose. */
 .text { max-width: 68ch; }
@@ -133,24 +145,53 @@ h3 { font-size: var(--t-h3); line-height: 1.1; letter-spacing: -.01em; }
 /* FAQ list: native details/summary, ink rules between questions. */
 .faq { max-width: 68ch; margin-top: 40px; border-top: 2px solid var(--ink); }
 .faq details { border-bottom: 1px solid rgba(18,18,18,.2); }
-.faq summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; gap: 24px; padding: 24px 0; font: 700 20px/1.3 var(--body); }
+.faq summary { list-style: none; cursor: pointer; position: relative; margin: 0 -16px; padding: 24px 64px 24px 16px; font: 700 20px/1.3 var(--body); }
+@media (hover: hover) { .faq summary:hover { background: var(--cloud); } }
 .faq summary::-webkit-details-marker { display: none; }
-.faq summary::after { content: "+"; flex: none; font: 400 28px/1 var(--body); }
-.faq details[open] summary::after { content: "\2212"; }
+/* plus drawn with two bars; open, the upright bar turns flat and the plus reads as a minus */
+.faq summary::before, .faq summary::after { content: ""; position: absolute; right: 20px; top: calc(24px + .65em - 1px); width: 18px; height: 2px; background: currentColor; }
+.faq summary::after { rotate: 90deg; }
+.faq details[open] summary::after { rotate: 0deg; }
 .faq details > div { padding: 0 0 28px; max-width: 62ch; }
+
+/* FAQ page: grouped questions, with the group list beside them on wide screens and above them on phones. */
+.faq-page { display: grid; gap: 40px clamp(32px, 5vw, 80px); align-items: start; }
+.faq-toc ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 24px; }
+.faq-toc ul a { font: 700 15px/1.3 var(--head); text-transform: uppercase; letter-spacing: .04em; }
+@media (max-width: 899px) { .faq-toc ul a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; font-size: 13px; text-decoration: none; border: 2px solid var(--ink); border-radius: 999px; } }
+.faq-toc p { margin-top: 20px; font-size: var(--t-small); }
+.faq-toc img { display: none; }
+.faq-group + .faq-group { margin-top: clamp(48px, 6vw, 72px); }
+.faq-group h2 { font-size: var(--t-h3); line-height: 1.1; letter-spacing: -.01em; margin-bottom: 16px; max-width: none; }
+.faq-group .faq { margin-top: 0; }
+@media (min-width: 900px) {
+  .faq-page { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
+  .faq-toc { grid-column: 2; grid-row: 1; position: sticky; top: 104px; }
+  .faq-toc ul { display: block; border-top: 2px solid var(--ink); }
+  .faq-toc li { border-bottom: 1px solid rgba(18,18,18,.2); }
+  .faq-toc ul a { display: block; padding: 14px 0; text-decoration: none; }
+  .faq-toc ul a:hover { text-decoration: underline; text-decoration-thickness: 3px; }
+}
+/* the photo only where the sticky column still fits the screen with it */
+@media (min-width: 900px) and (min-height: 860px) { .faq-toc img { display: block; width: 100%; max-width: 240px; height: auto; border-radius: var(--r); margin-top: 32px; } }
 
 /* Download band: sky closer with the big cropped pin mark and the two store pills. */
 .download { background: var(--sky); overflow: hidden; }
-.download .pin { position: absolute; right: -6vw; bottom: -22%; width: clamp(220px, 32vw, 520px); height: auto; pointer-events: none; }
+.download .pin { position: absolute; right: -6vw; top: 48px; width: clamp(220px, 32vw, 520px); height: auto; pointer-events: none; }
 .download .wrap { position: relative; }
-@media (max-width: 1079px) { .download .pin { display: none; } } /* until the pills have room beside it */
+/* narrow: the pills fill the width, so the pin sits under them, cropped by the bottom right corner */
+@media (max-width: 1079px) {
+  .download { padding-bottom: calc(var(--band) + clamp(110px, 30vw, 200px)); }
+  .download .pin { top: auto; bottom: calc(-1 * clamp(50px, 15vw, 100px)); right: -4vw; width: clamp(160px, 45vw, 300px); }
+}
 
 /* Footer: the ground. Ink, TM logo, tagline, legal links, contact, copyright. Same on every page. */
 .site-footer { background: var(--ink); color: var(--white); padding: clamp(56px, 7vw, 96px) 0 32px; font-size: 15px; }
 .site-footer .wrap { display: grid; gap: 40px; }
 .site-footer .brand img { height: 32px; margin-bottom: 16px; }
-.site-footer ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; align-content: start; }
+.site-footer ul { list-style: none; margin: 0; padding: 0; display: grid; align-content: start; }
 .site-footer a { text-decoration: none; }
+.site-footer li a { display: block; padding: 10px 0; }
 .site-footer a:hover { text-decoration: underline; }
 .foot-legal { border-top: 1px solid rgba(255,255,255,.2); padding-top: 24px; font-size: var(--t-small); color: rgba(255,255,255,.75); }
 @media (min-width: 800px) { .site-footer .wrap { grid-template-columns: 2fr 1fr 1fr; } .foot-legal { grid-column: 1 / -1; } }
@@ -159,17 +200,24 @@ h3 { font-size: var(--t-h3); line-height: 1.1; letter-spacing: -.01em; }
 .hero { text-align: center; padding: clamp(24px, 3.5vw, 48px) 0 clamp(32px, 3.5vw, 48px); }
 .hero h1 { font-size: var(--t-display); max-width: 13em; text-wrap: balance; margin: 0 auto .3em; }
 .hero .lead { margin: 0 auto; }
+/* the 48 hours in the visitor's own time, written by site.js; absent without it */
+.hero .when { margin: 14px auto 0; font-size: 15px; text-wrap: balance; }
 .hero .btns { justify-content: center; }
 @media (max-width: 559px) { .btns { flex-direction: column; } .btns .btn { width: 100%; max-width: 340px; } .hero .btns { align-items: center; } }
 .hero .wrap { position: relative; }
+/* the pin may run below the hero, over the stage's sky but under the map and phone; only the screen edge crops it */
+.hero { overflow: clip visible; z-index: 1; }
 /* anchored to the viewport edge (the wrap is centred), so about 30% is always cropped off */
-.hero-pin { position: absolute; right: calc((100% - 100vw) / 2 - 10vw); top: -24px; width: clamp(320px, 34vw, 660px); height: auto; animation: settle 1.1s cubic-bezier(.2, 1.4, .4, 1) .2s both; }
-@keyframes settle { from { translate: 0 -80px; rotate: -12deg; } }
+.hero-pin { position: absolute; right: calc((100% - 100vw) / 2 - 10vw); top: -24px; width: clamp(320px, 34vw, 660px); height: auto; animation: settle var(--d-panel) var(--ease-pin) var(--d-hover) both; }
+@keyframes settle { from { translate: 0 -80px; } }
 @media (max-width: 1179px) { .hero-pin { display: none; } }
 
-.stage { position: relative; padding-bottom: var(--band); scroll-margin-top: 16px; }
+.stage { position: relative; padding-bottom: var(--band); }
 .stage::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 45%; background: var(--sky); }
-.stage .wrap { position: relative; max-width: calc(1360px + 2 * var(--gutter)); }
+.stage .wrap { position: relative; z-index: 2; max-width: calc(1360px + 2 * var(--gutter)); }
+/* second skip link, just before the map's many pins */
+.skip--map { top: 8px; }
+.skip--map:not(:focus) { clip-path: inset(50%); }
 .duo { display: grid; gap: clamp(32px, 4vw, 56px); align-items: center; }
 .map { width: 100%; height: min(80vh, 780px); min-height: 560px; border: 10px solid var(--ink); border-radius: 32px; background: var(--cloud); }
 .phone { margin: 0 auto; width: min(280px, 72vw); }
@@ -184,18 +232,15 @@ h3 { font-size: var(--t-h3); line-height: 1.1; letter-spacing: -.01em; }
 .contact h3 { font-size: 15px; letter-spacing: .02em; margin-bottom: 8px; }
 .contact a { font-weight: 600; }
 
-/* Reduced motion: clouds rest in place, the pin mark is simply there. */
-@media (prefers-reduced-motion: reduce) {
-  .cloud, .hero-pin { animation: none; }
-  .cloud:nth-child(1) { left: 6%; } .cloud:nth-child(2) { left: 70%; } .cloud:nth-child(3) { left: 38%; }
-}
+/* Reduced motion: the pin mark is simply there. */
+@media (prefers-reduced-motion: reduce) { .hero-pin { animation: none; } }
 
 /* ---- Inner pages (appended) ---- */
 
 /* Big list: the live site's word lists, set large in ruled columns. */
-.biglist { list-style: none; margin: 40px 0 0; padding: 0; columns: 3 240px; column-gap: clamp(32px, 4vw, 64px); border-top: 2px solid var(--ink); }
-.biglist li { break-inside: avoid; font: 700 clamp(19px, 1.8vw, 24px)/1.2 var(--head); letter-spacing: -.01em; padding: 16px 0; border-bottom: 1px solid rgba(18,18,18,.2); }
-.biglist--two { columns: 2 200px; column-gap: 32px; }
+.biglist { --gap: clamp(32px, 4vw, 64px); list-style: none; margin: 40px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(max(240px, (100% - 2 * var(--gap)) / 3), 1fr)); column-gap: var(--gap); border-top: 2px solid var(--ink); }
+.biglist li { font: 700 clamp(19px, 1.8vw, 24px)/1.2 var(--head); letter-spacing: -.01em; padding: 16px 0; border-bottom: 1px solid rgba(18,18,18,.2); }
+.biglist--two { --gap: 32px; grid-template-columns: repeat(auto-fit, minmax(max(200px, (100% - var(--gap)) / 2), 1fr)); }
 
 /* Steps: a real sequence (Cønnect), ruled rows with plain numerals. */
 .steps { list-style: none; counter-reset: s; margin: 0; padding: 0; border-top: 2px solid var(--ink); }
@@ -215,7 +260,9 @@ h3 { font-size: var(--t-h3); line-height: 1.1; letter-spacing: -.01em; }
 
 /* Rows: the Høme page's four sections as a ruled index with a photo each. */
 .rows { list-style: none; margin: 40px 0 0; padding: 0; border-top: 2px solid var(--ink); }
-.rows a { display: grid; grid-template-columns: 1fr 1fr 168px; gap: 16px 32px; align-items: center; padding: 20px 0; border-bottom: 1px solid rgba(18,18,18,.2); text-decoration: none; }
+.rows a { display: grid; grid-template-columns: 1fr 1fr 168px; gap: 16px 32px; align-items: center; margin: 0 -16px; padding: 20px 16px; border-bottom: 1px solid rgba(18,18,18,.2); text-decoration: none; }
+@media (hover: hover) { .rows a:hover { background: var(--white); } }
+.rows a:active { background: var(--sky); }
 .rows h3 { font-size: clamp(28px, 3.4vw, 48px); margin: 0; }
 .rows a:hover h3 { text-decoration: underline; text-decoration-thickness: 3px; }
 .rows img { width: 168px; height: 112px; object-fit: cover; border-radius: var(--r); }
@@ -242,13 +289,10 @@ h3 { font-size: var(--t-h3); line-height: 1.1; letter-spacing: -.01em; }
 .after { margin-top: 24px; }
 .after a { font-weight: 600; }
 .after-list { margin-top: clamp(48px, 6vw, 80px); }
-/* Split variants: top-aligned columns, a photo pair as the media, and the wider FAQ column. */
+/* Split variants: top-aligned columns and a photo pair as the media. */
 .split--top { align-items: start; }
 .split__media.pair { margin-top: 0; }
-.split--faq .faq { margin-top: 0; }
-@media (min-width: 900px) { .split--faq { grid-template-columns: 1.7fr 1fr; } }
 .split > .biglist { margin-top: 0; }
-@media (max-width: 899px) { .split--faq .split__media img { max-width: 420px; } }
 
 /* ---- Landing page (index.html): numbers strip, mission band, add-your-pin form ---- */
 
@@ -265,22 +309,24 @@ h3 { font-size: var(--t-h3); line-height: 1.1; letter-spacing: -.01em; }
   .figures__list li { padding-right: 12px; padding-left: 16px; }
 }
 
-/* Ink band: the mission on the standard grid, then the wide site video edge to edge. */
+/* Ink band: the mission beside a booth photo (split). The wide video below is the founders video on Høme. */
 .band--ink { background: var(--ink); color: var(--white); }
 .band--ink :focus-visible { outline-color: var(--white); }
-.mission { padding-bottom: 0; } /* the video closes the band */
-.mission__text { display: grid; gap: 8px clamp(32px, 5vw, 80px); align-items: start; }
+.mission__text { display: grid; gap: 8px; }
 .mission h2 { color: var(--sky); }
 .mission__text p { font: 600 clamp(20px, 2vw, 28px)/1.4 var(--body); max-width: 42ch; }
-@media (min-width: 900px) { .mission__text { grid-template-columns: 1fr 2fr; } }
 /* full screen style: the whole 16:9 frame across the viewport, never cropped, never taller than the screen */
-.wide { width: 100%; aspect-ratio: 16 / 9; max-height: 100svh; object-fit: contain; background: #000; margin-top: clamp(40px, 6vw, 80px); }
+/* held to the grid width: the only poster frame is soft, and smaller it reads as a frame, not as blur */
+.wide { width: calc(100% - 2 * var(--gutter)); max-width: var(--max); aspect-ratio: 16 / 9; max-height: 100svh; object-fit: contain; background: var(--ink); margin: clamp(40px, 6vw, 80px) auto 0; border-radius: var(--r); }
+/* Videos at rest: site.js swaps the browser control bar for one Play pill until the video starts */
+.vid { position: relative; }
+.vid > .btn { position: absolute; left: 50%; top: 50%; translate: -50% -50%; border-color: var(--white); }
 
 /* Add-your-pin form: heading beside the form on wide screens. id="business" grows into business accounts. */
 .business__grid { display: grid; gap: 40px clamp(32px, 5vw, 80px); align-items: start; }
 @media (min-width: 900px) {
   .business__grid { grid-template-columns: 1fr 1.4fr; }
-  .business__grid > div:first-child { position: sticky; top: 32px; }
+  .business__grid > div:first-child { position: sticky; top: 104px; }
 }
 .pin-form { display: grid; gap: 24px; }
 .pin-form__req, .hint { font-size: var(--t-small); margin: 0; }
@@ -288,6 +334,8 @@ h3 { font-size: var(--t-h3); line-height: 1.1; letter-spacing: -.01em; }
 .field label, .pins legend { display: block; font-weight: 600; margin-bottom: 8px; padding: 0; }
 .field input, .field textarea { display: block; width: 100%; min-height: 52px; font: inherit; color: var(--ink); background: var(--white); border: 2px solid var(--ink); border-radius: 12px; padding: 12px 16px; }
 .field textarea { resize: vertical; }
+/* focus: the border thickens to 3px, padding gives back the pixel so nothing moves */
+.field input:focus, .field textarea:focus, .field :user-invalid { border-width: 3px; padding: 11px 15px; }
 .field-pair { display: grid; gap: 24px; }
 @media (min-width: 600px) { .field-pair, .pins { grid-template-columns: 1fr 1fr; } }
 
@@ -296,6 +344,7 @@ h3 { font-size: var(--t-h3); line-height: 1.1; letter-spacing: -.01em; }
 .pin-opt { display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: 14px; padding: 16px; border: 2px solid var(--ink); border-radius: var(--r); cursor: pointer; font-size: var(--t-small); line-height: 1.4; }
 .pin-opt input { width: 20px; height: 20px; margin: 0; accent-color: var(--ink); }
 .pin-opt b { display: block; font: 700 18px/1.15 var(--head); text-transform: uppercase; letter-spacing: -.01em; margin-bottom: 4px; }
+@media (hover: hover) { .pin-opt:hover { background: var(--cloud); } }
 .pin-opt:has(:checked) { background: var(--cloud); }
 .pin-opt:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 3px; }
 .pin-opt input:focus-visible { outline: 0; }
@@ -306,7 +355,7 @@ h3 { font-size: var(--t-h3); line-height: 1.1; letter-spacing: -.01em; }
 .business .lead, .pin-form .hint { text-wrap: pretty; }
 /* Errors: only after the visitor has tried the field or the form (:user-invalid), a red rule and a line that stays put. */
 .err { display: none; color: var(--error); font-weight: 600; }
-.field :user-invalid { border-color: var(--error); border-width: 3px; }
+.field :user-invalid { border-color: var(--error); }
 .field:has(:user-invalid) .err, .pins:has(:user-invalid) .err { display: block; }
 .pins:has(:user-invalid) .pin-opt { border-color: var(--error); }
 .pins .err { grid-column: 1 / -1; margin: 0; }
@@ -323,12 +372,21 @@ h3 { font-size: var(--t-h3); line-height: 1.1; letter-spacing: -.01em; }
 .band--ink .shot figcaption { color: rgba(255,255,255,.75); }
 
 /* Founders: the two co-founders on one ink rule, a thin divider between. Not cards.
-   A photo drops in later as the first child of each figure: <img src="..." alt="..."> */
+   Each headshot is the first child of its founder's figure. */
 .founders__list { list-style: none; margin: 48px 0 0; padding: 0; display: grid; gap: 40px clamp(32px, 5vw, 80px); border-top: 2px solid var(--ink); }
 .founders__list li { padding-top: 32px; }
-.founders__list img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--r); margin-bottom: 28px; }
+.founders__list img { width: 100%; max-width: 320px; height: auto; aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--r); margin-bottom: 28px; }
 .founders__list .quote figcaption { margin-top: 24px; font-weight: 400; }
 .founders__list figcaption b { display: block; font: 700 clamp(26px, 2.6vw, 36px)/1 var(--head); text-transform: uppercase; letter-spacing: -.02em; margin-bottom: 6px; }
+/* stacked on narrow screens, a thin rule separates the two founders as the divider does side by side */
+@media (max-width: 899px) { .founders__list li + li { border-top: 1px solid rgba(18,18,18,.2); } }
+@media (max-width: 599px) { .founders__list img { max-width: 240px; } }
+/* tablets: one founder per row, so the photo sits beside its quote; the tall mission photo is cut to 4:3 */
+@media (min-width: 600px) and (max-width: 899px) {
+  .founders__list .quote { display: grid; grid-template-columns: 240px 1fr; grid-template-rows: auto 1fr; column-gap: 32px; }
+  .founders__list img { grid-row: 1 / span 2; margin-bottom: 0; }
+  .mission .split__media img { aspect-ratio: 4 / 3; object-fit: cover; object-position: 50% 30%; }
+}
 @media (min-width: 900px) {
   .founders__list { grid-template-columns: 1fr 1fr; }
   .founders__list li + li { border-left: 1px solid rgba(18,18,18,.2); padding-left: clamp(32px, 5vw, 80px); }
@@ -339,7 +397,7 @@ h3 { font-size: var(--t-h3); line-height: 1.1; letter-spacing: -.01em; }
 .partners__list { list-style: none; margin: 40px 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-top: 2px solid var(--ink); }
 .partners__list li { padding: 24px 20px 0; font: 700 clamp(20px, 2.2vw, 28px)/1.1 var(--head); text-transform: uppercase; letter-spacing: -.01em; text-wrap: balance; border-left: 1px solid rgba(18,18,18,.2); }
 .partners__list li:first-child { border-left: 0; padding-left: 0; }
-@media (max-width: 999px) {
+@media (max-width: 1099px) {
   .partners__list { display: block; }
   .partners__list li { padding: 16px 0; border-left: 0; border-bottom: 1px solid rgba(18,18,18,.2); }
 }
@@ -352,6 +410,7 @@ h3 { font-size: var(--t-h3); line-height: 1.1; letter-spacing: -.01em; }
 .screens h3 { margin-bottom: 8px; }
 .screens p { font-size: 15px; line-height: 1.45; }
 .screens:focus-visible { outline-offset: 6px; }
+@media (min-width: 560px) and (max-width: 899px) { .screens { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; } }
 .screens-note { font-size: var(--t-small); margin-top: 20px; }
 
 /* Store ratings (Døwnload): the two real figures together, reusing the numbers strip. */
@@ -361,72 +420,122 @@ h3 { font-size: var(--t-h3); line-height: 1.1; letter-spacing: -.01em; }
 .figures__list--two a { font-weight: 600; }
 .ratings .after { font-size: var(--t-small); max-width: 60ch; }
 
-/* ---- Motion: Val's brand in movement. The plain, visible state is always the default; motion only adds to it. ---- */
+/* ---- Motion. One idea: the site moves like a map. Pins drop, lines draw, touch answers, pages glide.
+   Stillness is the default: text and photos never animate in. Tokens only (see :root). ---- */
+
+/* Touch answers: everything you can press responds at once. */
 @media (prefers-reduced-motion: no-preference) {
-
-  /* Feedback: every button lifts on hover and presses in on click; list links nudge. */
-  .btn { transition: transform .15s ease-out, background-color .15s ease-out; }
-  .btn:hover { transform: translateY(-2px); }
-  .btn:active { transform: translateY(1px) scale(.97); transition-duration: 60ms; }
-  .rows h3 { transition: transform .3s cubic-bezier(.2, .8, .2, 1); }
-  .rows a:hover h3 { transform: translateX(10px); }
-  .rows img { transition: transform .4s cubic-bezier(.2, .8, .2, 1); }
-  .rows a:hover img { transform: scale(1.04) rotate(-1deg); }
-  .faq summary::after { transition: transform .25s ease-out; }
-  .faq details[open] summary::after { transform: rotate(180deg); }
-  .pin-opt { transition: background-color .15s ease-out; }
-  .pin-opt:hover .pin-mark { transform: translateY(-3px); }
-  .pin-mark { transition: transform .2s ease-out; }
-
-  /* Openers: on load the headline, lead and buttons rise in, in that order. */
-  .title h1, .hero h1, .title .lead, .hero .lead, .title .btns, .hero .btns, .title .after { animation: rise .6s cubic-bezier(.2, .8, .2, 1) both; }
-  .title .lead, .hero .lead { animation-delay: .08s; }
-  .title .btns, .hero .btns, .title .after { animation-delay: .16s; }
-  .title .split__media img { animation: ease-in-photo .6s cubic-bezier(.2, .8, .2, 1) .1s both; }
+  html { scroll-behavior: smooth; }
+  .btn { transition: background-color var(--d-press) var(--ease), border-color var(--d-press) var(--ease), scale var(--d-press) var(--ease); }
+  .btn:active { scale: .97; }
+  main a:not(.btn) { transition: text-decoration-thickness var(--d-hover) var(--ease); }
+  .nav a { transition: background-color var(--d-hover) var(--ease); }
+  /* one hover language: a flat fill that appears in 120ms */
+  .rows a, .pin-opt, .faq summary, .menu-btn { transition: background-color var(--d-press) var(--ease), color var(--d-press) var(--ease); }
+  /* choosing a pin type drops that pin into place once */
+  .pin-opt:has(:checked) .pin-mark { animation: drop var(--d-panel) var(--ease-pin); }
+  .menu-btn::before, .menu-btn::after { transition: translate var(--d-hover) var(--ease), rotate var(--d-hover) var(--ease); }
+  /* menu panel: unfolds from the header, folds back faster; visibility waits for the fold to finish */
+  @media (max-width: 1079px) {
+    .nav { transition: clip-path var(--d-hover) var(--ease), visibility 0s linear var(--d-hover); }
+    .menu-btn[aria-expanded="true"] + .nav { transition: clip-path var(--d-panel) var(--ease), visibility 0s; }
+  }
+  .faq summary::after { transition: rotate var(--d-hover) var(--ease); }
 }
-@keyframes rise { from { opacity: 0; translate: 0 24px; } }
-@keyframes ease-in-photo { from { opacity: 0; scale: 1.05; } }
-@keyframes rise-pin { from { opacity: 0; translate: 0 -40px; rotate: -12deg; } }
+@keyframes drop { from { translate: 0 -14px; } }
 
-/* Scroll: headings, ruled rows and photos rise in as they enter the viewport. Movement only, never opacity:
-   content scrolled past, or caught by a full-page screenshot, is always visible. */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .band h2, .band .lead, .biglist li, .steps li, .rows li, .figures__list li, .faq, .quote, .founders__list li, .contact > div, .pin-form, .wide {
-      animation: rise-in linear both; animation-timeline: view(); animation-range: entry 5% entry 70%;
-    }
-    .pair img, .band .split__media img, .shot img {
-      animation: scale-in linear both; animation-timeline: view(); animation-range: entry 0% entry 80%;
-    }
-    /* app screens: the row scrolls sideways, so the screens follow a timeline named on the row itself */
-    .screens { view-timeline: --screens block; }
-    .screens li { animation: rise-in linear both; animation-timeline: --screens; animation-range: entry 10% entry 60%; }
-    .screens li:nth-child(2) { animation-range: entry 18% entry 68%; }
-    .screens li:nth-child(3) { animation-range: entry 26% entry 76%; }
-    .screens li:nth-child(4) { animation-range: entry 34% entry 84%; }
-    .screens li:nth-child(5) { animation-range: entry 42% entry 92%; }
-    /* the partner names arrive one after another, each pin mark dropping in ahead of its name */
-    .partners__list li { animation: rise-in linear both; animation-timeline: view(); animation-range: entry 10% entry 60%; }
-    .partners__list li:nth-child(2) { animation-range: entry 20% entry 70%; }
-    .partners__list li:nth-child(3) { animation-range: entry 30% entry 80%; }
-    .partners__list li:nth-child(4) { animation-range: entry 40% entry 90%; }
-    .partners__list li:nth-child(5) { animation-range: entry 50% entry 100%; }
-    .figures__list li:nth-child(2) { animation-range: entry 15% entry 80%; }
-    .figures__list li:nth-child(3) { animation-range: entry 25% entry 90%; }
-    .figures__list li:nth-child(4) { animation-range: entry 35% entry 100%; }
-    /* the big pin mark drops and settles into each sky closer */
-    .download .pin { animation: settle cubic-bezier(.2, 1.4, .4, 1) both; animation-timeline: view(); animation-range: entry 0% cover 45%; }
-
-    /* Cønnect: a pin travels down the steps as the list scrolls past. The layer is the list's full height,
-       so translating it by its own 100% minus the pin moves the pin from the first step to the last. */
-    .steps { position: relative; }
-    .steps li { padding-right: 56px; }
-    .steps::after { content: ""; position: absolute; top: 14px; bottom: 14px; right: 4px; width: 30px; pointer-events: none;
-      background: var(--sky); -webkit-mask: url(img/twoday_icon_2.svg) top / 30px auto no-repeat; mask: url(img/twoday_icon_2.svg) top / 30px auto no-repeat;
-      animation: travel linear both; animation-timeline: view(); animation-range: contain 0% contain 100%; }
+/* Nav highlight: one pill that slides under whichever link the pointer is over. It rests, invisible,
+   under the current page (or the first link) and fades out in place when the pointer leaves:
+   the inset transition is delayed on the way out so the pill holds still while it fades. */
+@supports (anchor-name: --a) {
+  @media (hover: hover) and (min-width: 1080px) {
+    .nav a:hover { background: none; }
+    .nav ul:not(:has(li:hover)) li:first-child, .nav ul:not(:has(li:hover)) li:has([aria-current]), .nav li:hover { anchor-name: --nav-pill; }
+    .nav ul::before { content: ""; position: absolute; z-index: -1; position-anchor: --nav-pill; top: anchor(top); bottom: anchor(bottom); left: calc(anchor(left) + 2px); right: calc(anchor(right) + 2px); border-radius: 999px; background: rgb(255 255 255 / .35); opacity: 0; pointer-events: none; }
+    .nav ul:has(li:hover)::before { opacity: 1; }
+    .nav { isolation: isolate; }
+  }
+  @media (hover: hover) and (min-width: 1080px) and (prefers-reduced-motion: no-preference) {
+    .nav ul::before { transition: opacity var(--d-hover) var(--ease), left 0s var(--d-hover), right 0s var(--d-hover), top 0s var(--d-hover), bottom 0s var(--d-hover); }
+    .nav ul:has(li:hover)::before { transition: opacity var(--d-hover) var(--ease), left var(--d-hover) var(--ease), right var(--d-hover) var(--ease), top var(--d-hover) var(--ease), bottom var(--d-hover) var(--ease); }
   }
 }
-@keyframes rise-in { from { translate: 0 24px; } }
-@keyframes scale-in { from { scale: 1.05; } }
-@keyframes travel { to { translate: 0 calc(100% - 34px); } }
 
+/* Header: once the page scrolls it gets 20px shorter and a hairline appears. The lost height becomes
+   margin, so the page below never shifts. Without scroll timelines it is simply a full height sticky header. */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .site-header { animation: header-tuck linear both; animation-timeline: scroll(); animation-range: 0 120px; }
+    .site-header .wrap { animation: header-shrink linear both; animation-timeline: scroll(); animation-range: 0 120px; }
+    .site-header::after { animation: header-rule linear both; animation-timeline: scroll(); animation-range: 60px 120px; }
+  }
+}
+@keyframes header-tuck { to { margin-bottom: 20px; } }
+@keyframes header-shrink { to { min-height: calc(var(--hh) - 20px); } }
+@keyframes header-rule { to { opacity: 1; } }
+
+/* Lines draw: site.js marks each ruled list that starts below the screen with .rule-wait, then adds .drawn
+   once the list is a quarter of the way up the screen; the rule draws once, in 420ms, and is never left half drawn.
+   Lists on screen at load, no script, or reduced motion: the rule is simply the border. */
+@media (prefers-reduced-motion: no-preference) {
+  .rule-wait { position: relative; border-top-color: transparent; }
+  .rule-wait::before { content: ""; position: absolute; left: 0; right: 0; top: -2px; height: 2px; background: var(--ink); transform-origin: left; scale: 0 1; transition: scale var(--d-panel) var(--ease); }
+  .rule-wait.drawn::before { scale: 1; }
+}
+
+/* Pins drop: the big pin settles into each sky closer */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .download .pin { animation: settle var(--ease-pin) both; animation-timeline: view(); animation-range: entry 0% cover 45%; }
+  }
+}
+
+/* FAQ: answers open and close smoothly where the browser can animate to height: auto; elsewhere they snap. */
+@supports (interpolate-size: allow-keywords) and selector(::details-content) {
+  @media (prefers-reduced-motion: no-preference) {
+    .faq details { interpolate-size: allow-keywords; }
+    .faq details::details-content { block-size: 0; overflow: clip; transition: block-size var(--d-panel) var(--ease), content-visibility var(--d-panel) allow-discrete; }
+    .faq details[open]::details-content { block-size: auto; }
+  }
+}
+
+/* Pages glide: the note bar, header and footer stay still, the current page mark slides along the nav,
+   and the content cross fades in place. */
+@view-transition { navigation: auto; }
+/* where the header moves, what shows through is sky (body and backdrop), never white */
+::view-transition { background: var(--sky); }
+/* leaving a scrolled page the header travels down to its place under the note bar: it passes behind the note */
+::view-transition-group(note) { z-index: 1; }
+.note { view-transition-name: note; }
+.site-header { view-transition-name: header; }
+.site-footer { view-transition-name: footer; }
+@media (min-width: 1080px) { .nav a[aria-current="page"]::after { view-transition-name: nav-mark; } }
+::view-transition-group(note), ::view-transition-group(footer) { animation: none; }
+::view-transition-old(note), ::view-transition-old(header), ::view-transition-old(footer) { display: none; }
+::view-transition-new(note), ::view-transition-new(header), ::view-transition-new(footer) { animation: none; }
+/* leaving a scrolled page, the tucked header eases back to full height under the note bar, and the mark rides
+   with it. The new header is shown uncropped and unstretched, centred in the growing box. */
+::view-transition-group(header), ::view-transition-group(nav-mark) { animation-duration: var(--d-panel); animation-timing-function: var(--ease); }
+::view-transition-new(header) { height: 100%; object-fit: none; }
+::view-transition-old(root) { animation: vt-out var(--d-press) linear both; }
+::view-transition-new(root) { animation: vt-in var(--d-hover) var(--ease) both; }
+@keyframes vt-out { to { opacity: 0; } }
+/* the new page is fully opaque by the time the old one is gone (120ms), so nothing flashes pale */
+@keyframes vt-in { from { opacity: 0; } 50% { opacity: 1; } }
+
+/* Reduced motion: no page transition either. */
+@media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
+
+/* Get the app card (desktop only, built by site.js): a QR code under the header pill. */
+.get-card { position: fixed; inset: auto; margin: 0; width: 220px; padding: 20px 20px 18px; overflow: visible; background: var(--white); color: var(--ink); border: 2px solid var(--ink); border-radius: var(--r); text-align: center; transform-origin: top right; }
+.get-card img { width: 164px; height: 164px; margin: 0 auto 12px; }
+.get-card p { font: 700 15px/1.3 var(--body); margin: 0 0 8px; }
+.get-card ul { list-style: none; margin: 0; padding: 0; display: flex; justify-content: center; gap: 16px; font-size: var(--t-small); font-weight: 600; }
+.get-card a { text-decoration-thickness: 1px; }
+.get-card a:hover { text-decoration-thickness: 3px; }
+@media (prefers-reduced-motion: no-preference) {
+  .get-card { opacity: 0; scale: .9; transition: opacity var(--d-hover) var(--ease), scale var(--d-hover) var(--ease), display var(--d-hover) allow-discrete, overlay var(--d-hover) allow-discrete; }
+  .get-card:popover-open { opacity: 1; scale: 1; }
+  @starting-style { .get-card:popover-open { opacity: 0; scale: .9; } }
+  .get-card a { transition: text-decoration-thickness var(--d-hover) var(--ease); }
+}

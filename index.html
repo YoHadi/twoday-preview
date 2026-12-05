@@ -16,6 +16,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="site.css">
 <script src="site.js" defer></script>
+<script type="speculationrules">{"prerender": [{"where": {"and": [{"href_matches": "/*"}, {"not": {"href_matches": ["/try", "/try/*", "/*/try", "/*/try/*"]}}, {"not": {"selector_matches": "a[href^='index.html']"}}]}, "eagerness": "moderate"}]}</script>
+<noscript><style>@media (max-width: 1079px) { .site-header { position: relative; } .menu-btn { display: none; } .site-header .wrap { flex-wrap: wrap; } .nav { position: static; clip-path: none; visibility: visible; flex-basis: 100%; max-height: none; background: none; border: 0; } .nav ul { padding: 0 0 16px; } .nav a { border-color: rgb(18 18 18 / .15); } }</style></noscript>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -24,7 +26,7 @@
 <header class="site-header">
   <div class="wrap">
     <a class="brand" href="index.html"><img src="img/twoday_logo_2.svg" alt="TwøDay home" width="135" height="30"></a>
-    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav" onclick="this.setAttribute('aria-expanded', this.getAttribute('aria-expanded') !== 'true')">Menu</button>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
     <nav class="nav" id="nav" aria-label="Main">
       <ul>
         <li><a href="home.html">HØME</a></li>
@@ -42,11 +44,11 @@
 
 <main id="main">
   <section class="sky hero">
-    <div class="clouds" aria-hidden="true"><span class="cloud"></span><span class="cloud"></span><span class="cloud"></span></div>
     <div class="wrap">
       <img class="hero-pin" src="img/twoday_icon_2.svg" alt="" width="460" height="518">
       <h1>Discover what’s happening near you TwøDay</h1>
       <p class="lead">Interactive entertainment map. Find live events, activities and recreation over the next 48 hours. Try it right here, no download needed.</p>
+      <p class="when" id="when" hidden></p>
       <div class="btns" id="get">
         <a class="btn" href="https://apps.apple.com/app/id6743925359" target="_blank" rel="noopener noreferrer">Download on the App Store</a>
         <a class="btn" href="https://play.google.com/store/apps/details?id=twoday.app" target="_blank" rel="noopener noreferrer">Get it on Google Play</a>
@@ -57,8 +59,9 @@
   <section class="stage" id="try" aria-label="Try the TwøDay map">
     <div class="wrap">
       <div class="duo">
+        <a class="skip skip--map" href="#demo">Skip the map</a>
         <iframe class="map" src="try/index.html" title="Try the TwøDay map" allow="geolocation; fullscreen"></iframe>
-        <figure class="phone">
+        <figure class="phone" id="demo">
           <video controls playsinline preload="none" aria-label="TwøDay video" poster="media/twoday-demo-portrait.jpg">
             <source src="media/twoday-demo-portrait.mp4" type="video/mp4">
           </video>
@@ -80,15 +83,15 @@
   </section>
 
   <section class="band band--ink mission" aria-labelledby="mission">
-    <div class="wrap">
+    <div class="wrap split">
       <div class="mission__text">
         <h2 id="mission">Our mission</h2>
         <p>Spontaneity is our Core Value. Our mission at TwøDay™ is to help users get OFF their phones and ENGAGED with their surroundings. We believe, in a world where people are glued to their phones 24/7, everyone can use a little more time “away from their keyboard”. Find out everything there is to do within 48 hours near you.</p>
       </div>
+      <div class="split__media">
+        <img src="media/twoday-shipyards-night-market.jpg" alt="A woman with both arms raised beside a red TwøDay pin banner, in front of the TwøDay booth at the Shipyards Night Market" width="1120" height="1494" loading="lazy">
+      </div>
     </div>
-    <video class="wide" controls playsinline preload="none" aria-label="TwøDay mission video" poster="https://static.wixstatic.com/media/b91517_56bdf809806241b784b7452694b1de20f002.jpg">
-      <source src="https://video.wixstatic.com/video/b91517_56bdf809806241b784b7452694b1de20/1080p/mp4/file.mp4" type="video/mp4">
-    </video>
   </section>
 
   <section class="band business" id="business" aria-labelledby="business-title">
@@ -101,7 +104,7 @@
         <p class="pin-form__req">Fields marked * are required.</p>
         <div class="field">
           <label for="venue">Business or venue name <span class="req" aria-hidden="true">*</span></label>
-          <input id="venue" name="venue" type="text" autocomplete="organization" required aria-describedby="venue-err">
+          <input id="venue" name="venue" type="text" autocomplete="organization" required pattern=".*\S.*" aria-describedby="venue-err">
           <p class="hint err" id="venue-err">Enter the business or venue name.</p>
         </div>
         <fieldset class="pins">
@@ -112,7 +115,7 @@
         </fieldset>
         <div class="field">
           <label for="address">Address <span class="req" aria-hidden="true">*</span></label>
-          <input id="address" name="address" type="text" autocomplete="street-address" required aria-describedby="address-err">
+          <input id="address" name="address" type="text" autocomplete="street-address" required pattern=".*\S.*" aria-describedby="address-err">
           <p class="hint err" id="address-err">Enter the address.</p>
         </div>
         <div class="field">
@@ -127,7 +130,7 @@
         <div class="field-pair">
           <div class="field">
             <label for="contact-name">Contact name <span class="req" aria-hidden="true">*</span></label>
-            <input id="contact-name" name="contact-name" type="text" autocomplete="name" required aria-describedby="contact-name-err">
+            <input id="contact-name" name="contact-name" type="text" autocomplete="name" required pattern=".*\S.*" aria-describedby="contact-name-err">
             <p class="hint err" id="contact-name-err">Enter a contact name.</p>
           </div>
           <div class="field">

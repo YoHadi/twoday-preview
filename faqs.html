@@ -15,6 +15,9 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="site.css">
+<script src="site.js" defer></script>
+<script type="speculationrules">{"prerender": [{"where": {"and": [{"href_matches": "/*"}, {"not": {"href_matches": ["/try", "/try/*", "/*/try", "/*/try/*"]}}, {"not": {"selector_matches": "a[href^='index.html']"}}]}, "eagerness": "moderate"}]}</script>
+<noscript><style>@media (max-width: 1079px) { .site-header { position: relative; } .menu-btn { display: none; } .site-header .wrap { flex-wrap: wrap; } .nav { position: static; clip-path: none; visibility: visible; flex-basis: 100%; max-height: none; background: none; border: 0; } .nav ul { padding: 0 0 16px; } .nav a { border-color: rgb(18 18 18 / .15); } }</style></noscript>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -23,7 +26,7 @@
 <header class="site-header">
   <div class="wrap">
     <a class="brand" href="index.html"><img src="img/twoday_logo_2.svg" alt="TwøDay home" width="135" height="30"></a>
-    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav" onclick="this.setAttribute('aria-expanded', this.getAttribute('aria-expanded') !== 'true')">Menu</button>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
     <nav class="nav" id="nav" aria-label="Main">
       <ul>
         <li><a href="home.html">HØME</a></li>
@@ -41,54 +44,123 @@
 
 <main id="main">
   <section class="sky title">
-    <div class="clouds" aria-hidden="true"><span class="cloud"></span><span class="cloud"></span></div>
     <div class="wrap">
       <h1>Frequently asked questions</h1>
     </div>
   </section>
 
   <section class="band" aria-label="Questions and answers">
-    <div class="wrap split split--top split--faq">
-      <div class="faq">
-        <details open>
-          <summary>Is TwøDay™ free to use?</summary>
-          <div><p>Yes, TwøDay™ is 100% free to use. Additionally, TwøDay™ does NOT use any paid/ forced advertisement. Our platform simply displays all activity, “free” &amp; “ticketed”, then we let our users decide “what to do” and “who to do it with”.</p></div>
-        </details>
-        <details>
-          <summary>How does TwøDay™ work?</summary>
-          <div><p>TwøDay™ is a MAP based interface displaying proximity of activity to users.</p></div>
-        </details>
-        <details>
-          <summary>What makes TwøDay™ different from other apps?</summary>
-          <div><p>TwøDay™ stands out from other apps because of its unique 48 hour approach. Some of our best memories are created spontaneously, and TwøDay™ was designed to facilitate these experiences.</p></div>
-        </details>
-        <details>
-          <summary>What is Underground?</summary>
-          <div><p>Underground is an AI concierge for hidden gems and insider tips, powered by Claude, inside the TwøDay™ app.</p></div>
-        </details>
-        <details>
-          <summary>How do I meet people on TwøDay™?</summary>
-          <div><p>Users can create activities, happening today or tomorrow, and match with other like-minded users in a group setting, then join forces for the ultimate user experience. Post your group’s live activity on the map, or swipe through groups to discover like-minded users in your proximity.</p></div>
-        </details>
-        <details>
-          <summary>Is it safe to meet people through TwøDay™?</summary>
-          <div><p>Our group matching algorithm creates a safer environment for users to interact and meet in-person. TwøDay™ is rated 16+ on the App Store.</p></div>
-        </details>
-        <details>
-          <summary>How do I get my business on the map?</summary>
-          <div><p>Fill in the <a href="index.html#business">add-your-pin form</a> and the TwøDay team will add your pin: blue for live entertainment, green for recreation.</p></div>
-        </details>
-        <details>
-          <summary>What data does TwøDay™ collect?</summary>
-          <div><p>Everything the TwøDay™ app collects, and why, is set out in our <a href="https://twodayadmin.app/page/privacy-policy">Privacy Policy</a>.</p></div>
-        </details>
-        <details>
-          <summary>Which platforms is TwøDay™ available on?</summary>
-          <div><p>TwøDay™ is a mobile application, currently available on iOS and Android app stores.</p></div>
-        </details>
-      </div>
-      <div class="split__media">
+    <div class="wrap faq-page">
+      <nav class="faq-toc" aria-label="Question groups">
+        <ul>
+          <li><a href="#basics">The basics</a></li>
+          <li><a href="#map">Using the map</a></li>
+          <li><a href="#people">Meeting people and safety</a></li>
+          <li><a href="#account">Your account and data</a></li>
+          <li><a href="#businesses">For businesses</a></li>
+        </ul>
+        <p>Not answered here? Email <a href="mailto:help@twoday.live">help@twoday.live</a>.</p>
         <img src="https://static.wixstatic.com/media/b91517_f945abde0d9c41919ae5ad8b11cb34fd~mv2.png/v1/fill/w_600,h_800,al_c,q_80,enc_auto/faqs.png" alt="Man in a TwøDay hoodie posing beside a carved totem by the water" width="600" height="800" loading="lazy">
+      </nav>
+      <div class="faq-groups">
+      <section class="faq-group" id="basics" aria-labelledby="basics-title">
+        <h2 id="basics-title">The basics</h2>
+        <div class="faq">
+          <details id="how-it-works" open>
+            <summary>How does TwøDay™ work?</summary>
+            <div><p>TwøDay™ is a MAP based interface displaying proximity of activity to users.</p></div>
+          </details>
+          <details id="free">
+            <summary>Is TwøDay™ free to use?</summary>
+            <div><p>Yes, TwøDay™ is 100% free to use. Additionally, TwøDay™ does NOT use any paid/ forced advertisement. Our platform simply displays all activity, “free” &amp; “ticketed”, then we let our users decide “what to do” and “who to do it with”.</p></div>
+          </details>
+          <details id="different">
+            <summary>What makes TwøDay™ different from other apps?</summary>
+            <div><p>TwøDay™ stands out from other apps because of its unique 48 hour approach. Some of our best memories are created spontaneously, and TwøDay™ was designed to facilitate these experiences.</p></div>
+          </details>
+          <details id="try-it">
+            <summary>Can I try TwøDay™ without downloading the app?</summary>
+            <div><p>Yes. The <a href="try/index.html">live map</a> on this website works in your browser with no download and no account: search a place, filter what you see, and tap a pin for details. Creating activities and matching with groups happen in the app, with an account.</p></div>
+          </details>
+          <details id="platforms">
+            <summary>Which platforms is TwøDay™ available on?</summary>
+            <div><p>TwøDay™ is a mobile application, currently available on iOS and Android app stores.</p></div>
+          </details>
+          <details id="where">
+            <summary>Where does TwøDay™ work?</summary>
+            <div><p>TwøDay™ is in 48 metro areas, and pins have been created in more than 30 countries. In the app you can search any city by name.</p></div>
+          </details>
+        </div>
+      </section>
+      <section class="faq-group" id="map" aria-labelledby="map-title">
+        <h2 id="map-title">Using the map</h2>
+        <div class="faq">
+          <details id="hours">
+            <summary>What does 48 hours mean?</summary>
+            <div><p>The map shows what is happening today and tomorrow, a window of roughly 48 hours. You can narrow it to Today, Tomorrow or the full 48 hours. Recreation pins, such as parks and courts, have no date and stay on the map.</p></div>
+          </details>
+          <details id="pin-colours">
+            <summary>What do the pin colours mean?</summary>
+            <div><p>Blue pins are live events, drawn from providers including Ticketmaster and SeatGeek. Green pins are recreation, such as parks, courts and climbing. In the app, red pins are activities created by TwøDay™ users.</p></div>
+          </details>
+          <details id="tickets">
+            <summary>Do I buy tickets in the app?</summary>
+            <div><p>No, tickets are bought on the seller’s page. The Find Tickets button on an event opens the ticket seller’s site, and the purchase is between you and that seller. Some of these links are affiliate links: Social Maps Inc. may earn a commission, and it does not change the price you pay.</p></div>
+          </details>
+          <details id="underground">
+            <summary>What is Underground?</summary>
+            <div><p>Underground is an AI concierge for hidden gems and insider tips, powered by Claude, inside the TwøDay™ app.</p></div>
+          </details>
+        </div>
+      </section>
+      <section class="faq-group" id="people" aria-labelledby="people-title">
+        <h2 id="people-title">Meeting people and safety</h2>
+        <div class="faq">
+          <details id="meet-people">
+            <summary>How do I meet people on TwøDay™?</summary>
+            <div><p>Users can create activities, happening today or tomorrow, and match with other like-minded users in a group setting, then join forces for the ultimate user experience. Post your group’s live activity on the map, or swipe through groups to discover like-minded users in your proximity.</p></div>
+          </details>
+          <details id="safety">
+            <summary>Is it safe to meet people through TwøDay™?</summary>
+            <div><p>Our group matching algorithm creates a safer environment for users to interact and meet in-person. TwøDay™ is rated 16+ on the App Store.</p></div>
+          </details>
+          <details id="age">
+            <summary>How old do I have to be to use TwøDay™?</summary>
+            <div><p>You must be at least 16 to create an account or use TwøDay™. The app is rated 16+ on the App Store and Teen on Google Play. An account found to belong to someone under 16 is closed and its data is deleted.</p></div>
+          </details>
+          <details id="help">
+            <summary>How do I report someone or get help?</summary>
+            <div><p>Every profile, group, message thread and activity in the app has report and block controls, and TwøDay™ reviews reports within 24 hours. For a safety concern you can also email <a href="mailto:usercare@twoday.live">usercare@twoday.live</a>.</p>
+            <p>For anything else, including a pin that looks wrong, email <a href="mailto:help@twoday.live">help@twoday.live</a>.</p></div>
+          </details>
+        </div>
+      </section>
+      <section class="faq-group" id="account" aria-labelledby="account-title">
+        <h2 id="account-title">Your account and data</h2>
+        <div class="faq">
+          <details id="data">
+            <summary>What data does TwøDay™ collect?</summary>
+            <div><p>Everything the TwøDay™ app collects, and why, is set out in our <a href="https://twodayadmin.app/page/privacy-policy">Privacy Policy</a>.</p></div>
+          </details>
+          <details id="location">
+            <summary>Does the app need my location?</summary>
+            <div><p>The app uses your location to show what is near you, and it does not track you in the background when the app is closed. You can turn location off in your device settings at any time and browse by searching a city by name. What is stored, and for how long, is set out in the <a href="https://twodayadmin.app/page/privacy-policy">Privacy Policy</a>.</p></div>
+          </details>
+          <details id="delete-account">
+            <summary>How do I delete my account?</summary>
+            <div><p>In the app, go to Profile, then Settings, then Delete Account, or email <a href="mailto:usercare@twoday.live">usercare@twoday.live</a>. Your profile, posts, messages and stored location data are removed within 30 days. Limited safety records, such as reports and blocks, are kept for up to 24 months, as set out in the <a href="https://twodayadmin.app/page/privacy-policy">Privacy Policy</a>.</p></div>
+          </details>
+        </div>
+      </section>
+      <section class="faq-group" id="businesses" aria-labelledby="businesses-title">
+        <h2 id="businesses-title">For businesses</h2>
+        <div class="faq">
+          <details id="business-pin">
+            <summary>How do I get my business on the map?</summary>
+            <div><p>Fill in the <a href="index.html#business">add-your-pin form</a> and the TwøDay team will add your pin: blue for live entertainment, green for recreation.</p></div>
+          </details>
+        </div>
+      </section>
       </div>
     </div>
   </section>
