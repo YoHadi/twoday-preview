@@ -417,7 +417,7 @@ main a:not(.btn) { text-decoration-thickness: 1px; }
 .figures__list--two { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 720px; margin-top: 40px; }
 .figures__list--two li:nth-child(n) { margin-top: 0; border-top: 0; }
 .figures__list--two li:nth-child(2) { border-left: 1px solid rgba(18,18,18,.2); padding-left: 20px; }
-.figures__list--two a { font-weight: 600; padding-block: 13px; } /* inline padding: a 44 px tap target without moving the line */
+.figures__list--two a { font-weight: 600; padding-block: 14px; } /* inline padding: a 44 px tap target without moving the line */
 .ratings .after { font-size: var(--t-small); max-width: 60ch; }
 
 /* ---- Motion. One idea: the site moves like a map. Pins drop, lines draw, touch answers, pages glide.

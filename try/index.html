@@ -1446,7 +1446,9 @@ const cells = {};          // 0.1 degree cell -> live answer, so panning back co
 const warmed = new Set();  // cells already asked to warm up once
 let here = null, seq = 0, liveOff = 0;
 // a tab left open: once the shown answer is past the 10 minute limit it is read again, so ended events leave the map
-const recheck = () => { if (!document.hidden && here && C && !C.retry && old(C)) place(here, 'pan'); };
+// it waits while a read is running (settled lags seq) or the account prompt is open, so it never cancels a read or closes the prompt
+let settled = 0;
+const recheck = () => { if (!document.hidden && settled === seq && $('#ask').hidden && here && C && !C.retry && old(C)) place(here, 'pan'); };
 document.addEventListener('visibilitychange', recheck);
 setInterval(recheck, 60e3);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -1494,6 +1496,7 @@ async function place(t, how, zoom) {
       : why === 'refreshing' ? 'Pins near here are still loading on our side.' : 'Pins could not load right now.';
   }
   if (!D.pins.length && !D.note) D.note = 'Nothing on the map near here yet.';
+  settled = my;
   show(D);
   arrived();
   // a thin area gets one warm-up and one re-read a minute later (web-contract.md); only with a real place name, never coordinates
