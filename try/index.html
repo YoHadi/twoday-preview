@@ -1089,6 +1089,7 @@ function refresh() {
     if (C.retry) { const b = make('button', null, 'Try again'); b.type = 'button'; b.onclick = () => place(here, 'retry'); cnt.append(b); }
   }
   else if (n) cnt.textContent = n + ' ' + things + ' to do ' + when;
+  else if (!C.pins.some(p => !p.past && matches(p, Object.assign(freshState(), { T: st.T, T1: st.T1, until: st.until })))) cnt.textContent = 'Nothing on the map near here yet.';
   else {
     cnt.textContent = 'Nothing matches that yet.';
     const b = make('button', null, 'Clear filters');
@@ -1458,9 +1459,9 @@ async function recheck() {
   const my = seq, t = here, k = cell(t.lat, t.lng), [c, d] = nearestCity(t.lat, t.lng), byCity = window.BRIDGE && d <= 100;
   rechecking = true;
   try {
-    const D = prepare(await (byCity ? loadCity(c) : readLive(t.lat, t.lng, () => my === seq, true)));
+    const D = prepare(await (byCity ? loadCity(c) : readLive(t.lat, t.lng, () => my === seq, true, true)));
     if (byCity) cache[c] = D; else { D.src = 'live'; cells[k] = D; }
-    if (my === seq && !pageOpen()) show(D); // a page opened meanwhile: the next minute shows it
+    if (my === seq && !pageOpen()) show(D); // a page opened meanwhile: the answer is stored and the next check reads again
   } catch (e) {} finally { rechecking = false; }
 }
 document.addEventListener('visibilitychange', recheck);
@@ -1469,14 +1470,14 @@ addEventListener('online', () => C && C.retry && here ? place(here, 'retry') : r
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // home-data per web-contract.md: retry "Refreshing nearby data" at 2, 4 and 8 s; a network or CORS failure is never retried in a loop
-async function readLive(lat, lng, alive, force) {
+async function readLive(lat, lng, alive, force, bg) {
   // on Wix the map runs on Wix's own embed host, which the API will never allow, so the page code answers instead:
   // near the four cities by city (place() asks), anywhere else by the 0.1 degree cell, which the Wix backend reads server side
   if (window.BRIDGE) { if (nearestCity(lat, lng)[1] <= 100) throw 'off'; return loadCity(cell(lat, lng)); }
   if (!force && Date.now() < liveOff) throw 'off'; // a pan waits out a network failure; a tap, search or Try again asks again
   for (const wait of [2000, 4000, 8000, 0]) {
     let j;
-    try { j = await homeData(lat, lng); } catch (e) { if (e instanceof TypeError) liveOff = Date.now() + 300e3; throw e; }
+    try { j = await homeData(lat, lng); } catch (e) { if (e instanceof TypeError && !bg) liveOff = Date.now() + 300e3; throw e; } // a background read never pauses pans
     if (j && j.status !== false && j.data && Array.isArray(j.data.listings)) { liveOff = 0; return { listings: j.data.listings, generated_at: j.generated_at }; } // reachable again: pans read live again
     if (!(j && /refreshing/i.test(j.message)) || !wait) throw j && /refreshing/i.test(j.message) ? 'refreshing' : 'bad';
     await sleep(wait);
@@ -1521,7 +1522,7 @@ async function place(t, how, zoom) {
     fetch(API + 'warm-city', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify({ lat: t.lat, lng: t.lng, city_name: t.name }) }).catch(() => {});
     setTimeout(async () => {
-      try { const W = prepare(await readLive(t.lat, t.lng, () => here === t)); W.src = 'live'; cells[k] = W; if (here === t) show(W); } catch (e) {}
+      try { const W = prepare(await readLive(t.lat, t.lng, () => here === t, false, true)); W.src = 'live'; cells[k] = W; if (here === t && !pageOpen()) show(W); } catch (e) {}
     }, 60e3);
   }
 }

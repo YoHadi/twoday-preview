@@ -320,6 +320,7 @@ main a:not(.btn) { text-decoration-thickness: 1px; }
 .wide { width: calc(100% - 2 * var(--gutter)); max-width: var(--max); aspect-ratio: 16 / 9; max-height: 100svh; object-fit: contain; background: var(--ink); margin: clamp(40px, 6vw, 80px) auto 0; border-radius: var(--r); }
 /* Videos at rest: site.js swaps the browser control bar for one Play pill until the video starts */
 .vid { position: relative; }
+.vid video:not([controls]) { cursor: pointer; }
 .vid > .btn { position: absolute; left: 50%; top: 50%; translate: -50% -50%; border-color: var(--white); }
 
 /* Add-your-pin form: heading beside the form on wide screens. id="business" grows into business accounts. */

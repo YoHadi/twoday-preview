@@ -67,13 +67,16 @@ for (const v of document.querySelectorAll('video[controls]')) {
   v.controls = false;
   v.before(box);
   box.append(v, play);
-  play.addEventListener('click', () => {
+  const start = () => {
     v.controls = true; v.play(); v.focus();
     // fades out first (site.css .gone); with reduced motion there is no animation and it goes at once
     play.classList.add('gone');
     const done = () => play.remove();
-    Promise.all(play.getAnimations().map(a => a.finished)).then(done, done);
-  });
+    // waits for the fade only: a hover transition the click cancels would otherwise end the wait at once
+    Promise.all(play.getAnimations().filter(a => a.animationName).map(a => a.finished)).then(done, done);
+  };
+  play.addEventListener('click', start);
+  v.addEventListener('click', () => { if (!v.controls) start(); }); // the whole poster starts it, not only the pill
 }
 
 /* FAQ: a link to a question (faqs.html#tickets) opens that question. */
