@@ -16,6 +16,19 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="site.css">
 <script src="site.js" defer></script>
+<script>{ /* the opening plays when the page is shown, not while prerendered; a page reached by a link opens as a circle from the click instead (site.css) */
+  const d = document.documentElement, go = () => d.classList.add('enter');
+  if (!('onpagereveal' in window)) document.prerendering ? addEventListener('prerenderingchange', go, { once: true }) : go();
+  addEventListener('pagereveal', e => {
+    const w = innerWidth, h = innerHeight;
+    // storage blocked (cookies off, a sandbox): no click point, so the circle opens from the top centre
+    let p = null; try { p = sessionStorage.getItem('vt'); sessionStorage.removeItem('vt'); } catch {}
+    if (!e.viewTransition) return go();
+    const [x, y] = p ? p.split(' ').map(Number) : [w / 2, 0];
+    d.style.setProperty('--vt-x', x + 'px'); d.style.setProperty('--vt-y', y + 'px');
+    d.style.setProperty('--vt-r', Math.hypot(Math.max(x, w - x), Math.max(y, h - y)) + 'px');
+  });
+}</script>
 <script type="speculationrules">{"prerender": [{"where": {"and": [{"href_matches": "/*"}, {"not": {"href_matches": ["/try", "/try/*", "/*/try", "/*/try/*"]}}, {"not": {"selector_matches": "a[href^='index.html']"}}]}, "eagerness": "moderate"}]}</script>
 <noscript><style>@media (max-width: 1079px) { .site-header { position: relative; } .menu-btn { display: none; } .site-header .wrap { flex-wrap: wrap; } .nav { position: static; clip-path: none; visibility: visible; flex-basis: 100%; max-height: none; background: none; border: 0; } .nav ul { padding: 0 0 16px; } .nav a { border-color: rgb(18 18 18 / .15); } }</style></noscript>
 </head>

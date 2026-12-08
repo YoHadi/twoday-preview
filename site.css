@@ -17,11 +17,25 @@
   --gutter: clamp(16px, 5vw, 64px);
   --band: clamp(64px, 9vw, 128px);
   --r: 16px;
-  /* Motion: the only durations and curves on the site. --ease-pin (the overshoot) is for pins landing, nothing else. */
-  --d-press: 120ms; --d-hover: 240ms; --d-panel: 420ms;
+  /* Motion: the only durations and curves on the site, shared with the map (try/index.html). Two verbs, both from the logo pin:
+     drop and land (--ease-pin: falls under gravity, touches down at 55% of its time, gives 2.7%, settles; --ease-spring for small moves),
+     and open from the dot (--ease-open: a circle from a point, slow at first so the dot is seen, then wide). Nothing else moves.
+     The cubic-bezier lines are the fallback where linear() is missing. */
+  --d-press: 120ms; --d-hover: 240ms; --d-panel: 420ms; --d-land: 700ms; --d-open: 1000ms;
   --ease: cubic-bezier(.32, .72, 0, 1);
-  --ease-pin: cubic-bezier(.2, 1.4, .4, 1);
+  --ease-open: cubic-bezier(.6, 0, .2, 1);
+  --ease-pin: cubic-bezier(.55, 0, .6, 1.3);
+  --ease-spring: cubic-bezier(.34, 1.2, .64, 1);
   --hh: 84px; /* header height before scrolling */
+  /* the hero pin's size and edge offset, shared with the ring that leaves its dot */
+  --pin-w: clamp(320px, 34vw, 660px);
+  --pin-r: calc((100% - 100vw) / 2 - 10vw);
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --ease-pin: linear(0, 0.002 2.5%, 0.008 5%, 0.019 7.5%, 0.033 10%, 0.052 12.5%, 0.074 15%, 0.101 17.5%, 0.132 20%, 0.167 22.5%, 0.207 25%, 0.25 27.5%, 0.298 30%, 0.349 32.5%, 0.405 35%, 0.465 37.5%, 0.529 40%, 0.597 42.5%, 0.669 45%, 0.746 47.5%, 0.826 50%, 0.911 52.5%, 1 55%, 1.011 55.9%, 1.023 57.4%, 1.027 59.3%, 1.022 61.5%, 1.011 63.8%, 0.999 66.4%, 0.993 69.1%, 0.993 72.1%, 0.997 75.1%, 1.001 78.3%, 1.002 81.6%, 1.001 85.1%, 1 88.6%, 0.999 92.3%, 1 96.1%, 1);
+    --ease-spring: linear(0, 0.007 1.5%, 0.026 3%, 0.06 4.8%, 0.104 6.5%, 0.212 10%, 0.447 16.8%, 0.555 20%, 0.652 23.2%, 0.738 26.5%, 0.805 29.5%, 0.866 32.8%, 0.914 36%, 0.952 39.2%, 0.982 42.8%, 1.005 46.8%, 1.02 51%, 1.027 55.8%, 1.027 63.7%, 1.009 84.2%, 1);
+  }
 }
 
 /* Base: reset, body text, links, images. */
@@ -54,7 +68,8 @@ h3 { font-size: var(--t-h3); line-height: 1.1; letter-spacing: -.01em; }
 /* Skip link and the preview note bar that sits on top of every page. */
 .skip { position: absolute; left: 8px; top: -100px; z-index: 20; background: var(--white); padding: 8px 14px; border-radius: 999px; font-weight: 600; }
 .skip:focus { top: 8px; }
-.note { background: var(--ink); color: var(--white); font-size: 13px; line-height: 1.4; text-align: center; padding: 8px 16px; }
+/* above the hero (z-index 1) so the falling pin passes behind it */
+.note { position: relative; z-index: 11; background: var(--ink); color: var(--white); font-size: 13px; line-height: 1.4; text-align: center; padding: 8px 16px; }
 
 /* Grid container: one width and gutter used by every band. */
 .wrap { max-width: calc(var(--max) + 2 * var(--gutter)); margin: 0 auto; padding: 0 var(--gutter); }
@@ -208,8 +223,7 @@ main a:not(.btn) { text-decoration-thickness: 1px; }
 /* the pin may run below the hero, over the stage's sky but under the map and phone; only the screen edge crops it */
 .hero { overflow: clip visible; z-index: 1; }
 /* anchored to the viewport edge (the wrap is centred), so about 30% is always cropped off */
-.hero-pin { position: absolute; right: calc((100% - 100vw) / 2 - 10vw); top: -24px; width: clamp(320px, 34vw, 660px); height: auto; animation: settle var(--d-panel) var(--ease-pin) var(--d-hover) both; }
-@keyframes settle { from { translate: 0 -80px; } }
+.hero-pin { position: absolute; right: var(--pin-r); top: -24px; width: var(--pin-w); height: auto; transform-origin: 50% 44.4%; /* the dot */ }
 @media (max-width: 1179px) { .hero-pin { display: none; } }
 
 .stage { position: relative; padding-bottom: var(--band); }
@@ -226,14 +240,19 @@ main a:not(.btn) { text-decoration-thickness: 1px; }
 .cap { max-width: 60ch; margin: 24px auto 0; }
 @media (min-width: 1000px) { .duo { grid-template-columns: minmax(0, 1fr) 280px; } .stage::before { height: 50%; } }
 @media (max-width: 640px) { .stage .wrap { padding: 0 8px; } .map { height: 82vh; min-height: 480px; border-width: 6px; border-radius: 22px; } .phone video { border-radius: 22px; } }
+/* short laptop screens: a tighter hero and a shorter map and phone put half the map on screen, so its opening and first rain are seen without scrolling */
+@media (min-width: 1000px) and (max-height: 960px) {
+  .hero { padding-block: 8px 24px; }
+  .hero h1 { font-size: min(var(--t-display), 7vh); }
+  .hero .btns { margin-top: 24px; }
+  .map { height: 60vh; min-height: 0; }
+  .phone { width: min(280px, 30vh); }
+}
 
 /* Contact block on the splash: real addresses from the live site. */
 .contact { display: grid; gap: 32px; margin-top: 40px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
 .contact h3 { font-size: 15px; letter-spacing: .02em; margin-bottom: 8px; }
 .contact a { font-weight: 600; }
-
-/* Reduced motion: the pin mark is simply there. */
-@media (prefers-reduced-motion: reduce) { .hero-pin { animation: none; } }
 
 /* ---- Inner pages (appended) ---- */
 
@@ -421,8 +440,9 @@ main a:not(.btn) { text-decoration-thickness: 1px; }
 .figures__list--two a { font-weight: 600; padding-block: 14px; } /* inline padding: a 44 px tap target without moving the line */
 .ratings .after { font-size: var(--t-small); max-width: 60ch; }
 
-/* ---- Motion. One idea: the site moves like a map. Pins drop, lines draw, touch answers, pages glide.
-   Stillness is the default: text and photos never animate in. Tokens only (see :root). ---- */
+/* ---- Motion. Everything moves like Val's pin, two verbs only: things drop from above and land with weight,
+   and surfaces open as a circle from a dot. Touch answers at once. Tokens only (see :root).
+   Without script, .enter or motion, every page is simply at rest. ---- */
 
 /* Touch answers: everything you can press responds at once. */
 @media (prefers-reduced-motion: no-preference) {
@@ -441,9 +461,22 @@ main a:not(.btn) { text-decoration-thickness: 1px; }
     .nav { transition: clip-path var(--d-hover) var(--ease), visibility 0s linear var(--d-hover); }
     .menu-btn[aria-expanded="true"] + .nav { transition: clip-path var(--d-panel) var(--ease), visibility 0s; }
   }
-  .faq summary::after { transition: rotate var(--d-hover) var(--ease); }
+  /* the bar swings flat and settles like a landing pin */
+  .faq summary::after { transition: rotate var(--d-panel) var(--ease-spring); }
 }
 @keyframes drop { from { translate: 0 -14px; } }
+
+/* Buttons: on hover the pill inverts inside a circle that opens from where the pointer came in and closes toward
+   where it left (site.js sets --x, --y and data-label). The circle carries its own copy of the label, so it reads at every frame. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .btn { position: relative; }
+  .btn[data-label]::after { content: attr(data-label); content: attr(data-label) / ""; position: absolute; inset: 0; padding: inherit; border-radius: inherit; background: var(--white); color: var(--ink); clip-path: circle(0 at var(--x, 50%) var(--y, 50%)); transition: clip-path 320ms var(--ease-open); pointer-events: none; }
+  .btn--light[data-label]::after { background: var(--ink); color: var(--white); }
+  .btn[data-label]:hover::after { clip-path: circle(150% at var(--x, 50%) var(--y, 50%)); }
+  .btn[data-label]:hover { background: var(--ink); border-color: var(--ink); }
+  .btn--light[data-label]:hover { background: var(--white); border-color: var(--white); }
+  .vid > .btn:hover { border-color: var(--white); }
+}
 
 /* Touch answers on a phone too: a press shows what hover shows a pointer, at once (site.js makes iPhone Safari apply :active) */
 .nav a:active { background: rgb(255 255 255 / .35); }
@@ -456,12 +489,12 @@ main a:not(.btn):active { text-decoration-thickness: 3px; }
   .faq-toc ul a { transition: background-color var(--d-press) var(--ease), color var(--d-press) var(--ease); }
   .brand { transition: scale var(--d-press) var(--ease); }
   .brand:active { scale: .97; }
-  /* what a press makes appear fades in, also where an answer's height cannot animate; each restarts when it shows again */
-  .faq details[open] > div, .err, .pin-form__status { animation: appear var(--d-hover) var(--ease); }
+  /* what a press makes appear drops a short way and lands, also where an answer's height cannot animate; each restarts when it shows again.
+     6px is less than the space above a line's tallest letters, so an answer inside its clipping box reads on every frame */
+  .faq details[open] > div, .err, .pin-form__status { --fall: -6px; animation: fall var(--d-panel) var(--ease-spring); }
   /* Play: the pill steps out as the video starts (site.js removes it when this ends) */
   .vid > .btn.gone { animation: vt-out var(--d-press) linear forwards; pointer-events: none; }
 }
-@keyframes appear { from { opacity: 0; } }
 
 /* Nav highlight: one pill that slides under whichever link the pointer is over. It rests, invisible,
    under the current page (or the first link) and fades out in place when the pointer leaves:
@@ -496,17 +529,18 @@ main a:not(.btn):active { text-decoration-thickness: 3px; }
 /* Lines draw: site.js marks each ruled list that starts below the screen with .rule-wait, then adds .drawn
    once the list is a quarter of the way up the screen; the rule draws once, in 420ms, and is never left half drawn.
    Lists on screen at load, no script, or reduced motion: the rule is simply the border. */
-@media (prefers-reduced-motion: no-preference) {
+@media screen and (prefers-reduced-motion: no-preference) {
   .rule-wait { position: relative; border-top-color: transparent; }
   .rule-wait::before { content: ""; position: absolute; left: 0; right: 0; top: -2px; height: 2px; background: var(--ink); transform-origin: left; scale: 0 1; transition: scale var(--d-panel) var(--ease); }
   .rule-wait.drawn::before { scale: 1; }
 }
 
-/* Pins drop: the big pin settles into each sky closer */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .download .pin { animation: settle var(--ease-pin) both; animation-timeline: view(); animation-range: entry 0% cover 45%; }
-  }
+/* Pins drop: site.js marks each sky closer below the screen with .drop-wait; when half of it is up the big pin falls
+   in from above the band (whose overflow hides it while it waits) and lands once. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .download { --fall: -100vh; }
+  .drop-wait:not(.drawn) .pin { translate: 0 var(--fall); }
+  .drop-wait.drawn .pin { animation: fall var(--d-open) var(--ease-pin) backwards; }
 }
 
 /* FAQ: answers open and close smoothly where the browser can animate to height: auto; elsewhere they snap. */
@@ -518,11 +552,89 @@ main a:not(.btn):active { text-decoration-thickness: 3px; }
   }
 }
 
-/* Pages glide: the note bar, header and footer stay still, the current page mark slides along the nav,
-   and the content cross fades in place. */
+/* Openings: every page arrives once, the same way. The head script puts .enter on <html> when the page is shown
+   (not while prerendered, and not when a page change already opened it as a circle); site.js splits each opening
+   headline into its measured lines. Splash: the headline drops in line by line from behind a mask while the pin falls;
+   at the pin's touchdown one ring leaves its dot and the map opens from a dot at its top, then the phone lands.
+   Phones and tablets have no pin, so the map opens sooner. Inner pages: the headline drops, then the lists and photos
+   already on screen draw and open (On screen at load, below). The lead and buttons never move. No .enter, no script or reduced motion: the page is simply at rest. */
+@media (prefers-reduced-motion: no-preference) {
+  :root { --d-line: 480ms; --t-impact: 450ms; }
+  /* where the pin shows, its fall is 900ms from 100ms and --ease-pin touches down at 55% of it */
+  @media (min-width: 1180px) { :root { --t-impact: 600ms; } }
+  /* if site.js never splits the headline, it shows unanimated after 300ms */
+  .enter :is(.hero, .title) h1:not(.lines-split) { animation: hold 0s 300ms backwards; }
+  .enter :is(.hero, .title) h1 .ln { display: block; animation: line var(--d-line) var(--ease-pin) calc(var(--i) * 70ms) backwards; }
+  .enter .hero-pin { --fall: calc(-100% - 200px); animation: fall 900ms var(--ease-pin) 100ms backwards; }
+  .enter .stage .map { animation: open-map 900ms var(--ease-open) var(--t-impact) backwards; }
+  /* the phone lands once the map's circle has passed it */
+  .enter .stage .phone { --fall: -96px; animation: fall-in var(--d-land) var(--ease-pin) calc(var(--t-impact) + 300ms) backwards; }
+  @media (max-width: 640px) { .enter .stage .phone { --fall: -48px; } }
+  /* the ring sits on the pin's dot (half the pin's width across and down) and starts at the pin's rim, behind the pin and the words */
+  @media (min-width: 1180px) {
+    .hero .wrap::before { content: ""; position: absolute; z-index: -1; right: calc(var(--pin-r) + var(--pin-w) / 2); top: calc(var(--pin-w) / 2 - 24px); width: calc(var(--pin-w) * 1.9); aspect-ratio: 1; translate: 50% -50%; border: 6px solid var(--white); border-radius: 50%; opacity: 0; pointer-events: none; }
+    .enter .hero .wrap::before { --ring-from: .5; animation: ring 900ms var(--ease) var(--t-impact), ring-fade 900ms ease-in var(--t-impact); }
+  }
+}
+@keyframes hold { from { opacity: 0; } }
+/* the clip stays where the line will rest, so the line drops into view from behind it */
+@keyframes line { from { translate: 0 -100%; clip-path: inset(100% -1em -100% -1em); } to { clip-path: inset(0 -1em 0 -1em); } }
+@keyframes fall { from { translate: 0 var(--fall, -80vh); } }
+/* for things that start on screen: shown within the first frames of the fall, so they arrive rather than hover */
+@keyframes fall-in { from { translate: 0 var(--fall); opacity: 0; } 10% { opacity: 1; } }
+@keyframes open-map { from { clip-path: circle(0 at 50% 0); } to { clip-path: circle(130% at 50% 0); } }
+/* 71% of the box diagonal reaches the corners */
+@keyframes open-photo { from { clip-path: circle(0 at 50% 50%); } to { clip-path: circle(71% at 50% 50%); } }
+/* one ring for the site and the map: it spreads fast and fades late, so it reads as one clear wave */
+@keyframes ring { from { scale: var(--ring-from, .2); } }
+@keyframes ring-fade { from, 40% { opacity: 1; } to { opacity: 0; } }
+
+/* Figures drop: when the list's rule draws, each number falls out of the rule and lands, left to right.
+   Waiting, the numbers sit above their cells, hidden by the cell's clip. Printing shows them at rest. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .figures__list.rule-wait li { overflow: visible clip; }
+  .figures__list.rule-wait strong { --fall: calc(-100% - 40px); }
+  .figures__list.rule-wait:not(.drawn) strong { translate: 0 var(--fall); }
+  .figures__list.drawn strong { animation: fall var(--d-land) var(--ease-pin) calc(150ms + var(--i, 0) * 90ms) backwards; }
+  .figures__list li:nth-child(2) { --i: 1; }
+  .figures__list li:nth-child(3) { --i: 2; }
+  .figures__list li:nth-child(4) { --i: 3; }
+}
+
+/* Photos open from a dot: site.js marks each content photo below the screen with .open-wait and adds .drawn
+   once half of it is on screen; a circle grows from its centre until it covers the corners. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  /* hidden by opacity, not a zero circle: Chrome measures a photo inside its own clip-path, so a closed one would never count as seen */
+  .open-wait:not(.drawn) { opacity: 0; }
+  .open-wait.drawn { animation: open-photo var(--d-open) var(--ease-open) var(--lag, 0ms) backwards; }
+  /* in a pair the second photo follows the first */
+  .pair img + img { --lag: 120ms; }
+}
+
+/* On screen at load: site.js marks each ruled list and content photo already in view with .at-open. While the opening plays
+   (.enter) it joins it once, just after the headline lands: the rule draws and the photo opens. Figures stay still, so no text hides.
+   Reached by a page change (no .enter), no script or reduced motion: simply at rest. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .enter .at-open:not(img) { position: relative; border-top-color: transparent; }
+  .enter .at-open:not(img)::before { content: ""; position: absolute; left: 0; right: 0; top: -2px; height: 2px; background: var(--ink); transform-origin: left; animation: draw var(--d-panel) var(--ease) 300ms backwards; }
+  .enter img.at-open { animation: open-photo var(--d-open) var(--ease-open) calc(300ms + var(--lag, 0ms)) backwards; }
+}
+@keyframes draw { from { scale: 0 1; } }
+
+/* Pin request sent: the chosen pin falls onto its card and a ring leaves its dot (72px in, just above centre) */
+@media (prefers-reduced-motion: no-preference) {
+  .pin-opt { position: relative; }
+  .sent .pin-opt:has(:checked) .pin-mark { --fall: -48px; animation: fall var(--d-land) var(--ease-pin); }
+  .pin-opt::after { content: ""; position: absolute; left: 72px; top: calc(50% - 3px); width: 120px; aspect-ratio: 1; translate: -50% -50%; border: 2px solid var(--sky); border-radius: 50%; opacity: 0; pointer-events: none; }
+  .sent .pin-opt:has(:checked)::after { animation: ring 800ms var(--ease) 385ms, ring-fade 800ms ease-in 385ms; }
+}
+
+/* Pages open from the dot: the note bar, header and footer stay still, the current page mark slides along the nav,
+   and the new page opens as a circle from the point the visitor clicked, over the old page held still. */
 @view-transition { navigation: auto; }
 /* where the header moves, what shows through is sky (body and backdrop), never white */
-::view-transition { background: var(--sky); }
+/* the new page takes clicks and scrolling at once, while its circle is still opening */
+::view-transition { background: var(--sky); pointer-events: none; }
 /* leaving a scrolled page the header travels down to its place under the note bar: it passes behind the note */
 ::view-transition-group(note) { z-index: 1; }
 .note { view-transition-name: note; }
@@ -536,11 +648,13 @@ main a:not(.btn):active { text-decoration-thickness: 3px; }
    with it. The new header is shown uncropped and unstretched, centred in the growing box. */
 ::view-transition-group(header), ::view-transition-group(nav-mark) { animation-duration: var(--d-panel); animation-timing-function: var(--ease); }
 ::view-transition-new(header) { height: 100%; object-fit: none; }
-::view-transition-old(root) { animation: vt-out var(--d-press) linear both; }
-::view-transition-new(root) { animation: vt-in var(--d-hover) var(--ease) both; }
+::view-transition-old(root) { animation: none; }
+/* opaque over opaque: the default plus-lighter blend would wash the overlap out to white */
+::view-transition-new(root) { animation: vt-open 650ms var(--ease-open) both; mix-blend-mode: normal; }
+/* the head script sets the click point and the radius that just reaches the farthest corner; else it opens from the top centre */
+@keyframes vt-open { from { clip-path: circle(0 at var(--vt-x, 50%) var(--vt-y, 0%)); } to { clip-path: circle(var(--vt-r, 150vmax) at var(--vt-x, 50%) var(--vt-y, 0%)); } }
+/* the video Play pill steps out with this */
 @keyframes vt-out { to { opacity: 0; } }
-/* the new page is fully opaque by the time the old one is gone (120ms), so nothing flashes pale */
-@keyframes vt-in { from { opacity: 0; } 50% { opacity: 1; } }
 
 /* Reduced motion: no page transition either. */
 @media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }

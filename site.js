@@ -16,6 +16,8 @@ pinForm?.addEventListener('submit', e => {
   location.href = `mailto:admin@twoday.live?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   // nothing visible happens if no email app is set up, so always say what should happen and the fallback
   document.getElementById('pin-status').textContent = 'Your email app should open now. If it did not, email admin@twoday.live.';
+  // the chosen pin lands with its ring (site.css, Pin request sent); the reflow lets a second send replay it
+  pinForm.classList.remove('sent'); void pinForm.offsetWidth; pinForm.classList.add('sent');
 });
 
 /* iPhone Safari shows :active press states (site.css, Touch answers) only on a page that listens for touches. */
@@ -38,21 +40,74 @@ menuBtn?.closest('.site-header').addEventListener('focusout', e => {
 });
 addEventListener('pagehide', () => menuBtn && setMenu(false));
 
-/* Lines draw: a ruled list below the screen at load waits with its top rule undrawn, and draws it once
-   when the list is a quarter of the way up the screen. Lists already on screen keep their plain rule. */
-if (window.IntersectionObserver && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+const motion = matchMedia('(prefers-reduced-motion: no-preference)').matches;
+// this script came late and the opening is already over (the headline's hold has run out): leave the page at rest rather than replay it
+const late = document.documentElement.classList.contains('enter') && !document.querySelector('.hero h1, .title h1')?.getAnimations().length;
+
+/* Openings: each opening headline is split into the lines the browser broke it into, so they can drop one by one
+   (site.css, Openings). The plain text comes back once the last line lands, so it rewraps on resize like any text. */
+for (const h of motion && !late ? document.querySelectorAll('.hero h1, .title h1') : []) {
+  const text = h.textContent;
+  const span = (t, cls) => Object.assign(document.createElement('span'), { textContent: t, className: cls || '' });
+  h.replaceChildren(...text.trim().split(/\s+/).flatMap((w, i) => i ? [' ', span(w)] : [span(w)]));
+  const lines = [];
+  let top;
+  for (const w of h.children) { if (w.offsetTop !== top) lines.push([]), top = w.offsetTop; lines.at(-1).push(w.textContent); }
+  h.replaceChildren(...lines.map((l, i) => { const ln = span(l.join(' ') + (i < lines.length - 1 ? ' ' : ''), 'ln'); ln.style.setProperty('--i', i); return ln; }));
+  h.classList.add('lines-split');
+  h.addEventListener('animationend', e => { if (e.target === h.lastChild) h.textContent = text; });
+}
+
+/* Lines draw, photos open and pins drop: a ruled list, content photo or sky closer below the screen at load waits
+   (undrawn rule, closed photo, pin above the band) and goes once: a list when it is a quarter of the way up the screen,
+   a photo or closer when half of it is on screen, so its dot is seen. A list or photo already on screen is marked .at-open
+   and goes with the opening instead (site.css, On screen at load); a closer already on screen stays still. */
+if (window.IntersectionObserver && motion) {
   let first = true;
   const io = new IntersectionObserver(entries => {
-    // the first report comes after any jump to a #link or restored scroll: a list on screen by then draws at once
-    for (const e of entries) if (e.isIntersecting || (first && e.boundingClientRect.top < innerHeight)) { e.target.classList.add('drawn'); io.unobserve(e.target); }
+    for (const e of entries) {
+      // a photo taller than twice the area counts once it fills half of it
+      const half = e.intersectionRatio >= .5 || e.intersectionRect.height >= e.rootBounds.height / 2;
+      // the first report comes after any jump to a #link or restored scroll: anything on screen by then goes at once
+      if (!(first && e.boundingClientRect.top < innerHeight) && !(e.isIntersecting && (e.target.matches('.rule-wait') || half))) continue;
+      e.target.classList.add('drawn');
+      io.unobserve(e.target);
+    }
     first = false;
-  }, { rootMargin: '0px 0px -25% 0px' });
-  for (const list of document.querySelectorAll('.biglist, .steps, .rows, .figures__list, .partners__list, .faq, .founders__list')) {
-    if (list.getBoundingClientRect().top < innerHeight) continue;
-    list.classList.add('rule-wait');
-    io.observe(list);
+  }, { rootMargin: '0px 0px -25% 0px', threshold: [0, .5] });
+  for (const [sel, wait] of [['.biglist, .steps, .rows, .figures__list, .partners__list, .faq, .founders__list', 'rule-wait'], ['.split__media img, .pair img, .faq-toc img', 'open-wait'], ['.download', 'drop-wait']]) {
+    for (const el of document.querySelectorAll(sel)) {
+      if (el.getBoundingClientRect().top < innerHeight) { if (wait !== 'drop-wait' && !late) el.classList.add('at-open'); continue; }
+      el.classList.add(wait);
+      io.observe(el);
+    }
   }
 }
+
+/* The map opens at the pin's touchdown (site.css, Openings) and is told when it has, again on load if it was not ready yet.
+   The map itself waits until half of it is on screen before its pins rain. */
+const map = document.querySelector('.stage .map');
+if (map) {
+  let landed = false;
+  const land = () => { landed = true; map.contentWindow?.postMessage({ type: 'twoday:land' }, '*'); };
+  map.addEventListener('load', () => landed && land());
+  // a frame in, the head script has decided whether the opening plays (.enter)
+  requestAnimationFrame(() => Promise.all(map.getAnimations().map(a => a.finished)).then(land, land));
+}
+
+/* Page changes open from where the visitor clicked (site.css, Pages open from the dot); the next page's head script reads it.
+   A keyboard press opens from the link's centre. */
+addEventListener('click', e => {
+  const a = e.target.closest?.('a[href]');
+  if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !a || a.origin !== location.origin || a.target || a.hasAttribute('download') || a.pathname === location.pathname) return;
+  const r = a.getBoundingClientRect();
+  let [x, y] = e.detail ? [e.clientX, e.clientY] : [r.x + r.width / 2, r.y + r.height / 2];
+  // the header stays on top during the change, so a circle from a header link starts at its bottom edge, under the link
+  const head = a.closest('.site-header');
+  if (head) y = Math.max(y, head.getBoundingClientRect().bottom);
+  // storage blocked (cookies off, a sandbox): the next page opens from the top centre instead
+  try { sessionStorage.setItem('vt', `${x} ${y}`); } catch {}
+});
 
 /* Videos: no browser control bar at rest, one Play pill instead; the bar comes back once the video plays.
    Without JavaScript the native controls stay. */
@@ -77,6 +132,16 @@ for (const v of document.querySelectorAll('video[controls]')) {
   };
   play.addEventListener('click', start);
   v.addEventListener('click', () => { if (!v.controls) start(); }); // the whole poster starts it, not only the pill
+}
+
+/* Buttons: the hover circle, with its own copy of the label, opens from where the pointer came in and closes toward where it leaves (site.css, Buttons). */
+for (const b of document.querySelectorAll('.btn')) {
+  b.dataset.label = b.textContent.trim();
+  for (const type of ['pointerenter', 'pointerleave']) b.addEventListener(type, e => {
+    const r = b.getBoundingClientRect();
+    b.style.setProperty('--x', `${e.clientX - r.left}px`);
+    b.style.setProperty('--y', `${e.clientY - r.top}px`);
+  });
 }
 
 /* FAQ: a link to a question (faqs.html#tickets) opens that question. */
