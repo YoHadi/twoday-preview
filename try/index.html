@@ -69,7 +69,7 @@
   /* motion moves like Val's pin, two verbs only, with the same curves as the site (deploy/site.css): drop and land (--ease-pin: falls under
      gravity, touches down at 55% of its time, gives 2.7%, settles; --ease-spring for small moves), and open from the dot (--ease-open: a circle
      from a point, slow at first so the dot is seen). Press, hover and small moves, panels and page change; the cubic-beziers are the fallback where linear() is not supported */
-  --t1: 120ms; --t2: 240ms; --t3: 420ms; --d-rain: 520ms; --move: cubic-bezier(.32, .72, 0, 1); --ease-open: cubic-bezier(.6, 0, .2, 1);
+  --t1: 120ms; --t2: 240ms; --t3: 420ms; --d-rain: 520ms; --move: cubic-bezier(.32, .72, 0, 1); --ease-open: cubic-bezier(.33, 0, .15, 1);
   --ease-pin: cubic-bezier(.55, 0, .6, 1.3); --ease-spring: cubic-bezier(.34, 1.2, .64, 1);
 }
 @supports (transition-timing-function: linear(0, 1)) { :root {
@@ -90,10 +90,13 @@ button:active, .btn:active, .pill:active { transform: scale(.96); }
 @keyframes open { from { clip-path: circle(var(--o0, 0px) at var(--o)); } to { clip-path: circle(var(--or, calc(142% + 32px)) at var(--o)); } }
 @keyframes fade { from { opacity: 0; } }
 * { box-sizing: border-box; }
-html, body { height: 100%; margin: 0; overflow: hidden; background: var(--white); color: var(--ink);
+/* sky behind Safari's toolbars, as on the site's own pages (body background in site.css) */
+html, body { height: 100%; margin: 0; overflow: hidden; background: var(--sky); color: var(--ink);
   font: 14px/1.45 Inter, system-ui, sans-serif; }
 body { display: flex; flex-direction: column; }
 button { font: inherit; color: inherit; cursor: pointer; }
+/* no double-tap page zoom (iPhone Safari): a quick second tap on + zoomed the page; MapLibre still handles pinch on its own canvas */
+button, #stage, #bar { touch-action: manipulation; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 /* cloud from the first frame, so the cross fade from the site lands on the loading cover, never on white */
 #stage { position: relative; flex: 1; min-height: 0; background: var(--cloud); }
@@ -155,7 +158,7 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
   background: var(--cloud); animation: fade var(--t2) var(--move); }
 /* lifting, a hole opens from the pin's dot (--dot, set by coverUp) as the pins rain out from the centre; without @property it simply goes */
 @property --hole { syntax: '<length>'; inherits: false; initial-value: 0px; }
-#cover.lift { pointer-events: none; --hole: 100vmax; transition: --hole 600ms var(--ease-open);
+#cover.lift { pointer-events: none; --hole: 100vmax; transition: --hole 520ms var(--ease-open);
   -webkit-mask: radial-gradient(circle at var(--dot, 50% 50%), transparent var(--hole), #000 calc(var(--hole) + 1px));
   mask: radial-gradient(circle at var(--dot, 50% 50%), transparent var(--hole), #000 calc(var(--hole) + 1px)); }
 /* the pin stands still while the place loads: the line under it says what is happening */
@@ -409,8 +412,9 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
 /* one sign-in sheet for the first-tap prompt and for anything a guest cannot do; centred, since it can open from anywhere */
 #signin { position: fixed; margin: 0; right: auto; bottom: auto; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(340px, calc(100% - 24px)); max-width: none; }
 #signin::backdrop { background: rgba(18, 18, 18, .4); animation: fade 420ms cubic-bezier(.32, .72, 0, 1); } /* older engines give ::backdrop no custom properties */
-#signin[open] { animation: signin var(--t3) var(--move); }
-@keyframes signin { from { opacity: 0; transform: translate(-50%, -50%) scale(.96); } }
+/* it opens from the button that asked for it (--o, --o0, --or set by showSignIn), else from its centre */
+#signin { --o: 50% 50%; }
+#signin[open] { animation: open var(--t3) var(--ease-open); }
 /* the app links grow out of the Get the app button under them */
 #apps { --o: 100% 100%; animation: open var(--t3) var(--ease-open); }
 /* closing fades them out where the browser can keep them shown meanwhile (display allow-discrete); elsewhere they simply go */
@@ -426,11 +430,12 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
 #ask p { margin: 0; }
 #ask .acts { margin-top: 10px; }
 @media (min-width: 720px) { #ask { right: auto; width: 340px; } }
-/* the prompt at the bottom lifts the map buttons above it instead of covering them (on wide screens only Create sits under it) */
-#stage:has(#ask:not([hidden], .up)) #create { bottom: calc(var(--askH) + 24px); }
+/* the prompt at the bottom lifts the map buttons above it instead of covering them (on wide screens only Create sits under it);
+   all three sit 16px above its top edge's resting gap, and slide (translate, a spring) instead of jumping when it goes */
+#create, #locate, .maplibregl-ctrl-top-right { transition: translate var(--t3) var(--ease-spring), transform var(--t1) var(--move), background-color var(--t1) var(--move), color var(--t1) var(--move); }
+#stage:has(#ask:not([hidden], .up)) #create { translate: 0 calc(16px - var(--askH)); }
 @media (max-width: 719px) {
-  #stage:has(#ask:not([hidden], .up)) #locate { bottom: calc(var(--askH) + 24px); }
-  #stage:has(#ask:not([hidden], .up)) .maplibregl-ctrl-top-right { bottom: calc(var(--askH) + 76px); }
+  #stage:has(#ask:not([hidden], .up)) :is(#locate, .maplibregl-ctrl-top-right) { translate: 0 calc(16px - var(--askH)); }
 }
 #t-act .tog { text-decoration: none; }
 /* scripts off: one line and the store links cover the stage instead of a map that never loads */
@@ -452,15 +457,15 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
 /* the open pin stays lifted while its page is open; its shadow stays on the ground and shrinks */
 .pin.open .in { transform: translateY(-6px) scale(1.2); transition: transform var(--t2) var(--ease-spring); }
 .pin.open .in::before { transform: translate(-50%, calc(50% + 5px)) scale(.75); }
-.pin:active .in, .gpin:active .in { transform: scale(.94); }
-.press .in { animation: press var(--t1) var(--move); }
 /* the rain: pins fall from above and land when a place first shows (load, a city, the cover lifting), in a wave out from the centre (drop());
    pins that show up later (zoom, pan, filters) land the short way, and pins taken away lift off */
 .pin, .gpin { --fall: 180px; }
 @media (max-width: 719px) { .pin, .gpin { --fall: 110px; } }
-.drop .in { animation: land var(--d-rain) var(--ease-pin) var(--d, 0ms) backwards; }
+.drop .in { animation: land var(--d-rain) var(--ease-pin) var(--d, 0ms) backwards, squash var(--d-rain) linear var(--d, 0ms) backwards; }
 .pop .in { --fall: 14px; animation: land var(--t2) var(--ease-pin) backwards; }
 .drop .in::before, .pop .in::before { animation: inherit; animation-name: ground; }
+/* PRESS from touch-down (pointerdown adds .press): squashed into the map from the tip in 80ms, held, then springs back; after the landings so a tap during one still answers */
+.press .in { animation: press 600ms var(--move); }
 .gone .in { animation: gone 200ms ease-in forwards; }
 /* queued to drop: all but invisible, and already on their own layers, so the first frame of the drop does not stall painting them */
 .wait .in { opacity: .01; will-change: transform, opacity; }
@@ -468,7 +473,9 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
 /* the same curve and timing as the pin, the other way, so the shadow waits on the ground and grows as the pin comes down */
 @keyframes ground { from { transform: translate(-50%, calc(50% + var(--fall))) scale(.3); } }
 @keyframes gone { to { transform: translateY(-14px); opacity: 0; } }
-@keyframes press { 50% { transform: scale(.94); } }
+/* 53 to 78%: the touchdown at --ease-pin's 55% squashes once at the tip */
+@keyframes squash { 0%, 53% { scale: 1; } 58% { scale: 1.08 .88; } 68% { scale: .97 1.03; } 78%, 100% { scale: 1; } }
+@keyframes press { 13% { scale: 1.08 .88; } 30% { scale: 1.08 .88; animation-timing-function: var(--ease-spring); } }
 /* Locate me: the visitor's pin lands, then one flat ring opens from its tip */
 .me { pointer-events: none; }
 .ring { position: absolute; left: 50%; bottom: var(--tip, 2.5px); width: 120px; height: 120px; margin: 0 0 -60px -60px; border: 2px solid var(--sky);
@@ -484,15 +491,26 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
 .in svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .pin .back { transform: translate(5px, -4px); filter: brightness(.85) saturate(.8); }
 .pin .e { position: absolute; left: 24px; top: 21.6px; transform: translate(-50%, -50%); font-size: 16px; line-height: 1; font-family: var(--emoji); }
-/* category glyphs (glyphs.js) are ink in the white disc; the glyph draws itself as its pin lands, and again when the pin opens */
+/* category glyphs (glyphs.js) in the white disc, in the pin's colours; the glyph draws itself as its pin lands, and again when the pin opens.
+   Sized by its own width attribute (18px), centred on the disc; translate, not transform, so rotate and scale turn it about its centre */
 .g { color: var(--ink); }
-.pin .g { left: 24px; top: 21.6px; width: 16px; height: 16px; transform: translate(-50%, -50%); }
-.drop .g path, .pin.open .g path { stroke-dasharray: 1; animation: draw var(--t2) var(--move) backwards; }
-/* raining, it draws as the pin touches down (55% of the fall) and is done before the landing ends */
-.drop .g path { animation-delay: calc(var(--d, 0ms) + 260ms); }
-.hero .g { width: 52px; fill: none; }
-.hero .g path { stroke-dasharray: 1; animation: draw var(--t3) var(--move) 480ms backwards; }
+.pin .g { left: 24px; top: 21.6px; width: auto; height: auto; translate: -50% -50%; }
+/* Ink lines draw, fills pop from their centre as the lines finish, the glint comes last */
+:is(.drop, .pin.open, .hero) .g path { animation: draw var(--t2) var(--move) var(--gd, 0ms) backwards; }
+:is(.drop, .pin.open, .hero) .g [pathLength] { stroke-dasharray: 1; }
+:is(.drop, .pin.open, .hero) .g :is(.b, .t, .i, .d) { transform-box: fill-box; transform-origin: center;
+  animation: gpop var(--t2) var(--ease-spring) calc(var(--gd, 0ms) + 120ms) backwards; }
+:is(.drop, .pin.open, .hero) .g .gl { animation: fade var(--t1) linear calc(var(--gd, 0ms) + 300ms) backwards; }
+/* raining, it draws as the pin touches down (55% of the fall) */
+.drop .g { --gd: calc(var(--d, 0ms) + 260ms); }
+.hero .g { width: 52px; fill: none; --gd: 480ms; }
 @keyframes draw { from { stroke-dashoffset: 1; opacity: 0; } 30% { opacity: 1; } }
+@keyframes gpop { from { scale: .6; opacity: 0; } }
+/* the goofy part, like the emoji: once after touchdown, on hover and on a touch press the icon wobbles about its centre (rotate and scale only) */
+.pin.drop .g { animation: wobble 420ms ease-in-out calc(var(--d, 0ms) + var(--d-rain) * .55); }
+.pin.pop .g { animation: wobble 420ms ease-in-out calc(var(--t2) * .55); }
+.pin.wob .g { animation: wobble 420ms ease-in-out; }
+@keyframes wobble { 25% { rotate: -10deg; scale: 1.12; } 50% { rotate: 6deg; scale: 1; } 75% { rotate: -3deg; } }
 .n { position: absolute; min-width: 20px; height: 20px; border-radius: 999px; background: var(--ink); box-shadow: 0 0 0 2px #fff;
   color: #fff; font: 700 11px/20px Inter, system-ui, sans-serif; text-align: center; padding: 0 5px; }
 .pin .n { right: -4px; top: -2px; }
@@ -515,7 +533,7 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
 @media (max-width: 719px) { #tracklog { left: 8px; width: calc(100% - 176px); } }
 @media (prefers-reduced-motion: reduce) {
   *, ::backdrop { transition: none !important; animation: none !important; }
-  button:active, .btn:active, .pill:active, .pin:active .in, .gpin:active .in { transform: none; }
+  button:active, .btn:active, .pill:active { transform: none; }
 }
 </style>
 </head>
@@ -888,6 +906,18 @@ function selftest() {
   ok(!old({ ref: Date.now() }) && old({ ref: Date.now() - 601e3 }) && !old(null), 'old(): an answer counts as old after 10 minutes');
   const mp = [{ end: Date.now() - 1 }, { end: Date.now() + 6e4 }, { past: true, end: 0 }, {}];
   ok(markPast(mp, Date.now()) === 1 && mp[0].past && !mp[1].past && !mp[3].past, 'markPast(): an event that has ended since the read is marked past');
+  const gk = l => glyphKey({ kind: 'live', tier: 'live', l });
+  ok(EMOJI_PINS || gk({ genres: ['jazz'], icon_override: '🎤' }) === 'jazz' && gk({ piles: ['games'], subcats: { games: ['basketball'] }, icon_override: '🏒' }) === 'basketball' &&
+    gk({ piles: ['parks'], subcats: { parks: ['citypark'] }, icon_override: '🛝' }) === 'parks' && gk({ icon_override: '🛹', piles: ['parks'] }) === 'skate' &&
+    gk({ interests: ['Jazz'], piles: ['music'] }) === 'jazz', 'icons: genre, then pile.sub, then emoji, interest before pile');
+  ok(GENRES.every(([g]) => pickGlyph(g)) && Object.values(CATS).flat().every(([c, , subs]) => (subs || []).every(([s]) => pickGlyph(c + '.' + s))) &&
+    Object.values(ALIAS2).every(k => own(GLYPH2, k)), 'icons: every genre and every subcategory slot has a drawing, every alias points at one');
+  const near = (a, b) => [1, 3, 5].every(i => Math.abs(parseInt(a.substr(i, 2), 16) - parseInt(b.substr(i, 2), 16)) <= 4);
+  ok(Object.keys(COL).every(t => palOf(COL[t]).every((x, i) => near(x, glyphPal(COL[t])[i]))) && palOf('#FF6B35').every((x, i) => near(x, ['#FF6B35', '#511200', '#FEE0D6'][i])) &&
+    near(palOf('#FFD700')[1], '#352B00') && palOf('#121212')[1] === '#121212', 'icon colours: the OKLCH roles match the worked table, a dark pin is the ink');
+  const sv = glyphSvg('jazz', 18, '#34C759');
+  ok(sv.includes('--base:#34C759;--ink:#00360D') && /<\/g><path class="gl"/.test(sv) && !glyphSvg('parks', 18).includes('rotate') && glyphSvg('basketball', 14).includes('stroke-width="2.25"'),
+    'icon markup: roles as custom properties, the glint outside the lean, thicker below 18px');
   console.log('selftest ok');
 }
 
@@ -1007,7 +1037,7 @@ function pinEl(p, n) {
   const svg = cls => '<svg class="' + cls + '" viewBox="-60 -60 1144 1144" aria-hidden="true"><path d="' + RING + (emo ? '' : DOT) + '" fill="' + pinColor(p) +
     '" ' + stroke + ' stroke-linejoin="round" paint-order="stroke"/>' + (emo ? '<circle cx="512" cy="455" r="295" fill="#fff"/>' : '') + '</svg>';
   inn.innerHTML = (n > 1 ? svg('back') : '') + svg('front');
-  if (gk) inn.insertAdjacentHTML('beforeend', glyphSvg(gk, 16));
+  if (gk) inn.insertAdjacentHTML('beforeend', glyphSvg(gk, 18, pinColor(p)));
   else if (emo) inn.append(make('span', 'e', emo));
   if (n > 1) inn.append(make('span', 'n', n > 9 ? '9+' : String(n)));
   el.append(inn);
@@ -1032,11 +1062,12 @@ function groupPin(w, cnt, n, emo) {
     // radial white gaps keep the same 1.5 px at every size, where angle gaps would taper
     for (const x of sl) s += '<path d="M' + pt(x.a0, ro + .5) + 'L' + pt(x.a0, ro - t - .5) + '" stroke="#fff" stroke-width="1.5"/>';
   }
-  const fs = D * EMO_FS[emo.length - 1];
+  // the marks take the palette of the group's biggest slice
+  const fs = D * EMO_FS[emo.length - 1], big = Object.keys(cnt).reduce((a, c) => cnt[c] > cnt[a] ? c : a, Object.keys(cnt)[0]);
   emo.forEach((e, i) => {
     const [dx, dy] = EMO_AT[emo.length - 1][i];
     // a glyph box a little over the emoji size, since a glyph's drawing stays inside 18 of its 24
-    if (Object.hasOwn(GLYPH, e)) { s += glyphG(e, cx + dx * D, cy + dy * D, fs * 1.15); return; }
+    if (own(GLYPH2, e)) { s += glyphG(e, cx + dx * D, cy + dy * D, fs * 1.15, big); return; }
     s += '<text x="' + (cx + dx * D) + '" y="' + (cy + dy * D) + '" font-size="' + fs + '" text-anchor="middle" dominant-baseline="central"' +
       ' font-family="\'Apple Color Emoji\',\'Segoe UI Emoji\',\'Noto Color Emoji\',sans-serif">' + esc(e) + '</text>';
   });
@@ -1116,15 +1147,23 @@ function render() {
       // motion only on creation, never on a re-render: queued to drop while a place is first filling in, else grow from the tip
       if (!RM) {
         if (dropQ) { dropQ.push(rec); el.classList.add('wait'); } else el.classList.add('pop');
-        // only the pin's own landing or press ends it: the glyph's draw and the shadow's animation bubble up here too
-        el.addEventListener('animationend', e => { if (e.target === el.firstChild && !e.pseudoElement) el.classList.remove('drop', 'pop', 'press'); });
+        // the pin's own animations end its classes (the glyph's draw and the shadow's bubble up here too): press with the pin's,
+        // the landing with the glyph's wobble where there is a glyph (it ends last), else with the pin's
+        el.addEventListener('animationend', e => {
+          if (e.pseudoElement) return;
+          if (e.target === el.firstChild) el.classList.remove('press');
+          if (e.animationName === 'wobble' || e.target === el.firstChild && !el.querySelector('.in > .g')) el.classList.remove('drop', 'pop', 'wob');
+        });
+        // every pin answers the touch-down with a press, before the tap; the icon wobbles on a touch press and on mouse hover
+        el.addEventListener('pointerdown', e => el.classList.add('press', ...e.pointerType === 'mouse' ? [] : ['wob']));
+        el.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') el.classList.add('wob'); });
       }
-      // every pin answers the tap with a press; a group waits for it before the camera moves
-      const fire = () => { if (RM) return rec.tap(); el.classList.add('press'); if (!w.group) return rec.tap(); setTimeout(() => rec.tap(), 120); };
+      // a group waits for its press before the camera moves
+      const fire = () => { if (RM || !w.group) return rec.tap(); setTimeout(() => rec.tap(), 120); };
       el.addEventListener('click', e => { e.stopPropagation(); fire(); });
       el.setAttribute('role', 'button');
       if (w.card) cardOn(el, rec);
-      el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fire(); } });
+      el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!RM) el.classList.add('press'); fire(); } });
       markers.set(k, r = rec);
     } else r.mk.setLngLat(w.ll);
     r.tap = w.tap; r.card = w.card;
@@ -1180,9 +1219,11 @@ function showCard(el, ms) {
   if (x + W > s.width - 8) x = r.left - s.left - 8 - W;
   if (x < 8) { x = Math.min(Math.max(dx - W / 2, 8), s.width - W - 8); y = r.top - s.top - 8 - H; if (y < top0) y = Math.min(r.bottom - s.top + 8, s.height - H - 8); }
   const ox = dx - x, oy = dy - y;
-  card.style.cssText = 'left:' + x + 'px;top:' + y + 'px;--o:' + ox + 'px ' + oy + 'px;--o0:' + Math.hypot(Math.max(0, -ox, ox - W), Math.max(0, -oy, oy - H)) +
-    'px;--or:' + (Math.hypot(Math.max(Math.abs(ox), Math.abs(W - ox)), Math.max(Math.abs(oy), Math.abs(H - oy))) + 32) + 'px';
+  card.style.cssText = 'left:' + x + 'px;top:' + y + 'px;' + openAt(ox, oy, W, H);
 }
+// the open circle's centre (ox, oy, from the box's corner, may lie outside it), its start at the box's nearest point and its end past the farthest corner
+const openAt = (ox, oy, W, H) => '--o:' + ox + 'px ' + oy + 'px;--o0:' + Math.hypot(Math.max(0, -ox, ox - W), Math.max(0, -oy, oy - H)) +
+  'px;--or:' + (Math.hypot(Math.max(Math.abs(ox), Math.abs(W - ox)), Math.max(Math.abs(oy), Math.abs(H - oy))) + 32) + 'px';
 
 // a pin taken away lifts off instead of vanishing; inert meanwhile so it cannot be tapped or tabbed to
 const leave = r => { if (RM) return r.mk.remove(); r.el.classList.add('gone'); r.el.inert = true; setTimeout(() => r.mk.remove(), 200); };
@@ -1449,7 +1490,8 @@ function aimPage() {
   const pg = $('#detail'), r = pg.getBoundingClientRect(), m = map.getContainer().getBoundingClientRect(), q = map.project(pageLL);
   const x = q.x + m.left - r.left, y = q.y + m.top - 24 - r.top;
   pg.style.setProperty('--co', x + 'px ' + y + 'px');
-  pg.style.setProperty('--c0', Math.hypot(Math.max(0, -x, x - r.width), Math.max(0, -y, y - r.height)) + 'px'); // 0 when the dot is inside, as on phones
+  const c0 = Math.hypot(Math.max(0, -x, x - r.width), Math.max(0, -y, y - r.height));
+  pg.style.setProperty('--c0', (c0 && c0 + 24) + 'px'); // 0 when the dot is inside, as on phones; outside (the side panel) a 24px bud shows on the first frame
   pg.style.setProperty('--cr', Math.hypot(Math.max(x, r.width - x), Math.max(y, r.height - y)) + 'px');
 }
 // a person closing the page walks history back to where they opened it; the map stays where they left it
@@ -1743,7 +1785,7 @@ function coverUp(text) {
     if (my !== coverSeq) return;
     const c = cov.getBoundingClientRect(), s = cov.querySelector('svg').getBoundingClientRect();
     cov.style.setProperty('--dot', (s.left + s.width / 2 - c.left) + 'px ' + (s.top + s.height * .444 - c.top) + 'px'); // the dot is at 455 of the pin's 1024
-    cov.classList.add('lift'); drop(); setTimeout(() => { if (my === coverSeq) cov.hidden = true; }, RM ? 0 : 600);
+    cov.classList.add('lift'); drop(); setTimeout(() => { if (my === coverSeq) cov.hidden = true; }, RM ? 0 : 520);
   };
   cov.classList.remove('lift');
   cov.hidden = false;
@@ -1982,8 +2024,13 @@ map.on('moveend', e => {
 let signFrom = null;
 function showSignIn(why, from) {
   signFrom = from || document.activeElement;
+  const s = $('#signin');
   $('#signin .why').hidden = !why;
-  if (!$('#signin').open) $('#signin').showModal();
+  if (!s.open) {
+    s.showModal();
+    const r = s.getBoundingClientRect(), b = signFrom && signFrom !== document.body ? signFrom.getBoundingClientRect() : null;
+    s.style.cssText = b && b.width ? openAt(b.left + b.width / 2 - r.left, b.top + b.height / 2 - r.top, r.width, r.height) : '';
+  }
   $('#signin a').focus();
 }
 function closeSignIn() {
@@ -2003,7 +2050,8 @@ function closeSignIn() {
 $('#create').onclick = e => showSignIn(true, e.currentTarget);
 const hideAsk = () => { $('#ask').hidden = true; map.off('movestart', askMove); };
 // only a move the person made: the map also fires movestart when the stage resizes (the bar coming back as the details page closes)
-const askMove = e => { if (e.originalEvent || e.user || map.scrollZoom.isActive()) hideAsk(); };
+// the + and - buttons excepted: hiding the prompt drops the buttons it lifted, so a quick second tap landed on the map
+const askMove = e => { if ((e.originalEvent || e.user || map.scrollZoom.isActive()) && !e.originalEvent?.target?.closest?.('.maplibregl-ctrl')) hideAsk(); };
 // placed away from the tap: at the bottom, or under the toolbar when the tap was low enough for the prompt to cover it
 let askHeld = null; // the tap's y while the prompt waits for the details page it opened to close
 function showAsk(y) {
