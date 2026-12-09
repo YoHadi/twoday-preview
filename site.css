@@ -46,6 +46,8 @@
 *, *::before, *::after { box-sizing: border-box; }
 /* the site draws its own press states, so no grey tap box on top */
 a, button, summary, label { -webkit-tap-highlight-color: transparent; }
+/* a long press on what sinks on a press would start iPhone Safari's link preview and text selection over it */
+.btn, .menu-btn, .pin-opt, .rows a, .faq-toc ul a { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 html { -webkit-text-size-adjust: 100%; }
 ::selection { background: var(--sky); color: var(--ink); }
 /* on sky the sky highlight would be invisible */
@@ -133,12 +135,12 @@ h3 { font-size: var(--t-h3); line-height: 1.1; letter-spacing: -.01em; }
 
 /* Buttons: ink pill (primary), white pill (secondary, for sky). No icons, no arrows. */
 .btn { display: inline-block; font: 700 16px/1.2 var(--body); text-decoration: none; text-align: center; border-radius: 999px; padding: 15px 26px; background: var(--ink); color: var(--white); border: 2px solid var(--ink); }
-.btn:hover { background: #2a2a2a; border-color: #2a2a2a; }
+@media (hover: hover) { .btn:hover { background: #2a2a2a; border-color: #2a2a2a; } } /* iPhone Safari keeps :hover after a tap */
 /* text links inside the page: the underline thickens on hover (eased in Motion) */
 main a:not(.btn) { text-decoration-thickness: 1px; }
 @media (hover: hover) { main a:not(.btn):hover { text-decoration-thickness: 3px; } }
 .btn--light { background: var(--white); color: var(--ink); border-color: var(--white); }
-.btn--light:hover { background: var(--cloud); border-color: var(--cloud); }
+@media (hover: hover) { .btn--light:hover { background: var(--cloud); border-color: var(--cloud); } }
 .btns { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
 
 /* Title band: the sky opener of every inner page, left aligned. */
@@ -257,6 +259,10 @@ main a:not(.btn) { text-decoration-thickness: 1px; }
   .map { height: 60vh; min-height: 0; }
   .phone { width: min(280px, 30vh); }
 }
+/* Map page (map.html): the note bar and header, then the map fills the rest of the screen; the page itself never scrolls */
+.map-page { display: flex; flex-direction: column; height: 100svh; height: 100dvh; overflow: hidden; }
+.map-page main { flex: 1; min-height: 0; }
+.map-page .map { height: 100%; min-height: 0; border: 0; border-radius: 0; }
 
 /* Contact block on the splash: real addresses from the live site. */
 .contact { display: grid; gap: 32px; margin-top: 40px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
@@ -456,7 +462,7 @@ main a:not(.btn) { text-decoration-thickness: 1px; }
 /* Touch answers: everything you can press responds at once. */
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
-  .btn { transition: background-color var(--d-press) var(--ease), border-color var(--d-press) var(--ease), scale var(--d-panel) var(--ease-spring), translate var(--d-panel) var(--ease-spring); }
+  .btn { transition: background-color var(--d-press) var(--ease), color var(--d-press) var(--ease), border-color var(--d-press) var(--ease), scale var(--d-panel) var(--ease-spring), translate var(--d-panel) var(--ease-spring); }
   main a:not(.btn) { transition: text-decoration-thickness var(--d-hover) var(--ease); }
   .nav a { transition: background-color var(--d-hover) var(--ease); }
   /* one hover language: a flat fill that appears at once; what sinks on a press springs back on release */
@@ -504,6 +510,13 @@ main a:not(.btn) { text-decoration-thickness: 1px; }
   .btn[data-label]:hover { background: var(--ink); border-color: var(--ink); }
   .btn--light[data-label]:hover { background: var(--white); border-color: var(--white); }
   .vid > .btn:hover { border-color: var(--white); }
+}
+/* touch screens: the circle fills under the label, which changes colour, instead of over a second copy of it (that copy rendered wrong in iPhone Safari) */
+@media (hover: none) and (prefers-reduced-motion: no-preference) {
+  .btn { isolation: isolate; }
+  .btn[data-label]::after { content: ""; z-index: -1; }
+  .btn.is-down { color: var(--ink); }
+  .btn--light.is-down { color: var(--white); }
 }
 
 /* Touch answers on a phone too: a press shows what hover shows a pointer, at once (site.js makes iPhone Safari apply :active) */
@@ -582,8 +595,8 @@ main a:not(.btn):active { text-decoration-thickness: 3px; }
   .enter .o-fall::after { content: ""; position: absolute; left: 50%; top: calc(50% - .05em); width: 6em; aspect-ratio: 1; translate: -50% -50%; border: 3px solid var(--white); border-radius: 50%; opacity: 0; --ring-from: .15; animation: ring 900ms var(--ease) var(--t-impact), ring-fade 900ms ease-in var(--t-impact); }
   /* a faint ø marks the landing spot while the pin is still above the screen */
   .enter .hero:has(.o-fall) .o::before { opacity: .22; }
-  .enter .stage .map { animation: open-map 800ms var(--ease-open) var(--t-impact) backwards; }
-  @media (max-width: 640px) { .enter .stage .map { animation-duration: 700ms; } }
+  .enter .map { animation: open-map 800ms var(--ease-open) var(--t-impact) backwards; }
+  @media (max-width: 640px) { .enter .map { animation-duration: 700ms; } }
   /* the phone lands once the map's circle has passed it */
   .enter .stage .phone { --fall: -96px; animation: fall-in var(--d-land) var(--ease-pin) calc(var(--t-impact) + 300ms) backwards; }
   @media (max-width: 640px) { .enter .stage .phone { --fall: -48px; } }

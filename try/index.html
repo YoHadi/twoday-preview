@@ -150,6 +150,7 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
 #qmsg:empty { display: none; }
 #cities .pill { flex: none; }
 /* expand to the full page when embedded; back to the site when already full page */
+#full[hidden] { display: none; }
 #full { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; margin-left: auto; color: var(--ink); }
 #full svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
@@ -423,20 +424,13 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
 #apps[hidden], #ask[hidden], #signin:not([open]), #signin:not([open])::backdrop { opacity: 0; pointer-events: none; }
 #signin p.why { font-weight: 700; }
 #signin .textbtn { display: block; margin: 6px auto -6px; }
-/* the first-tap prompt: compact, never a wall, and placed away from the spot that was tapped */
-#ask { position: absolute; z-index: 7; left: 12px; right: 12px; bottom: 12px; padding: 14px 16px 10px; background: var(--white);
-  border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--float); --o: 50% 100%; animation: open var(--t3) var(--ease-open); }
-#ask.up { bottom: auto; top: var(--top, 12px); --o: 50% 0; }
+/* the first-tap prompt: compact, never a wall, always just under the toolbar, so it never covers or moves the map buttons */
+#ask { position: absolute; z-index: 7; left: 12px; right: 12px; top: var(--top, 12px); padding: 14px 16px 10px; background: var(--white);
+  border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--float); --o: 50% 0; animation: open var(--t3) var(--ease-open); }
 #ask p { margin: 0; }
 #ask .acts { margin-top: 10px; }
 @media (min-width: 720px) { #ask { right: auto; width: 340px; } }
-/* the prompt at the bottom lifts the map buttons above it instead of covering them (on wide screens only Create sits under it);
-   all three sit 16px above its top edge's resting gap, and slide (translate, a spring) instead of jumping when it goes */
 #create, #locate, .maplibregl-ctrl-top-right { transition: translate var(--t3) var(--ease-spring), transform var(--t1) var(--move), background-color var(--t1) var(--move), color var(--t1) var(--move); }
-#stage:has(#ask:not([hidden], .up)) #create { translate: 0 calc(16px - var(--askH)); }
-@media (max-width: 719px) {
-  #stage:has(#ask:not([hidden], .up)) :is(#locate, .maplibregl-ctrl-top-right) { translate: 0 calc(16px - var(--askH)); }
-}
 #t-act .tog { text-decoration: none; }
 /* scripts off: one line and the store links cover the stage instead of a map that never loads */
 #nojs { position: absolute; inset: 0; z-index: 9; display: grid; place-content: center; justify-items: center; gap: 10px; padding: 24px;
@@ -971,6 +965,8 @@ if (new URLSearchParams(location.search).get('selftest') === '1') selftest();
 // ---------- map ----------
 // embedded in the landing page's iframe, or opened directly as the full Map page
 const EMBED = window.self !== window.top;
+// embedded in the site's own Map page (map.html): a full page under the site header, so it moves and looks like the full page
+const PAGE = EMBED && (() => { try { return /\/map(\.html)?$/.test(top.location.pathname); } catch (e) { return false; } })();
 // positron recoloured, quiet to fuller; all pale enough that sky and green pins stay the loudest thing on the map
 const BASE = {
   a: { background: '#F3F4F1', water: '#D6E8EF', park: '#E0ECDB', wood: '#E3EDDF', building: '#E9EAE6' },
@@ -988,7 +984,7 @@ try {
     container: 'map', style: OWN || 'https://tiles.openfreemap.org/styles/positron',
     center: [CITIES[CITY0][2], CITIES[CITY0][1]], zoom: 13.5, minZoom: 9.5, hash: 'map', // the hash carries the view (and the open pin) to the full page and to shared links
     attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false,
-    cooperativeGestures: EMBED // embedded, the page scrolls past the map; full page, one finger and the wheel move it
+    cooperativeGestures: EMBED && !PAGE // embedded, the page scrolls past the map; full page, one finger and the wheel move it
   });
 } catch (e) { $('#count').textContent = 'The map could not load. Please refresh the page.'; throw e; }
 map.once('style.load', () => styled = true);
@@ -1517,7 +1513,7 @@ function closePage() {
 function hidePage() {
   const pg = $('#detail');
   pg.classList.remove('out'); pg.inert = false; pg.hidden = true;
-  if (askHeld != null) { const y = askHeld; askHeld = null; showAsk(y); } // the first tap prompt waited for the page to close
+  if (askHeld) { askHeld = false; showAsk(); } // the first tap prompt waited for the page to close
 }
 addEventListener('popstate', () => {
   const id = hashPin(location.hash), p = id != null && shown.find(x => String(x.l.id) === id);
@@ -1721,7 +1717,7 @@ async function place(t, how, zoom) {
   const my = ++seq, k = cell(t.lat, t.lng), alive = () => my === seq;
   if (old(cells[k])) delete cells[k];
   here = t; city = t.city || null;
-  syncControls(); hideAsk(); askHeld = null;
+  syncControls(); hideAsk(); askHeld = false;
   if (how === 'jump' && pendingPin != null) { pendingPin = null; nav(false, withPin(location.hash, null), null); } // a shared pin that never loaded goes quietly
   if (how !== 'pan') closePage();
   const arrived = how === 'jump' ? travel(t, zoom) : how === 'start' ? firstCover(t) : () => {};
@@ -1925,15 +1921,16 @@ function meAt(ll) {
   if (dropQ) { dropQ.push({ el, mk: me }); el.classList.add('wait'); } else el.classList.add('drop');
 }
 
-// full screen: embedded, open this page in the top window at the same view; full page, the logo and this button go back to the site
+// full screen: embedded on the splash, open the site's Map page at the same view; full page, the logo and this button go back to the site
 {
   const full = $('#full'), icon = d => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>';
-  if (EMBED) {
+  if (PAGE) { full.remove(); $('#logo').parentElement.remove(); } // the site header around it already has the logo and the way back
+  else if (EMBED) {
     full.innerHTML = icon('M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5');
     full.target = '_top';
     full.setAttribute('aria-label', 'Open the map full screen');
-    full.onclick = () => { full.href = location.href; }; // the hash holds the current view
-    full.href = location.href;
+    full.onclick = () => { full.href = '../map.html' + location.hash; }; // the hash holds the current view
+    full.href = '../map.html' + location.hash;
     // shortcut: on Wix the embed has no page URL of its own to open, so there is no button there; add one once the map has its own Wix page
     full.hidden = !!window.BRIDGE;
   } else {
@@ -2050,21 +2047,17 @@ function closeSignIn() {
 $('#create').onclick = e => showSignIn(true, e.currentTarget);
 const hideAsk = () => { $('#ask').hidden = true; map.off('movestart', askMove); };
 // only a move the person made: the map also fires movestart when the stage resizes (the bar coming back as the details page closes)
-// the + and - buttons excepted: hiding the prompt drops the buttons it lifted, so a quick second tap landed on the map
+// the + and - buttons excepted: zooming in or out is still looking around the same spot
 const askMove = e => { if ((e.originalEvent || e.user || map.scrollZoom.isActive()) && !e.originalEvent?.target?.closest?.('.maplibregl-ctrl')) hideAsk(); };
-// placed away from the tap: at the bottom, or under the toolbar when the tap was low enough for the prompt to cover it
-let askHeld = null; // the tap's y while the prompt waits for the details page it opened to close
-function showAsk(y) {
-  if (pageOpen()) { askHeld = y; return; } // never on top of what the tap just opened
+let askHeld = false; // the prompt waits for the details page the tap opened to close
+function showAsk() {
+  if (pageOpen()) { askHeld = true; return; } // never on top of what the tap just opened
   const ask = $('#ask'), s = $('#stage').getBoundingClientRect();
   ask.querySelector('p').replaceChildren(make('strong', null, 'Got a TwøDay account?'), ' It works in the app. Here you can keep exploring as a guest.');
   ask.hidden = false;
   map.on('movestart', askMove); // it steps aside as soon as the person moves on; a search, shortcut or Locate me hides it in place()
-  $('#stage').style.setProperty('--askH', ask.offsetHeight + 'px'); // phone: the map buttons lift above it
   track(evRow('signin_prompt', { action: 'shown' }));
-  const low = y > s.bottom - ask.offsetHeight - 24;
-  ask.classList.toggle('up', low);
-  if (low) ask.style.setProperty('--top', ($('#tools').getBoundingClientRect().bottom - s.top + 8) + 'px');
+  ask.style.setProperty('--top', ($('#tools').getBoundingClientRect().bottom - s.top + 8) + 'px');
 }
 $('#ask-in').onclick = () => { hideAsk(); track(evRow('signin_prompt', { action: 'signin' })); showSignIn(false); };
 $('#ask-out').onclick = () => { hideAsk(); track(evRow('signin_prompt', { action: 'guest' })); };
@@ -2074,11 +2067,11 @@ $('#ask-out').onclick = () => { hideAsk(); track(evRow('signin_prompt', { action
   let asked = false;
   if (TRACK_URL) { asked = true; try { asked = !!sessionStorage.getItem('td_asked'); } catch (e) {} }
   // capture phase and no preventDefault: the tap still opens the pin or moves the map; the prompt comes after it has done its job
-  if (!asked) $('#map').addEventListener('click', e => {
+  if (!asked) $('#map').addEventListener('click', () => {
     if (asked) return;
     asked = true;
     if (TRACK_URL) try { sessionStorage.setItem('td_asked', '1'); } catch (er) {}
-    setTimeout(() => showAsk(e.clientY), 400);
+    setTimeout(showAsk, 400);
   }, true);
 }
 

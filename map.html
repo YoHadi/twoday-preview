@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Map | TwøDay</title>
+<meta name="description" content="The TwøDay live map: events, activities and recreation near you in the next 48 hours. No download needed.">
+<link rel="icon" type="image/png" href="img/twoday_icon_favicon_favicon_32x32_1.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Map | TwøDay">
+<meta property="og:description" content="The TwøDay live map: events, activities and recreation near you in the next 48 hours. No download needed.">
+<meta property="og:image" content="https://yohadi.github.io/twoday-preview/img/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="site.css">
+<script src="site.js" defer></script>
+<script>{ /* the opening plays when the page is shown, not while prerendered; a page reached by a link opens as a circle from the click instead (site.css) */
+  const d = document.documentElement, go = () => d.classList.add('enter');
+  if (!('onpagereveal' in window)) document.prerendering ? addEventListener('prerenderingchange', go, { once: true }) : go();
+  addEventListener('pagereveal', e => {
+    const w = innerWidth, h = innerHeight;
+    // storage blocked (cookies off, a sandbox): no click point, so the circle opens from the top centre
+    let p = null; try { p = sessionStorage.getItem('vt'); sessionStorage.removeItem('vt'); } catch {}
+    if (!e.viewTransition) return go();
+    const [x, y] = p ? p.split(' ').map(Number) : [w / 2, 0];
+    d.style.setProperty('--vt-x', x + 'px'); d.style.setProperty('--vt-y', y + 'px');
+    d.style.setProperty('--vt-r', Math.hypot(Math.max(x, w - x), Math.max(y, h - y)) + 'px');
+  });
+}</script>
+<script type="speculationrules">{"prerender": [{"where": {"and": [{"href_matches": "/*"}, {"not": {"href_matches": ["/try", "/try/*", "/*/try", "/*/try/*", "/map", "/map.html", "/*/map", "/*/map.html"]}}, {"not": {"selector_matches": "a[href^='index.html']"}}]}, "eagerness": "moderate"}]}</script>
+<noscript><style>@media (max-width: 1079px) { .site-header { position: relative; } .menu-btn { display: none; } .site-header .wrap { flex-wrap: wrap; } .nav { position: static; clip-path: none; visibility: visible; flex-basis: 100%; max-height: none; background: none; border: 0; } .nav ul { padding: 0 0 16px; } .nav a { border-color: rgb(18 18 18 / .15); } }</style></noscript>
+</head>
+<body class="map-page">
+<a class="skip" href="#main">Skip to content</a>
+<div class="note">Preview of the proposed twoday.live update. This is not the live site.</div>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html"><img src="img/twoday_logo_2.svg" alt="TwøDay home" width="135" height="30"></a>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
+    <nav class="nav" id="nav" aria-label="Main">
+      <ul>
+        <li><a href="home.html">HØME</a></li>
+        <li><a href="map.html" aria-current="page">MAP</a></li>
+        <li><a href="download.html">DØWNLOAD</a></li>
+        <li><a href="discover.html">DISCØVER</a></li>
+        <li><a href="connect.html">CØNNECT</a></li>
+        <li><a href="explore.html">EXPLØRE</a></li>
+        <li><a href="faqs.html">FAQS</a></li>
+      </ul>
+    </nav>
+    <a class="btn" href="download.html">Get the app</a>
+  </div>
+</header>
+
+<main id="main">
+  <iframe class="map" data-src="try/index.html" title="The TwøDay map" allow="geolocation; fullscreen"></iframe>
+  <!-- a view or pin carried in this page's hash goes on to the map -->
+  <script>document.querySelector('.map').dataset.src += location.hash;</script>
+  <noscript><iframe class="map" src="try/index.html" title="The TwøDay map" allow="geolocation; fullscreen"></iframe></noscript>
+</main>
+</body>
+</html>

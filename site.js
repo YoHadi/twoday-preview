@@ -81,26 +81,30 @@ for (const h of motion && !late ? document.querySelectorAll('.hero h1, .title h1
    a photo or closer when half of it is on screen, so its dot is seen. A list or photo already on screen is marked .at-open
    and goes with the opening instead (site.css, On screen at load); a closer already on screen stays still. */
 if (window.IntersectionObserver && motion) {
-  let first = true;
   const see = innerWidth <= 640 ? .35 : .5;
-  const io = new IntersectionObserver(entries => {
-    for (const e of entries) {
-      // seen: 35% (phones) or 50% of the photo, or of the area when the photo is taller than it
-      const seen = e.intersectionRect.height >= see * Math.min(e.boundingClientRect.height, (e.rootBounds || { height: innerHeight }).height); // rootBounds is null in a cross-origin frame
-      // the first report comes after any jump to a #link or restored scroll: anything on screen by then goes at once
-      if (!(first && e.boundingClientRect.top < innerHeight) && !(e.isIntersecting && (e.target.matches('.rule-wait') || seen))) continue;
-      e.target.classList.add('drawn');
-      io.unobserve(e.target);
-    }
-    first = false;
-    // every 5%, so a photo taller than the area is checked again as it scrolls in
-  }, { rootMargin: '0px 0px -25% 0px', threshold: Array.from({ length: 21 }, (_, i) => i / 20) });
+  // lists count from a quarter up the screen; photos and closers against the whole screen, so one mostly on screen near the bottom still opens
+  const watch = rootMargin => {
+    let first = true;
+    return new IntersectionObserver((entries, io) => {
+      for (const e of entries) {
+        // seen: 35% (phones) or 50% of the photo, or of the area when the photo is taller than it
+        const seen = e.intersectionRect.height >= see * Math.min(e.boundingClientRect.height, (e.rootBounds || { height: innerHeight }).height); // rootBounds is null in a cross-origin frame
+        // the first report comes after any jump to a #link or restored scroll: anything on screen by then goes at once
+        if (!(first && e.boundingClientRect.top < innerHeight) && !(e.isIntersecting && (e.target.matches('.rule-wait') || seen))) continue;
+        e.target.classList.add('drawn');
+        io.unobserve(e.target);
+      }
+      first = false;
+      // every 5%, so a photo taller than the area is checked again as it scrolls in
+    }, { rootMargin, threshold: Array.from({ length: 21 }, (_, i) => i / 20) });
+  };
+  const lists = watch('0px 0px -25% 0px'), rest = watch('0px');
   // a pair of photos is watched and opened as one (site.css, Photos open from a dot)
   for (const [sel, wait] of [['.biglist, .steps, .rows, .figures__list, .partners__list, .faq, .founders__list', 'rule-wait'], ['.split__media:not(.pair) img, .pair, .faq-toc img, .founders__list img', 'open-wait'], ['.download', 'drop-wait']]) {
     for (const el of document.querySelectorAll(sel)) {
       if (el.getBoundingClientRect().top < innerHeight) { if (wait !== 'drop-wait' && !late) el.classList.add('at-open'); continue; }
       el.classList.add(wait);
-      io.observe(el);
+      (wait === 'rule-wait' ? lists : rest).observe(el);
     }
   }
 }
@@ -108,7 +112,7 @@ if (window.IntersectionObserver && motion) {
 /* The map opens at the pin's touchdown (site.css, Openings). Its page loads only once that opening has finished, so the map's
    start-up never shares the main thread with it (without script a <noscript> frame loads at once), and on load it is told it has landed.
    The map itself waits until half of it is on screen before its pins rain. */
-const map = document.querySelector('.stage .map[data-src]');
+const map = document.querySelector('.map[data-src]');
 if (map) {
   map.addEventListener('load', () => map.src && map.contentWindow.postMessage({ type: 'twoday:land' }, '*'));
   const go = () => { map.src = map.dataset.src; };
@@ -177,8 +181,11 @@ for (const el of document.querySelectorAll('.btn, .menu-btn, .pin-opt, .rows a, 
   let t = 0;
   el.addEventListener('pointerdown', () => { t = performance.now(); el.classList.add('is-down'); });
   const up = () => setTimeout(() => el.classList.contains('go') || el.classList.remove('is-down'), 100 - (performance.now() - t));
-  for (const type of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(type, up);
+  // a touch stays captured by what it started on, and iPhone Safari can end a long press with touch events only, so any of these lets go
+  for (const type of ['pointerup', 'pointercancel', 'pointerleave', 'touchend', 'touchcancel', 'contextmenu', 'dragstart']) el.addEventListener(type, up, { passive: true });
 }
+// the page hidden mid-press (a preview sheet, the app switcher): nothing stays pressed
+addEventListener('visibilitychange', () => { for (const el of document.querySelectorAll('.is-down:not(.go)')) el.classList.remove('is-down'); });
 
 /* FAQ: a link to a question (faqs.html#tickets) opens that question. */
 const openTarget = () => {
