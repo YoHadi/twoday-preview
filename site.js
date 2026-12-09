@@ -45,17 +45,35 @@ const motion = matchMedia('(prefers-reduced-motion: no-preference)').matches;
 const late = document.documentElement.classList.contains('enter') && !document.querySelector('.hero h1, .title h1')?.getAnimations().length;
 
 /* Openings: each opening headline is split into the lines the browser broke it into, so they can drop one by one
-   (site.css, Openings). The plain text comes back once the last line lands, so it rewraps on resize like any text. */
+   (site.css, Openings). The original markup comes back once the last line lands, so it rewraps on resize like any text. */
 for (const h of motion && !late ? document.querySelectorAll('.hero h1, .title h1') : []) {
-  const text = h.textContent;
+  const html = h.innerHTML, text = h.textContent;
   const span = (t, cls) => Object.assign(document.createElement('span'), { textContent: t, className: cls || '' });
+  // phones and tablets: a pin falls into the wordmark's ø (the big hero pin does this on desktops); measured before any line moves
+  const hasO = h.querySelector('.o'), o = innerWidth < 1180 && hasO, at = o && o.getBoundingClientRect(), box = h.parentElement.getBoundingClientRect();
   h.replaceChildren(...text.trim().split(/\s+/).flatMap((w, i) => i ? [' ', span(w)] : [span(w)]));
   const lines = [];
   let top;
   for (const w of h.children) { if (w.offsetTop !== top) lines.push([]), top = w.offsetTop; lines.at(-1).push(w.textContent); }
-  h.replaceChildren(...lines.map((l, i) => { const ln = span(l.join(' ') + (i < lines.length - 1 ? ' ' : ''), 'ln'); ln.style.setProperty('--i', i); return ln; }));
+  h.replaceChildren(...lines.map((l, i) => {
+    const ln = span('', 'ln'), inner = span('');
+    // the ø stays drawn as the pin while its line drops
+    inner.append(...(l.join(' ') + (i < lines.length - 1 ? ' ' : '')).split(/([øØ])/).map((t, j) => j % 2 && hasO ? span(t, 'o') : t));
+    ln.style.setProperty('--i', i);
+    ln.append(inner);
+    return ln;
+  }));
   h.classList.add('lines-split');
-  h.addEventListener('animationend', e => { if (e.target === h.lastChild) h.textContent = text; });
+  h.addEventListener('animationend', e => { if (e.target === h.lastChild.firstChild) h.innerHTML = html; });
+  if (!o) continue;
+  const pin = span('', 'o-fall');
+  pin.setAttribute('aria-hidden', 'true');
+  pin.style.cssText = `left:${at.left - box.left}px;top:${at.top - box.top}px;width:${at.width}px;height:${at.height}px;font-size:${getComputedStyle(h).fontSize}`;
+  // the pin falls with the last line so its slot is never seen empty; touchdown 385ms into the fall, the map opens then too (site.css --t-impact)
+  document.documentElement.style.setProperty('--t-impact', `${(lines.length - 1) * 60 + 385}ms`);
+  h.after(pin);
+  // gone once its ring has faded: the static ø pin underneath is in the same place
+  pin.addEventListener('animationend', e => e.animationName === 'ring-fade' && pin.remove());
 }
 
 /* Lines draw, photos open and pins drop: a ruled list, content photo or sky closer below the screen at load waits
@@ -64,18 +82,21 @@ for (const h of motion && !late ? document.querySelectorAll('.hero h1, .title h1
    and goes with the opening instead (site.css, On screen at load); a closer already on screen stays still. */
 if (window.IntersectionObserver && motion) {
   let first = true;
+  const see = innerWidth <= 640 ? .35 : .5;
   const io = new IntersectionObserver(entries => {
     for (const e of entries) {
-      // a photo taller than twice the area counts once it fills half of it
-      const half = e.intersectionRatio >= .5 || e.intersectionRect.height >= e.rootBounds.height / 2;
+      // seen: 35% (phones) or 50% of the photo, or of the area when the photo is taller than it
+      const seen = e.intersectionRect.height >= see * Math.min(e.boundingClientRect.height, (e.rootBounds || { height: innerHeight }).height); // rootBounds is null in a cross-origin frame
       // the first report comes after any jump to a #link or restored scroll: anything on screen by then goes at once
-      if (!(first && e.boundingClientRect.top < innerHeight) && !(e.isIntersecting && (e.target.matches('.rule-wait') || half))) continue;
+      if (!(first && e.boundingClientRect.top < innerHeight) && !(e.isIntersecting && (e.target.matches('.rule-wait') || seen))) continue;
       e.target.classList.add('drawn');
       io.unobserve(e.target);
     }
     first = false;
-  }, { rootMargin: '0px 0px -25% 0px', threshold: [0, .5] });
-  for (const [sel, wait] of [['.biglist, .steps, .rows, .figures__list, .partners__list, .faq, .founders__list', 'rule-wait'], ['.split__media img, .pair img, .faq-toc img', 'open-wait'], ['.download', 'drop-wait']]) {
+    // every 5%, so a photo taller than the area is checked again as it scrolls in
+  }, { rootMargin: '0px 0px -25% 0px', threshold: Array.from({ length: 21 }, (_, i) => i / 20) });
+  // a pair of photos is watched and opened as one (site.css, Photos open from a dot)
+  for (const [sel, wait] of [['.biglist, .steps, .rows, .figures__list, .partners__list, .faq, .founders__list', 'rule-wait'], ['.split__media:not(.pair) img, .pair, .faq-toc img, .founders__list img', 'open-wait'], ['.download', 'drop-wait']]) {
     for (const el of document.querySelectorAll(sel)) {
       if (el.getBoundingClientRect().top < innerHeight) { if (wait !== 'drop-wait' && !late) el.classList.add('at-open'); continue; }
       el.classList.add(wait);
@@ -84,15 +105,15 @@ if (window.IntersectionObserver && motion) {
   }
 }
 
-/* The map opens at the pin's touchdown (site.css, Openings) and is told when it has, again on load if it was not ready yet.
+/* The map opens at the pin's touchdown (site.css, Openings). Its page loads only once that opening has finished, so the map's
+   start-up never shares the main thread with it (without script a <noscript> frame loads at once), and on load it is told it has landed.
    The map itself waits until half of it is on screen before its pins rain. */
-const map = document.querySelector('.stage .map');
+const map = document.querySelector('.stage .map[data-src]');
 if (map) {
-  let landed = false;
-  const land = () => { landed = true; map.contentWindow?.postMessage({ type: 'twoday:land' }, '*'); };
-  map.addEventListener('load', () => landed && land());
+  map.addEventListener('load', () => map.src && map.contentWindow.postMessage({ type: 'twoday:land' }, '*'));
+  const go = () => { map.src = map.dataset.src; };
   // a frame in, the head script has decided whether the opening plays (.enter)
-  requestAnimationFrame(() => Promise.all(map.getAnimations().map(a => a.finished)).then(land, land));
+  requestAnimationFrame(() => Promise.all(map.getAnimations().map(a => a.finished)).then(go, go));
 }
 
 /* Page changes open from where the visitor clicked (site.css, Pages open from the dot); the next page's head script reads it.
@@ -107,7 +128,13 @@ addEventListener('click', e => {
   if (head) y = Math.max(y, head.getBoundingClientRect().bottom);
   // storage blocked (cookies off, a sandbox): the next page opens from the top centre instead
   try { sessionStorage.setItem('vt', `${x} ${y}`); } catch {}
+  // a pressed button stays full: the next page opens from the same point
+  a.classList.add('go');
+  // a stopped navigation (Esc, Stop) never replaces the page: let go after a while
+  setTimeout(() => a.classList.remove('go', 'is-down'), 3000);
 });
+// back from the cache: nothing stays pressed
+addEventListener('pageshow', e => { if (e.persisted) for (const a of document.querySelectorAll('.go')) a.classList.remove('go', 'is-down'); });
 
 /* Videos: no browser control bar at rest, one Play pill instead; the bar comes back once the video plays.
    Without JavaScript the native controls stay. */
@@ -134,7 +161,7 @@ for (const v of document.querySelectorAll('video[controls]')) {
   v.addEventListener('click', () => { if (!v.controls) start(); }); // the whole poster starts it, not only the pill
 }
 
-/* Buttons: the hover circle, with its own copy of the label, opens from where the pointer came in and closes toward where it leaves (site.css, Buttons). */
+/* Buttons: the circle, with its own copy of the label, opens from where the pointer came in (on touch, the finger) and closes toward where it leaves (site.css, Buttons). */
 for (const b of document.querySelectorAll('.btn')) {
   b.dataset.label = b.textContent.trim();
   for (const type of ['pointerenter', 'pointerleave']) b.addEventListener(type, e => {
@@ -142,6 +169,15 @@ for (const b of document.querySelectorAll('.btn')) {
     b.style.setProperty('--x', `${e.clientX - r.left}px`);
     b.style.setProperty('--y', `${e.clientY - r.top}px`);
   });
+}
+
+/* Press: what you can press sinks on touch-down (with reduced motion it only changes colour), not after the finger lifts, and is held at least 100ms so a quick tap shows it (site.css, Press).
+   A scroll that starts on it cancels the press. */
+for (const el of document.querySelectorAll('.btn, .menu-btn, .pin-opt, .rows a, .faq-toc ul a')) {
+  let t = 0;
+  el.addEventListener('pointerdown', () => { t = performance.now(); el.classList.add('is-down'); });
+  const up = () => setTimeout(() => el.classList.contains('go') || el.classList.remove('is-down'), 100 - (performance.now() - t));
+  for (const type of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(type, up);
 }
 
 /* FAQ: a link to a question (faqs.html#tickets) opens that question. */

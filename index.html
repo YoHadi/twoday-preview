@@ -16,7 +16,6 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="site.css">
 <script src="site.js" defer></script>
-<script src="ambient.js" defer></script>
 <script>{ /* the opening plays when the page is shown, not while prerendered; a page reached by a link opens as a circle from the click instead (site.css) */
   const d = document.documentElement, go = () => d.classList.add('enter');
   if (!('onpagereveal' in window)) document.prerendering ? addEventListener('prerenderingchange', go, { once: true }) : go();
@@ -31,7 +30,7 @@
   });
 }</script>
 <script type="speculationrules">{"prerender": [{"where": {"and": [{"href_matches": "/*"}, {"not": {"href_matches": ["/try", "/try/*", "/*/try", "/*/try/*"]}}, {"not": {"selector_matches": "a[href^='index.html']"}}]}, "eagerness": "moderate"}]}</script>
-<noscript><style>@media (max-width: 1079px) { .site-header { position: relative; } .menu-btn { display: none; } .site-header .wrap { flex-wrap: wrap; } .nav { position: static; clip-path: none; visibility: visible; flex-basis: 100%; max-height: none; background: none; border: 0; } .nav ul { padding: 0 0 16px; } .nav a { border-color: rgb(18 18 18 / .15); } }</style></noscript>
+<noscript><style>@media (max-width: 1079px) { .site-header { position: relative; } .menu-btn { display: none; } .site-header .wrap { flex-wrap: wrap; } .nav { position: static; clip-path: none; visibility: visible; flex-basis: 100%; max-height: none; background: none; border: 0; } .nav ul { padding: 0 0 16px; } .nav a { border-color: rgb(18 18 18 / .15); } } .map[data-src] { display: none; }</style></noscript>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -57,10 +56,10 @@
 </header>
 
 <main id="main">
-  <section class="sky hero" data-ambient="#fff">
+  <section class="sky hero">
     <div class="wrap">
       <img class="hero-pin" src="img/twoday_icon_2.svg" alt="" width="460" height="518">
-      <h1>Discover what’s happening near you TwøDay</h1>
+      <h1>Discover what’s happening near you Tw<span class="o">ø</span>Day</h1>
       <p class="lead">Interactive entertainment map. Find live events, activities and recreation over the next 48 hours. Try it right here, no download needed.</p>
       <p class="when" id="when" hidden></p>
       <div class="btns" id="get">
@@ -74,7 +73,8 @@
     <div class="wrap">
       <div class="duo">
         <a class="skip skip--map" href="#demo">Skip the map</a>
-        <iframe class="map" src="try/index.html" title="Try the TwøDay map" allow="geolocation; fullscreen"></iframe>
+        <iframe class="map" data-src="try/index.html" title="Try the TwøDay map" allow="geolocation; fullscreen"></iframe>
+        <noscript><iframe class="map" src="try/index.html" title="Try the TwøDay map" allow="geolocation; fullscreen"></iframe></noscript>
         <figure class="phone" id="demo">
           <video controls playsinline preload="none" aria-label="TwøDay video" poster="media/twoday-demo-portrait-1080.jpg">
             <source src="media/twoday-demo-portrait-1080.mp4" type="video/mp4">
@@ -96,7 +96,7 @@
     </div>
   </section>
 
-  <section class="band band--ink mission" data-ambient aria-labelledby="mission">
+  <section class="band band--ink mission" aria-labelledby="mission">
     <div class="wrap split">
       <div class="mission__text">
         <h2 id="mission">Our mission</h2>
