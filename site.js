@@ -69,8 +69,8 @@ for (const h of motion && !late ? document.querySelectorAll('.hero h1, .title h1
   const pin = span('', 'o-fall');
   pin.setAttribute('aria-hidden', 'true');
   pin.style.cssText = `left:${at.left - box.left}px;top:${at.top - box.top}px;width:${at.width}px;height:${at.height}px;font-size:${getComputedStyle(h).fontSize}`;
-  // the pin falls with the last line so its slot is never seen empty; touchdown 385ms into the fall, the map opens then too (site.css --t-impact)
-  document.documentElement.style.setProperty('--t-impact', `${(lines.length - 1) * 60 + 385}ms`);
+  // the pin falls with the last line so its slot is never seen empty; touchdown at 55% of the fall, the map opens then too (site.css --t-impact)
+  document.documentElement.style.setProperty('--t-impact', `calc(${(lines.length - 1) * 60}ms + var(--d-land) * .55)`);
   h.after(pin);
   // gone once its ring has faded: the static ø pin underneath is in the same place
   pin.addEventListener('animationend', e => e.animationName === 'ring-fade' && pin.remove());
@@ -100,7 +100,7 @@ if (window.IntersectionObserver && motion) {
   };
   const lists = watch('0px 0px -25% 0px'), rest = watch('0px');
   // a pair of photos is watched and opened as one (site.css, Photos open from a dot)
-  for (const [sel, wait] of [['.biglist, .steps, .rows, .figures__list, .partners__list, .faq, .founders__list', 'rule-wait'], ['.split__media:not(.pair) img, .pair, .faq-toc img, .founders__list img', 'open-wait'], ['.download', 'drop-wait']]) {
+  for (const [sel, wait] of [['.biglist, .steps, .rows, .figures__list, .partners__list, .faq, .founders__list', 'rule-wait'], ['.split__media:not(.pair) img, .pair, .faq-toc img, .founders__list img', 'open-wait'], ['.download, .screens', 'drop-wait']]) {
     for (const el of document.querySelectorAll(sel)) {
       if (el.getBoundingClientRect().top < innerHeight) { if (wait !== 'drop-wait' && !late) el.classList.add('at-open'); continue; }
       el.classList.add(wait);

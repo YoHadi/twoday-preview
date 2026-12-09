@@ -69,7 +69,7 @@
   /* motion moves like Val's pin, two verbs only, with the same curves as the site (deploy/site.css): drop and land (--ease-pin: falls under
      gravity, touches down at 55% of its time, gives 2.7%, settles; --ease-spring for small moves), and open from the dot (--ease-open: a circle
      from a point, slow at first so the dot is seen). Press, hover and small moves, panels and page change; the cubic-beziers are the fallback where linear() is not supported */
-  --t1: 120ms; --t2: 240ms; --t3: 420ms; --d-rain: 520ms; --move: cubic-bezier(.32, .72, 0, 1); --ease-open: cubic-bezier(.33, 0, .15, 1);
+  --t1: 120ms; --t2: 240ms; --t3: 420ms; --d-rain: 760ms; --move: cubic-bezier(.32, .72, 0, 1); --ease-open: cubic-bezier(.33, 0, .15, 1);
   --ease-pin: cubic-bezier(.55, 0, .6, 1.3); --ease-spring: cubic-bezier(.34, 1.2, .64, 1);
 }
 @supports (transition-timing-function: linear(0, 1)) { :root {
@@ -474,7 +474,7 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
 .me { pointer-events: none; }
 .ring { position: absolute; left: 50%; bottom: var(--tip, 2.5px); width: 120px; height: 120px; margin: 0 0 -60px -60px; border: 2px solid var(--sky);
   border-radius: 50%; opacity: 0; }
-.me.drop .ring { animation: ring 900ms var(--move) calc(var(--d, 0ms) + 290ms), ring-fade 900ms ease-in calc(var(--d, 0ms) + 290ms); }
+.me.drop .ring { animation: ring 900ms var(--move) calc(var(--d, 0ms) + var(--d-rain) * .55), ring-fade 900ms ease-in calc(var(--d, 0ms) + var(--d-rain) * .55); }
 /* one ring for the site and the map: it spreads fast and fades late */
 @keyframes ring { from { transform: scale(.2); } }
 @keyframes ring-fade { from, 40% { opacity: 1; } to { opacity: 0; } }
@@ -496,7 +496,7 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
   animation: gpop var(--t2) var(--ease-spring) calc(var(--gd, 0ms) + 120ms) backwards; }
 :is(.drop, .pin.open, .hero) .g .gl { animation: fade var(--t1) linear calc(var(--gd, 0ms) + 300ms) backwards; }
 /* raining, it draws as the pin touches down (55% of the fall) */
-.drop .g { --gd: calc(var(--d, 0ms) + 260ms); }
+.drop .g { --gd: calc(var(--d, 0ms) + var(--d-rain) * .5); }
 .hero .g { width: 52px; fill: none; --gd: 480ms; }
 @keyframes draw { from { stroke-dashoffset: 1; opacity: 0; } 30% { opacity: 1; } }
 @keyframes gpop { from { scale: .6; opacity: 0; } }
@@ -1237,7 +1237,7 @@ if (held) {
   if (window.IntersectionObserver) new IntersectionObserver(es => look(es[0].intersectionRatio >= .5), { threshold: .5 }).observe(document.body);
   else look(true);
 }
-// the rain: they land in a wave out from the map centre, --d-rain (520 ms) each, the farthest starting at 600 ms, so all are down by 1120 ms
+// the rain: they land in a wave out from the map centre, --d-rain (760 ms) each, the farthest starting at 800 ms, so all are down by 1560 ms
 function drop() {
   if (held) return void (heldDrop = true);
   const q = dropQ;
@@ -1245,7 +1245,7 @@ function drop() {
   if (!q) return;
   const c = map.project(map.getCenter()), live = q.filter(r => r.el.isConnected);
   const ds = live.map(r => { const p = map.project(r.mk.getLngLat()); return Math.hypot(p.x - c.x, p.y - c.y); }), far = Math.max(1, ...ds);
-  live.forEach((r, i) => { r.el.style.setProperty('--d', Math.round(ds[i] / far * 600) + 'ms'); r.el.classList.replace('wait', 'drop'); });
+  live.forEach((r, i) => { r.el.style.setProperty('--d', Math.round(ds[i] / far * 800) + 'ms'); r.el.classList.replace('wait', 'drop'); });
 }
 // pins shown with no cover over them (a short hop that cleared nothing): the drop waits for the base map to settle, at most 1.2 s
 const dropWhenReady = () => { if (!dropQ) return; if (map.loaded()) return drop(); map.once('idle', drop); setTimeout(drop, 1200); };
