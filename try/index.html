@@ -78,7 +78,6 @@
   --float: 0 4px 18px rgba(18, 18, 18, .12);
   --r: 16px;
   --head: "Helvetica Neue", Helvetica, Arial, sans-serif;
-  --emoji: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
   /* motion moves like Val's pin, two verbs only, with the same curves as the site (deploy/site.css): drop and land (--ease-pin: falls under
      gravity, touches down at 55% of its time, gives 2.7%, settles; --ease-spring for small moves), and open from the dot (--ease-open: a circle
      from a point, slow at first so the dot is seen). Press, hover and small moves, panels and page change; the cubic-beziers are the fallback where linear() is not supported */
@@ -306,7 +305,7 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
 #gcard .gt { font: 700 13px/1.2 var(--head); text-transform: uppercase; margin-bottom: 2px; }
 #gcard .sec { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 6px; }
 #gcard .sw { width: 10px; height: 10px; border-radius: 50%; flex: none; }
-#gcard .e { display: grid; place-items: center; flex: none; width: 18px; font: 15px/1 var(--emoji); }
+#gcard .e { display: grid; place-items: center; flex: none; width: 18px; }
 #gcard .gf { color: var(--soft); }
 
 /* the details page: full height over the map on phones, a tall side panel on wide screens so the map stays in view */
@@ -339,15 +338,12 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
 #detail .back { position: absolute; top: 12px; left: 12px; display: inline-flex; align-items: center; gap: 6px; min-height: 44px;
   padding: 0 16px 0 10px; font-weight: 700; box-shadow: var(--float); }
 #detail .back svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-/* the hero is a block in the pin's colour holding Val's pin and the 3D emoji; a photo, when it loads, covers it */
+/* the hero is a block in the pin's colour holding the 3D emoji; a photo, when it loads, covers it */
 .hero { position: relative; display: grid; place-items: center; aspect-ratio: 16 / 10; overflow: hidden; }
-.hero .mark { position: relative; width: min(40%, 156px); --fall: 40px; animation: land var(--d-rain) var(--ease-pin) 120ms backwards; }
-.hero svg { display: block; width: 100%; fill: var(--white); }
-/* the disc centre sits at 455 of the pin's 1024 */
-.hero .e { position: absolute; left: 50%; top: 44.4%; transform: translate(-50%, -50%); font: 52px/1 var(--emoji); }
-/* a loaded photo opens as a circle from the mark's dot; 75% of the half diagonal reaches the farthest corner of a 16:10 hero */
-.hero > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; clip-path: circle(0 at 50% 44.4%); transition: clip-path var(--t3) var(--ease-open); }
-.hero > img.ok { clip-path: circle(75% at 50% 44.4%); }
+.hero .mark { --fall: 40px; animation: land var(--d-rain) var(--ease-pin) 120ms backwards; }
+/* a loaded photo opens as a circle from the middle; 75% of the half diagonal reaches the farthest corner of a 16:10 hero */
+.hero > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; clip-path: circle(0 at 50% 50%); transition: clip-path var(--t3) var(--ease-open); }
+.hero > img.ok { clip-path: circle(75% at 50% 50%); }
 .badge { position: absolute; left: 16px; bottom: 14px; z-index: 1; padding: 7px 12px; border-radius: 999px; background: var(--ink); color: var(--white);
   font: 700 12px/1 var(--head); text-transform: uppercase; letter-spacing: .04em; }
 .strip { display: flex; gap: 8px; padding: 12px 20px 4px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
@@ -390,7 +386,7 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
 .list li + li { border-top: 1px solid var(--line); }
 .list button { width: 100%; min-height: 48px; text-align: left; display: flex; gap: 12px; align-items: center; background: none;
   border: 0; padding: 10px 0; font-weight: 600; }
-.list .e { flex: none; width: 28px; font-size: 20px; text-align: center; font-family: var(--emoji); }
+.list .e { flex: none; width: 28px; }
 .list .dt { display: block; font-size: 12.5px; font-weight: 400; color: var(--soft); }
 /* what only the app does, said once in brand sky instead of a row of buttons that cannot work here */
 .inapp { margin-top: 28px; background: var(--sky); color: var(--ink); border-radius: var(--r); padding: 16px; }
@@ -453,7 +449,6 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
 .in::after { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: max(100%, 44px); transform: translateX(-50%); } /* slim emoji keep a finger's width to tap */
 .art { position: absolute; inset: 0; transform-origin: inherit; }
 .art img { position: absolute; max-width: none; pointer-events: none; -webkit-user-drag: none; }
-.art .txt { position: absolute; inset: 0; display: grid; place-items: center; font: 36px/1 var(--emoji); }
 /* a group's count: the app's thought bubble, on the right shoulder with two dots rising to it */
 .chip { position: absolute; left: 0; top: 0; pointer-events: none; }
 .chip b { position: absolute; display: grid; place-items: center; transform: translate(-50%, -50%); border-radius: 999px; background: var(--white); color: #14202E;
@@ -493,10 +488,9 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
 /* 53 to 78%: the touchdown at --ease-pin's 55% squashes once at the ground point */
 @keyframes squash { 0%, 53% { scale: 1; } 58% { scale: 1.08 .88; } 68% { scale: .97 1.03; } 78%, 100% { scale: 1; } }
 @keyframes press { 13% { scale: 1.08 .88; } 30% { scale: 1.08 .88; animation-timing-function: var(--ease-spring); } }
-/* Val's pin: where the visitor is, and a listing whose emoji has no tile. Its shadow is drawn here; a tile carries its own */
+/* Val's pin marks only where the visitor is. Its shadow is drawn here; a tile carries its own */
 .val { width: 48px; height: 48px; --gx: 50%; --gy: 95%; margin: -45.5px 0 0 -24px; }
 .val svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.val .e { position: absolute; left: 24px; top: 21.6px; transform: translate(-50%, -50%); font: 16px/1 var(--emoji); }
 .val .art::before { content: ""; position: absolute; left: 50%; bottom: 2.5px; width: 22px; height: 7px; transform: translate(-50%, 50%);
   border-radius: 50%; background: radial-gradient(closest-side, rgba(18, 18, 18, .32), rgba(18, 18, 18, 0)); }
 .val.drop .art::before { animation: ground var(--d-rain) var(--ease-pin) var(--d, 0ms) backwards; }
@@ -1066,7 +1060,14 @@ function mark(el, ll) {
   layer.getPanes().overlayMouseTarget.append(el);
   return m;
 }
-const TILE = await TILES.then(j => j.pins, () => ({})); // no tiles: every pin is Val's, with its emoji
+// an emoji with no tile is drawn as the app draws it (Emoji3DIcon): without its skin tone, else without its ZWJ tail, else as sparkles; never as the system's own glyph
+const SPARKLES = 'emoji_u2728';
+const TILE = await TILES.then(j => j.pins, () => ({ [SPARKLES + '.png']: { y: .8128, L: .6276, n: .8535, vx: .1797, vX: .8281, vy: .1849, vY: .9271 } })); // no manifest: sparkles for all
+function tileOf(p) {
+  const e = emojiOf(p), plain = e.replace(/[\u{1F3FB}-\u{1F3FF}]/gu, '');
+  const name = [e, plain, plain.split('\u200D')[0]].map(tileName).find(n => TILE[n + '.png']) || SPARKLES;
+  return [name, TILE[name + '.png']];
+}
 
 function pinColor(p) {
   const c = p.l.pin_color;
@@ -1075,24 +1076,21 @@ function pinColor(p) {
 
 // the app's renderer: every object drawn the same size whatever its tile (n and L), standing with its base (y) on the spot
 function pinEl(p) {
-  const el = make('div', 'pin'), inn = make('div', 'in'), art = make('div', 'art'), name = tileName(emojiOf(p)), t = TILE[name + '.png'];
+  const el = make('div', 'pin'), inn = make('div', 'in'), art = make('div', 'art'), [name, t] = tileOf(p);
   el.append(inn); inn.append(art);
-  if (!t) { el.classList.add('val'); art.innerHTML = valPin(p); if (emojiOf(p)) art.append(make('span', 'e', emojiOf(p))); return el; }
   const px = PIN * t.n / t.L, gx = (.5 - t.vx) * px, gy = (t.y - t.vy) * px, img = tileImg(name, px);
   el.style.cssText = 'width:' + (t.vX - t.vx) * px + 'px;height:' + (t.vY - t.vy) * px + 'px;margin:' + -gy + 'px 0 0 ' + -gx + 'px;--gx:' + gx + 'px;--gy:' + gy + 'px';
   img.style.left = -t.vx * px + 'px'; img.style.top = -t.vy * px + 'px';
-  img.onerror = () => img.replaceWith(make('span', 'txt', emojiOf(p)));
   art.append(img);
   return el;
 }
-function tileImg(name, px) { const i = make('img'); i.alt = ''; i.width = i.height = px; i.src = 'emoji3d/' + name + '.webp'; return i; }
-const valPin = p => '<svg viewBox="-60 -60 1144 1144" aria-hidden="true"><path d="' + RING + (emojiOf(p) ? '' : DOT) + '" fill="' + pinColor(p) +
-  '" stroke="#fff" stroke-width="95" stroke-linejoin="round" paint-order="stroke"/>' + (emojiOf(p) ? '<circle cx="512" cy="455" r="295" fill="#fff"/>' : '') + '</svg>';
+function tileImg(name, px) { const i = make('img'); i.alt = ''; i.width = i.height = px; i.src = 'emoji3d/' + name + '.webp';
+  i.onerror = () => { i.onerror = null; i.src = 'emoji3d/' + SPARKLES + '.webp'; }; return i; }
 // "+n" for the others in the group. Same numbers as generateStackMarker: all off the tile's size, measured from its visible top and right edge
 function setCount(el, p, n) {
   el.querySelector('.chip')?.remove();
   if (n < 2) return;
-  const t = TILE[tileName(emojiOf(p)) + '.png'] || { n: 1, L: 1, vX: .95, vx: .05 }, px = PIN * t.n / t.L, r = px * .132, h = r * 1.7, text = '+' + (n - 1);
+  const t = tileOf(p)[1], px = PIN * t.n / t.L, r = px * .132, h = r * 1.7, text = '+' + (n - 1);
   const gx = (.5 - t.vx) * px, vr = (t.vX - .5) * px, w = Math.max(h, text.length * r * .64 + r * 1.15), ax = gx + vr * .55 + w * .12, ay = -h * .62, fx = gx + vr * .1, fy = px * .02;
   const c = make('span', 'chip'), b = make('b', null, text);
   b.style.cssText = 'left:' + ax + 'px;top:' + ay + 'px;min-width:' + w + 'px;height:' + h + 'px;font-size:' + r * 1.04 + 'px';
@@ -1106,12 +1104,9 @@ function setCount(el, p, n) {
 }
 // the pin's tile centred in a box of px, for the details page, lists and a group's card
 function markEl(p, px) {
-  const s = make('span', 'e'), name = tileName(emojiOf(p)), t = TILE[name + '.png'];
-  if (!t) { s.textContent = emojiOf(p); return s; }
-  const d = px * .86 / t.L, box = make('span', 't3'), img = tileImg(name, d);
+  const s = make('span', 'e'), [name, t] = tileOf(p), d = px * .86 / t.L, box = make('span', 't3'), img = tileImg(name, d);
   box.style.width = box.style.height = px + 'px';
   img.style.left = (px - d) / 2 + 'px'; img.style.top = px / 2 - (t.vy + t.vY) / 2 * d + 'px';
-  img.onerror = () => box.replaceWith(emojiOf(p));
   box.append(img); s.append(box);
   return s;
 }
@@ -1564,12 +1559,11 @@ function openDetail(p, how) {
   const links = linkList(l.links), site = safeUrl(l.website), pics = photoList(l.images), col = pinColor(p);
   const main = p.kind === 'live' ? links[0] || safeUrl(l.ticket_url) || site : site, guest = !!main && GUEST.test(main);
   showPage(name, toList, pg => {
-    // hero: a block in the pin's colour with Val's pin and the 3D emoji, which is what stays when there is no photo or it fails
+    // hero: a block in the pin's colour with the 3D emoji, which is what stays when there is no photo or it fails
     const hero = make('div', 'hero');
     hero.style.background = col;
     const mark = make('div', 'mark');
-    mark.innerHTML = '<svg viewBox="0 0 1024 1024" aria-hidden="true"><path d="' + RING + '"/><circle cx="512" cy="455" r="295"/></svg>';
-    mark.append(markEl(p, 84));
+    mark.append(markEl(p, 140));
     hero.append(mark);
     // the app's badges: FREE ENTRY for one of our guest lists, else TOP PICK for a promoted pin
     if (guest || p.promo) hero.append(make('span', 'badge', guest ? 'Free entry' : 'Top pick'));
@@ -1933,9 +1927,10 @@ $('#locate').onclick = () => {
 let me = null;
 function meAt(ll) {
   if (me) me.remove();
-  const el = pinEl({ promo: false, tier: 'live', l: { pin_color: '#121212' } });
-  el.classList.add('me'); el.setAttribute('aria-hidden', 'true'); el.style.zIndex = 3e6;
-  el.firstChild.prepend(make('i', 'ring'));
+  const el = make('div', 'pin val me');
+  el.innerHTML = '<div class="in"><i class="ring"></i><div class="art"><svg viewBox="-60 -60 1144 1144" aria-hidden="true"><path d="' + RING + DOT +
+    '" fill="#121212" stroke="#fff" stroke-width="95" stroke-linejoin="round" paint-order="stroke"/></svg></div></div>';
+  el.setAttribute('aria-hidden', 'true'); el.style.zIndex = 3e6;
   me = mark(el, ll);
   if (RM) return;
   if (dropQ) { dropQ.push({ el, mk: me }); el.classList.add('wait'); } else el.classList.add('drop');
