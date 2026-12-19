@@ -1061,22 +1061,32 @@ function mark(el, ll) {
   layer.getPanes().overlayMouseTarget.append(el);
   return m;
 }
-// which tile a listing gets: the app's table (places.json) in the app's order, never the system's own glyph
+// which tile a listing gets: the app's table (places.json) in the app's order (lib/core/services/place_tiles.dart), never the system's own glyph
 const SPARKLES = 'emoji_u2728';
 const TILE = await TILES.then(j => j.pins, () => ({ [SPARKLES + '.png']: { y: .8128, L: .6276, n: .8535, vx: .1797, vX: .8281, vy: .1849, vY: .9271 } })); // no manifest: sparkles for all
 const PLACE = await PLACES.catch(() => ({ events: {}, recreation: {}, emoji: {}, keywords: {} })); // no table: the listing's own emoji decides
-// whole words, the longest phrase first
-const WORDS = Object.entries(PLACE.keywords).sort((a, b) => b[0].length - a[0].length)
-  .map(([k, f]) => [k, new RegExp('(?<![\\p{L}\\p{N}])' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}\\p{N}])', 'u'), f]);
+const longest = (a, b) => b.length - a.length;
+const WORDS = new RegExp('(?<!\\w)(?:' + Object.keys(PLACE.keywords).sort(longest).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?!\\w)', 'g');
+// an emoji's tile: its own, else without its skin tone, else without its ZWJ tail
+function emojiTile(e) {
+  const plain = e.replace(/[\u{1F3FB}-\u{1F3FF}]/gu, '');
+  return [e, plain, plain.split('\u200D')[0]].map(x => tileName(x) + '.png').find(f => TILE[f]);
+}
+// the emoji set on a highlight that is still running
+function promoEmoji(l) {
+  const e = String(l.promo?.emoji ?? '').trim();
+  return /^#?[0-9a-f]{6}$/i.test(l.promo?.color) && !(Date.parse(l.promo.until) <= Date.now()) && e.length <= 16 && !/[A-Za-z0-9<>{}]/.test(e) ? e : '';
+}
 function tileFor(p) {
-  const l = p.l, e = emojiOf(p), plain = e.replace(/[\u{1F3FB}-\u{1F3FF}]/gu, ''), table = PLACE[p.kind === 'live' ? 'events' : 'recreation'];
-  const piles = (Array.isArray(l.piles) ? l.piles : []).filter(c => Object.hasOwn(table, c)).sort((a, b) => (a === 'free') - (b === 'free')); // free says the least about a place
-  const subsOf = c => { const s = p.kind === 'live' && c === 'music' ? l.genres : l.subcats?.[c]; return Array.isArray(s) ? s : []; };
-  const word = () => { const n = (l.display_name || l.name || '').toLowerCase(); return WORDS.find(([k, re]) => n.includes(k) && re.test(n))?.[2]; };
-  const sub = () => piles.flatMap(c => subsOf(c).map(x => table[c].subs[x])).find(Boolean);
-  const own = () => PLACE.emoji[e.replace(/\uFE0F/g, '')] || [e, plain, plain.split('\u200D')[0]].map(x => tileName(x) + '.png').find(f => TILE[f]);
+  const l = p.l, promo = promoEmoji(l), e = emojiOf(p), table = PLACE[p.kind === 'live' ? 'events' : 'recreation'], list = v => Array.isArray(v) ? v : [];
+  if (promo) return emojiTile(promo) || SPARKLES + '.png';
+  const subcats = l.subcats && !Array.isArray(l.subcats) ? l.subcats : {};
+  const cats = [...new Set([...list(l.piles), ...Object.keys(subcats)])].filter(c => Object.hasOwn(table, c)).sort((a, b) => (a === 'free') - (b === 'free')); // free says what a place costs, not what it is
+  const word = () => PLACE.keywords[((l.name || '').toLowerCase().match(WORDS) || []).sort(longest)[0]];
+  const sub = () => cats.flatMap(c => [...list(subcats[c]), ...(c === 'music' ? list(l.genres) : [])].map(x => table[c].subs[x])).find(Boolean);
+  const own = () => PLACE.emoji[e.replace(/\uFE0F/g, '')] || emojiTile(e);
   for (const f of p.kind === 'live' ? [sub, own, word] : [word, sub, own]) { const t = f(); if (TILE[t]) return t; }
-  return piles.map(c => table[c].tile).find(f => TILE[f]) || SPARKLES + '.png';
+  return cats.map(c => table[c].tile).find(f => TILE[f]) || SPARKLES + '.png';
 }
 function tileOf(p) { const f = p.tile ||= tileFor(p); return [f.slice(0, -4), TILE[f]]; }
 if (new URLSearchParams(location.search).get('selftest') === '1') {
@@ -1088,6 +1098,8 @@ if (new URLSearchParams(location.search).get('selftest') === '1') {
   is('live', { name: 'The opera', piles: ['music'] }, 'operaglasses');
   is('rec', { name: 'Operations', piles: ['free', 'parks'] }, 'u1f333');
   is('rec', { name: 'X' }, 'u2728');
+  is('live', { name: 'Music Bingo', promo: { color: '#ff0000', emoji: '🎳' } }, 'u1f3b3');
+  is('live', { name: 'Music Bingo', promo: { color: '#ff0000', emoji: '🎳', until: '2020-01-01' } }, 'musicbingo');
   selftest();
 }
 
