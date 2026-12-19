@@ -38,9 +38,10 @@
     s.src = 'https://maps.googleapis.com/maps/api/js?v=quarterly&loading=async&callback=mapsReady' + (GOOGLE_MAPS_KEY && '&key=' + GOOGLE_MAPS_KEY);
     document.head.append(s);
   });
-  // the app's 3D emoji tiles and where each one stands (tools/sync-emoji3d.sh)
-  var TILES = fetch('emoji3d/manifest.json').then(function (r) { if (!r.ok) throw r.status; return r.json(); });
-  MAPS.catch(function () {}); TILES.catch(function () {}); // reported where they are used
+  // the app's 3D emoji tiles: where each one stands, and which place gets which (tools/sync-emoji3d.sh)
+  var emoji3d = function (f) { return fetch('emoji3d/' + f).then(function (r) { if (!r.ok) throw r.status; return r.json(); }); };
+  var TILES = emoji3d('manifest.json'), PLACES = emoji3d('places.json');
+  MAPS.catch(function () {}); TILES.catch(function () {}); PLACES.catch(function () {}); // reported where they are used
   // the site says when its opening is done; that can come before the map below is listening
   addEventListener('message', function (e) { if (e.source === parent && e.data && e.data.type === 'twoday:land') window.LANDED = true; });
   // start the city fetch before the map library downloads (on the Wix page; standalone reads live once the map runs, in place())
@@ -794,23 +795,24 @@ const APPEAL = { '📚': .08, '📖': .08, '📕': .08, '🎓': .2, '🔍': .25,
 // rare on the map and not already used nearby, on its member nearest the middle
 function faces(groups, pins, z) {
   const S = 256 * 2 ** z, all = {}, used = {}, placed = [];
-  for (const p of pins) { const e = emojiOf(p); if (e) all[e] = (all[e] || 0) + 1; }
+  for (const p of pins) { const e = tileOf(p)[0]; all[e] = (all[e] || 0) + 1; }
   for (const g of [...groups].sort((a, b) => b.m.some(isHot) - a.m.some(isHot) || b.m.length - a.m.length || a.m[0].id - b.m[0].id)) {
     let from = g.m.filter(isHot);
     if (!from.length && g.m.length > 1) {
-      const here = {};
-      for (const p of g.m) { const e = emojiOf(p); if (e) here[e] = (here[e] || 0) + 1; }
+      const here = {}, fun = {};
+      for (const p of g.m) { const e = tileOf(p)[0]; here[e] = (here[e] || 0) + 1; fun[e] = Math.max(fun[e] || 0, APPEAL[emojiOf(p)] || 1); }
+      if (Object.keys(here).length > 1) delete here[SPARKLES]; // a real picture says more
       let top = -1, face = '';
       for (const e in here) {
-        let s = here[e] ** .6 * Math.log(1 + pins.length / all[e]) * (APPEAL[e] || 1) * .85 ** (used[e] || 0);
+        let s = here[e] ** .6 * Math.log(1 + pins.length / all[e]) * fun[e] * .85 ** (used[e] || 0);
         for (const h of placed) if (h.e === e && Math.hypot(h.x - g.x, h.y - g.y) < 330) s *= .25;
         if (s > top) { top = s; face = e; }
       }
-      from = g.m.filter(p => emojiOf(p) === face);
+      from = g.m.filter(p => tileOf(p)[0] === face);
     }
     let bd = Infinity;
     for (const p of from.length ? from : g.m) { const [x, y] = proj(p.lng, p.lat, S), d = Math.hypot(x - g.x, y - g.y); if (d < bd) { bd = d; g.a = p; g.ax = x; g.ay = y; } }
-    if (g.m.length > 1) { const e = emojiOf(g.a); used[e] = (used[e] || 0) + 1; placed.push({ e, x: g.x, y: g.y }); }
+    if (g.m.length > 1) { const e = tileOf(g.a)[0]; used[e] = (used[e] || 0) + 1; placed.push({ e, x: g.x, y: g.y }); }
   }
   return groups;
 }
@@ -981,7 +983,6 @@ function endAt(l, start) {
   const e = l.end_date ? at(l.end_date, l.end_time || '23:59:59') : start;
   return l.end_date && e <= start ? at(l.start_date, '23:59:59') : e;
 }
-if (new URLSearchParams(location.search).get('selftest') === '1') selftest();
 
 // ---------- map ----------
 // embedded in the landing page's iframe, or opened directly as the full Map page
@@ -1060,13 +1061,34 @@ function mark(el, ll) {
   layer.getPanes().overlayMouseTarget.append(el);
   return m;
 }
-// an emoji with no tile is drawn as the app draws it (Emoji3DIcon): without its skin tone, else without its ZWJ tail, else as sparkles; never as the system's own glyph
+// which tile a listing gets: the app's table (places.json) in the app's order, never the system's own glyph
 const SPARKLES = 'emoji_u2728';
 const TILE = await TILES.then(j => j.pins, () => ({ [SPARKLES + '.png']: { y: .8128, L: .6276, n: .8535, vx: .1797, vX: .8281, vy: .1849, vY: .9271 } })); // no manifest: sparkles for all
-function tileOf(p) {
-  const e = emojiOf(p), plain = e.replace(/[\u{1F3FB}-\u{1F3FF}]/gu, '');
-  const name = [e, plain, plain.split('\u200D')[0]].map(tileName).find(n => TILE[n + '.png']) || SPARKLES;
-  return [name, TILE[name + '.png']];
+const PLACE = await PLACES.catch(() => ({ events: {}, recreation: {}, emoji: {}, keywords: {} })); // no table: the listing's own emoji decides
+// whole words, the longest phrase first
+const WORDS = Object.entries(PLACE.keywords).sort((a, b) => b[0].length - a[0].length)
+  .map(([k, f]) => [k, new RegExp('(?<![\\p{L}\\p{N}])' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}\\p{N}])', 'u'), f]);
+function tileFor(p) {
+  const l = p.l, e = emojiOf(p), plain = e.replace(/[\u{1F3FB}-\u{1F3FF}]/gu, ''), table = PLACE[p.kind === 'live' ? 'events' : 'recreation'];
+  const piles = (Array.isArray(l.piles) ? l.piles : []).filter(c => Object.hasOwn(table, c)).sort((a, b) => (a === 'free') - (b === 'free')); // free says the least about a place
+  const subsOf = c => { const s = p.kind === 'live' && c === 'music' ? l.genres : l.subcats?.[c]; return Array.isArray(s) ? s : []; };
+  const word = () => { const n = (l.display_name || l.name || '').toLowerCase(); return WORDS.find(([k, re]) => n.includes(k) && re.test(n))?.[2]; };
+  const sub = () => piles.flatMap(c => subsOf(c).map(x => table[c].subs[x])).find(Boolean);
+  const own = () => PLACE.emoji[e.replace(/\uFE0F/g, '')] || [e, plain, plain.split('\u200D')[0]].map(x => tileName(x) + '.png').find(f => TILE[f]);
+  for (const f of p.kind === 'live' ? [sub, own, word] : [word, sub, own]) { const t = f(); if (TILE[t]) return t; }
+  return piles.map(c => table[c].tile).find(f => TILE[f]) || SPARKLES + '.png';
+}
+function tileOf(p) { const f = p.tile ||= tileFor(p); return [f.slice(0, -4), TILE[f]]; }
+if (new URLSearchParams(location.search).get('selftest') === '1') {
+  const is = (kind, l, f) => { const t = tileFor({ kind, l }); if (t !== 'emoji_' + f + '.png') throw new Error('selftest failed: ' + JSON.stringify(l) + ' got ' + t); };
+  is('rec', { name: 'Parallel 49 Brewery', emoji: '🎳', piles: ['games'], subcats: { games: ['bowling'] } }, 'brewery');
+  is('live', { name: 'Quiz at the Brewery', emoji: '🎳', piles: ['trivia'], subcats: { trivia: ['pubquiz'] } }, 'pubquiz');
+  is('live', { name: 'Night', emoji: '🎤', piles: ['free', 'music'], genres: ['hiphop'] }, 'boombox');
+  is('live', { name: 'A laugh', emoji: '😂' }, 'standup');
+  is('live', { name: 'The opera', piles: ['music'] }, 'operaglasses');
+  is('rec', { name: 'Operations', piles: ['free', 'parks'] }, 'u1f333');
+  is('rec', { name: 'X' }, 'u2728');
+  selftest();
 }
 
 function pinColor(p) {
@@ -2109,16 +2131,16 @@ document.addEventListener('pointerdown', e => {
 
 // ?sheet=1: every tile as a pin, then as a group, drawn by the same code as the map, for looking over a new set of tiles
 if (new URLSearchParams(location.search).get('sheet') === '1') {
-  const sheet = make('div'), name = k => k.replace(/^emoji_u?|\.png$/g, '').split('_').map(h => h === 'lighthouse' ? '🗼' : String.fromCodePoint(parseInt(h, 16))).join('');
+  const sheet = make('div');
   sheet.id = 'sheet';
   const fig = (emo, n, hot) => {
-    const p = { tier: hot ? 'hi' : 'rec', promo: false, l: { icon_override: emo } }, el = pinEl(p), f = make('figure');
+    const p = { tier: hot ? 'hi' : 'rec', promo: false, tile: TILE[emo] ? emo : '', l: { icon_override: emo } }, el = pinEl(p), f = make('figure');
     setCount(el, p, n); el.classList.toggle('hot', !!hot);
     f.append(el, make('figcaption', null, (emo || 'no emoji') + (n > 1 ? ' group of ' + n : '') + (hot ? ', highlighted' : '')));
     sheet.append(f);
   };
-  fig('', 1); fig('🔬', 1); fig('🔬', 5); fig('🎸', 1, true); fig('🎸', 8, true); fig('🎸', 120);
-  for (const k in TILE) { fig(name(k), 1); fig(name(k), 12); }
+  fig('', 1); fig('', 5); fig('🎸', 1, true); fig('🎸', 8, true); fig('🎸', 120);
+  for (const k in TILE) { fig(k, 1); fig(k, 12); }
   document.body.append(sheet);
 }
 
