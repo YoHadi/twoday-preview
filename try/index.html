@@ -1084,22 +1084,20 @@ function tileFor(p) {
   const cats = [...new Set([...list(l.piles), ...Object.keys(subcats)])].filter(c => Object.hasOwn(table, c)).sort((a, b) => (a === 'free') - (b === 'free')); // free says what a place costs, not what it is
   const word = () => PLACE.keywords[((l.name || '').toLowerCase().match(WORDS) || []).sort(longest)[0]];
   const sub = () => cats.flatMap(c => [...list(subcats[c]), ...(c === 'music' ? list(l.genres) : [])].map(x => table[c].subs[x])).find(Boolean);
-  const own = () => PLACE.emoji[e.replace(/\uFE0F/g, '')] || emojiTile(e);
+  const shrug = !l.icon_override && /^(🧭|🎵|📍)$/u.test(e); // what gets sent for a place nobody recognised; its category says more
+  const own = () => shrug ? null : PLACE.emoji[e.replace(/\uFE0F/g, '')] || emojiTile(e);
   for (const f of p.kind === 'live' ? [sub, own, word] : [word, sub, own]) { const t = f(); if (TILE[t]) return t; }
-  return cats.map(c => table[c].tile).find(f => TILE[f]) || SPARKLES + '.png';
+  return cats.map(c => table[c].tile).find(f => TILE[f]) || (shrug && emojiTile(e)) || SPARKLES + '.png';
 }
 function tileOf(p) { const f = p.tile ||= tileFor(p); return [f.slice(0, -4), TILE[f]]; }
 if (new URLSearchParams(location.search).get('selftest') === '1') {
-  const is = (kind, l, f) => { const t = tileFor({ kind, l }); if (t !== 'emoji_' + f + '.png') throw new Error('selftest failed: ' + JSON.stringify(l) + ' got ' + t); };
-  is('rec', { name: 'Parallel 49 Brewery', emoji: '🎳', piles: ['games'], subcats: { games: ['bowling'] } }, 'brewery');
-  is('live', { name: 'Quiz at the Brewery', emoji: '🎳', piles: ['trivia'], subcats: { trivia: ['pubquiz'] } }, 'pubquiz');
-  is('live', { name: 'Night', emoji: '🎤', piles: ['free', 'music'], genres: ['hiphop'] }, 'boombox');
-  is('live', { name: 'A laugh', emoji: '😂' }, 'standup');
-  is('live', { name: 'The opera', piles: ['music'] }, 'operaglasses');
-  is('rec', { name: 'Operations', piles: ['free', 'parks'] }, 'u1f333');
-  is('rec', { name: 'X' }, 'u2728');
-  is('live', { name: 'Music Bingo', promo: { color: '#ff0000', emoji: '🎳' } }, 'u1f3b3');
-  is('live', { name: 'Music Bingo', promo: { color: '#ff0000', emoji: '🎳', until: '2020-01-01' } }, 'musicbingo');
+  const is = (kind, l, f) => { const t = tileFor({ kind, l }); if (t !== f) throw new Error('selftest failed: ' + JSON.stringify(l) + ' got ' + t + ', not ' + f); };
+  // the app's own cases (test/place_tiles_test.dart, by tools/place-cases.py): one fails here when a rule changed in the app and not in tileFor
+  const cases = await fetch('emoji3d/cases.json').then(r => r.json());
+  for (const c of cases) is(c.rec ? 'rec' : 'live', { name: c.name, emoji: c.emoji, icon_override: c.server, piles: c.piles, subcats: c.subs, genres: c.genres }, c.want.endsWith('.png') ? c.want : tileName(c.want) + '.png');
+  is('live', { name: 'Music Bingo', promo: { color: '#ff0000', emoji: '🎳' } }, 'emoji_u1f3b3.png');
+  is('live', { name: 'Music Bingo', promo: { color: '#ff0000', emoji: '🎳', until: '2020-01-01' } }, 'emoji_musicbingo.png');
+  console.log(cases.length + ' of the app\'s place cases ok');
   selftest();
 }
 
@@ -1921,6 +1919,13 @@ function pick(r) {
   place({ lat: r.lat, lng: r.lng, name: r.name, city: r.city }, 'jump', r.city ? 13.5 : 12);
 }
 const showShortcuts = () => showDrop(SHORTCUTS.map(c => ({ name: CITIES[c][0], detail: '', lat: CITIES[c][1], lng: CITIES[c][2], city: c })), '', 'or search any city');
+if (new URLSearchParams(location.search).get('selftest') === '1') {
+  showShortcuts();
+  const got = [...document.querySelectorAll('#sugg li')].map(li => li.textContent.trim()).join() + ' / ' + $('#qhint').textContent;
+  showDrop([]);
+  if (got !== 'San Francisco,New York,Los Angeles,Miami,Seattle,Vancouver,Toronto,London / or search any city') throw new Error('selftest failed: an empty search offers ' + got);
+  console.log('search list ok');
+}
 // an empty field, or one still naming the last place, offers the cities again
 q.onfocus = q.onclick = () => { hideAsk(); if ($('#drop').hidden && (!q.value.trim() || q.value === picked)) { q.select(); showShortcuts(); } };
 q.oninput = () => {
