@@ -1,0 +1,118 @@
+[
+ {
+  "name": "Kits Pickleball Club",
+  "rec": true,
+  "emoji": "🏓",
+  "subs": {
+   "sports": [
+    "courts"
+   ]
+  },
+  "want": "emoji_pickleball.png"
+ },
+ {
+  "name": "Kits Courts",
+  "rec": true,
+  "emoji": "🏓",
+  "subs": {
+   "sports": [
+    "courts"
+   ]
+  },
+  "want": "🎾"
+ },
+ {
+  "name": "Kits",
+  "rec": true,
+  "emoji": "🎳",
+  "want": "🎳"
+ },
+ {
+  "name": "Laughs at the Opera House",
+  "emoji": "🎤",
+  "subs": {
+   "comedy": [
+    "standup"
+   ]
+  },
+  "want": "emoji_standup.png"
+ },
+ {
+  "name": "Jazz at the Opera House",
+  "emoji": "🎷",
+  "want": "🎷"
+ },
+ {
+  "name": "Night at the Opera House",
+  "want": "emoji_operaglasses.png"
+ },
+ {
+  "name": "Show",
+  "piles": [
+   "music"
+  ],
+  "genres": [
+   "hiphop"
+  ],
+  "want": "emoji_boombox.png"
+ },
+ {
+  "name": "Bingoland",
+  "want": "✨"
+ },
+ {
+  "name": "Bingo",
+  "want": "emoji_bingo.png"
+ },
+ {
+  "name": "Music Bingo",
+  "want": "emoji_musicbingo.png"
+ },
+ {
+  "name": "Show",
+  "emoji": "😂",
+  "want": "emoji_standup.png"
+ },
+ {
+  "name": "Show",
+  "emoji": "__TWODAY_LOGO__",
+  "piles": [
+   "free",
+   "theater"
+  ],
+  "want": "🎭"
+ },
+ {
+  "name": "Show",
+  "piles": [
+   "free"
+  ],
+  "want": "🎟"
+ },
+ {
+  "name": "Show",
+  "want": "✨"
+ },
+ {
+  "name": "Show",
+  "emoji": "🎵",
+  "piles": [
+   "art"
+  ],
+  "want": "🎨"
+ },
+ {
+  "name": "Show",
+  "emoji": "🎵",
+  "piles": [
+   "art"
+  ],
+  "server": "🎵",
+  "want": "🎵"
+ },
+ {
+  "name": "Show",
+  "emoji": "🎵",
+  "want": "🎵"
+ }
+]

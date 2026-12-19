@@ -1,0 +1,2 @@
+twoday-mobile 676c5d7e8b3befd311f28c31992ebfb7ef7d347d
+2026-12-18 fix(map): no two 3D pins overlap, and their counts add up
