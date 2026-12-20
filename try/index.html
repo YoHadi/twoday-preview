@@ -28,9 +28,9 @@
     d.style.setProperty('--vt-x', xy[0] + 'px'); d.style.setProperty('--vt-y', xy[1] + 'px');
     d.style.setProperty('--vt-r', Math.hypot(Math.max(xy[0], w - xy[0]), Math.max(xy[1], h - xy[1])) + 'px');
   });
-  // the website's own browser key for Google's Maps JavaScript API, locked to the site's addresses in Google Cloud; never the app's iOS or Android key.
-  // Empty, Google serves its watermarked development map, which also ignores the map style.
-  var GOOGLE_MAPS_KEY = '';
+  // the website's own browser key for Google's Maps JavaScript API, locked to yohadi.github.io in Google Cloud; never the app's iOS or Android key.
+  // Anywhere else Google refuses it and shows no map at all, so other hosts (localhost) go without a key and get the watermarked map, which ignores the map style.
+  var GOOGLE_MAPS_KEY = location.hostname === 'yohadi.github.io' ? 'AIzaSyBeDKxzZd-jqqGASwBWn6JZeMPyrkoDH1M' : '';
   var MAPS = new Promise(function (ok, no) {
     window.mapsReady = ok;
     var s = document.createElement('script');
@@ -437,9 +437,12 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
 #create, #locate, #zoom { transition: translate var(--t3) var(--ease-spring), transform var(--t1) var(--move), background-color var(--t1) var(--move), color var(--t1) var(--move); }
 #t-act .tog { text-decoration: none; }
 /* scripts off: one line and the store links cover the stage instead of a map that never loads */
-#nojs { position: absolute; inset: 0; z-index: 9; display: grid; place-content: center; justify-items: center; gap: 10px; padding: 24px;
+#nojs, #nomap { position: absolute; inset: 0; z-index: 9; display: grid; place-content: center; justify-items: center; gap: 10px; padding: 24px;
   background: var(--cloud); text-align: center; }
-#nojs p { margin: 0 0 6px; font: 700 15px/1.3 var(--head); text-transform: uppercase; }
+#nojs p, #nomap p { margin: 0 0 6px; font: 700 15px/1.3 var(--head); text-transform: uppercase; }
+/* Google's own failure notes never show: a map it only watermarks loses the box (a toast says so), one it refuses gives way to #nomap */
+#map > div:has(.dismissButton), #stage:not(:has(.gm-err-container)) #nomap { display: none; }
+#stage:has(.gm-err-container) > :not(#nomap) { visibility: hidden; }
 [hidden] { display: none !important; }
 
 /* a pin is the app's 3D emoji standing on its spot (emoji3d_pins.dart): the box is the tile's visible part, --gx --gy the ground point in it.
@@ -536,6 +539,9 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
   <noscript><div id="nojs"><p>The live map needs JavaScript. Get the app instead.</p>
     <a class="btn main" href="https://apps.apple.com/app/id6743925359">Download on the App Store</a>
     <a class="btn main" href="https://play.google.com/store/apps/details?id=twoday.app">Get it on Google Play</a></div></noscript>
+  <div id="nomap" role="alert"><p>The map is not working right now. Get the app instead.</p>
+    <a class="btn main" href="https://apps.apple.com/app/id6743925359">Download on the App Store</a>
+    <a class="btn main" href="https://play.google.com/store/apps/details?id=twoday.app">Get it on Google Play</a></div>
   <!-- search, filters and the map buttons come before the map so Tab reaches them before every pin -->
   <div id="top">
     <div id="tools">
@@ -1001,7 +1007,6 @@ try {
   });
 } catch (e) { $('#count').textContent = 'The map could not load. Please refresh the page.'; throw e; }
 $('#map').classList.toggle('free', !EMBED || PAGE);
-if (GOOGLE_MAPS_KEY) window.gm_authFailure = () => toast('The map background could not load.');
 
 // the view is the middle of the map left visible under the toolbar, so a searched place or a group tap lands mid screen; Google's own centre is half the toolbar higher
 const lift = () => Math.max(0, $('#tools').getBoundingClientRect().bottom - $('#stage').getBoundingClientRect().top) / 2;
@@ -1932,7 +1937,7 @@ q.oninput = () => {
   clearTimeout(qT);
   results = []; active = -1; goFirst = false; q.removeAttribute('aria-activedescendant'); // Enter waits for the answer to what is typed now
   const text = q.value.trim();
-  if (text.length < 2) { if (geoAbort) geoAbort.abort(); return text ? showDrop([]) : showShortcuts(); }
+  if (text.length < 3) { if (geoAbort) geoAbort.abort(); return text ? showDrop([], 'Type at least 3 letters.') : showShortcuts(); }
   qT = setTimeout(async () => {
     try {
       const list = await geocode(text);
@@ -1953,6 +1958,10 @@ q.onblur = () => { stopSearch(); showDrop([]); };
 
 let toastT = 0;
 function toast(text) { $('#toast').textContent = text; clearTimeout(toastT); toastT = setTimeout(() => $('#toast').textContent = '', 4500); }
+// Google's failure box, hidden in the styles; its gm_authFailure hook stays silent for a map that is only watermarked
+const boxed = () => { if ($('#map .dismissButton')) { boxWatch.disconnect(); toast('The map background is not loading properly.'); } };
+const boxWatch = new MutationObserver(boxed);
+boxWatch.observe($('#map'), { childList: true }); boxed();
 
 $('#locate').onclick = () => {
   if (!navigator.geolocation) return toast('Location is not available in this browser.');
