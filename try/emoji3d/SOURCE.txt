@@ -1,2 +1,2 @@
-twoday-mobile 676c5d7e8b3befd311f28c31992ebfb7ef7d347d
-2026-12-18 fix(map): no two 3D pins overlap, and their counts add up
+twoday-mobile 4ce841602fda0dddbb4321d196bac85a52295a3a
+2026-12-19 docs(emoji3d): weak spots after the last test
