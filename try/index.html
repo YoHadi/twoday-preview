@@ -1976,6 +1976,7 @@ async function search(text) {
   try {
     const list = await geocode(text);
     if (!now()) return;
+    failed = null; // it answered, so Enter picks again instead of retrying
     if (goFirst && list.length) return pick(list[0]);
     if (list.length) showDrop(list, '', 'Places © OpenStreetMap contributors');
     else showDrop(cityList(), 'No places match "' + text + '". Check the spelling, or pick a city.');
