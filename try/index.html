@@ -411,7 +411,8 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
   #barpin { left: -50px; top: -22px; width: 130px; height: 130px; }
   #bar .more { display: none; }
 }
-#getapp { position: relative; flex: none; min-height: 44px; padding: 0 20px; border: 0; border-radius: 999px;
+/* at the right edge, under the app links it opens (#apps) and in line with Locate me */
+#getapp { position: relative; flex: none; margin-left: auto; min-height: 44px; padding: 0 20px; border: 0; border-radius: 999px;
   background: var(--ink); color: var(--white); font-weight: 700; white-space: nowrap; }
 #apps, #signin { position: absolute; right: 12px; bottom: 12px; z-index: 6; width: min(300px, calc(100% - 24px)); padding: 18px;
   background: var(--white); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--float); }
@@ -455,7 +456,7 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
 .pin { position: absolute; left: 0; top: 0; cursor: pointer; }
 #map.free, #map.free .pin { touch-action: none; } /* full page, a finger on a pin moves the map, as it does beside one */
 .in { position: relative; width: 100%; height: 100%; transform-origin: var(--gx) var(--gy); transition: transform var(--t1) var(--move); }
-.in::after { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: max(100%, 44px); transform: translateX(-50%); } /* slim emoji keep a finger's width to tap */
+.in::after { content: ""; position: absolute; top: 50%; left: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); } /* slim or short emoji keep a finger's room to tap */
 .art { position: absolute; inset: 0; transform-origin: inherit; }
 .art img { position: absolute; max-width: none; pointer-events: none; -webkit-user-drag: none; }
 /* a group's count: the app's thought bubble, on the right shoulder with two dots rising to it */
@@ -614,11 +615,11 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
     <p class="more">In the app you can create your own activities and match with groups.</p>
   </div>
 </main>
-<div id="bar">
+<footer id="bar">
   <svg id="barpin" viewBox="0 0 1024 1024" aria-hidden="true"></svg>
   <p>A taste of the app.<span class="more"> In the app you can create your own activities and match with groups.</span></p>
   <button type="button" id="getapp" aria-expanded="false" aria-controls="apps">Get the app</button>
-</div>
+</footer>
 
 <script type="module">
 const $ = s => document.querySelector(s);
