@@ -1124,6 +1124,7 @@ function pinEl(p) {
   el.append(inn); inn.append(art);
   const px = PIN * t.n / t.L, gx = (.5 - t.vx) * px, gy = (t.y - t.vy) * px, img = tileImg(name, px);
   el.style.cssText = 'width:' + (t.vX - t.vx) * px + 'px;height:' + (t.vY - t.vy) * px + 'px;margin:' + -gy + 'px 0 0 ' + -gx + 'px;--gx:' + gx + 'px;--gy:' + gy + 'px';
+  img.sizes = px * 1.2 + 'px'; // an open pin is drawn 1.2x (.pin.open .in), so pick the set that is sharp at that size
   img.style.left = -t.vx * px + 'px'; img.style.top = -t.vy * px + 'px';
   art.append(img);
   return el;
