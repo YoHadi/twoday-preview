@@ -15,7 +15,9 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
+<!-- Inter never holds up the first paint: the page shows in the system face and swaps when the font is in -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap"></noscript>
 <link rel="preconnect" href="https://maps.googleapis.com">
 <link rel="preconnect" href="https://maps.gstatic.com" crossorigin>
 <script>
@@ -1121,8 +1123,18 @@ function pinEl(p) {
   art.append(img);
   return el;
 }
-function tileImg(name, px) { const i = make('img'); i.alt = ''; i.width = i.height = px; i.src = 'emoji3d/' + name + '.webp';
-  i.onerror = () => { i.onerror = null; i.src = 'emoji3d/' + SPARKLES + '.webp'; }; return i; }
+// the browser takes the smallest set that is sharp at this size (tools/derive-tiles.sh). Pins stop at 256, a 3x phone's median pin;
+// only the details page's big tile takes the full 384. A set that fails falls back to the full tile, then to sparkles
+function tileImg(name, px, lazy) {
+  const i = make('img'), at = (s, n = name) => 'emoji3d/' + (s === 256 ? '' : s + '/') + n + '.webp', next = [at(384), at(256, SPARKLES)];
+  i.alt = ''; i.width = i.height = px;
+  if (lazy) i.loading = 'lazy';
+  i.sizes = px + 'px';
+  i.srcset = (px > 128 ? [256, 384] : [128, 192, 256]).map(s => at(s) + ' ' + s + 'w').join(', ');
+  i.src = at(256);
+  i.onerror = () => { if (!next.length) return i.onerror = null; i.removeAttribute('srcset'); i.src = next.shift(); };
+  return i;
+}
 // "+n" for the others in the group. Same numbers as generateStackMarker: all off the tile's size, measured from its visible top and right edge
 function setCount(el, p, n) {
   el.querySelector('.chip')?.remove();
@@ -1139,9 +1151,9 @@ function setCount(el, p, n) {
   c.append(b);
   el.firstChild.append(c);
 }
-// the pin's tile centred in a box of px, for the details page, lists and a group's card
-function markEl(p, px) {
-  const s = make('span', 'e'), [name, t] = tileOf(p), d = px * .86 / t.L, box = make('span', 't3'), img = tileImg(name, d);
+// the pin's tile centred in a box of px, for the details page, lists and a group's card; a long list loads its tiles as they scroll in
+function markEl(p, px, lazy) {
+  const s = make('span', 'e'), [name, t] = tileOf(p), d = px * .86 / t.L, box = make('span', 't3'), img = tileImg(name, d, lazy);
   box.style.width = box.style.height = px + 'px';
   img.style.left = (px - d) / 2 + 'px'; img.style.top = px / 2 - (t.vy + t.vY) / 2 * d + 'px';
   box.append(img); s.append(box);
@@ -1721,7 +1733,7 @@ function openList(members, how) {
       const li = make('li'), b = make('button'), txt = make('span');
       b.type = 'button';
       txt.append(p.l.display_name || p.l.name || 'Untitled', make('span', 'dt', p.kind === 'live' && p.l.start_date ? whenText(p.l) : 'Recreation'));
-      b.append(markEl(p, 28), txt);
+      b.append(markEl(p, 28, true), txt);
       b.onclick = () => openDetail(p, 'list');
       li.append(b); ul.append(li);
     }

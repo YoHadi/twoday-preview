@@ -1,7 +1,7 @@
 #!/bin/sh
 # Copies the app's 3D emoji tiles, the table of which place gets which, and the app's own test cases for it, into the map
-# (try/emoji3d): 384 px PNG in, 256 px WebP out, which covers 2x screens at the size pins are drawn. Run it again whenever
-# the app's tiles, table or lookup change. Reads one commit, not the working files, and writes it to try/emoji3d/SOURCE.txt.
+# (try/emoji3d): 384 px PNG in, WebP out in four sizes by tools/derive-tiles.sh. Run it again whenever the app's tiles,
+# table or lookup change. Reads one commit, not the working files, and writes it to try/emoji3d/SOURCE.txt.
 # Needs cwebp (brew install webp).
 #   tools/sync-emoji3d.sh <twoday-mobile checkout> [branch or commit, default HEAD]
 set -eu
@@ -21,14 +21,14 @@ chmod 755 "$new"
 git -C "$1" archive -o "$src/app.tar" "$commit" assets/emoji3d $test
 tar xf "$src/app.tar" -C "$src"
 cp "$src"/assets/emoji3d/*.json "$new/"
-for f in "$src"/assets/emoji3d/*.png; do
-  [ -f "$f" ] || { echo "no tiles at $commit" >&2; exit 1; }
-  cwebp -quiet -q 80 -alpha_q 100 -resize 256 256 "$f" -o "$new/$(basename "$f" .png).webp"
-done
+ls "$src"/assets/emoji3d/*.png >/dev/null 2>&1 || { echo "no tiles at $commit" >&2; exit 1; }
+"$here/derive-tiles.sh" "$src/assets/emoji3d" "$new"
 
 # every tile either file names must be there, or its pins would come up empty
 cat "$new"/*.json | grep -o '"[^"]*\.png"' | tr -d '"' | while read -r p; do
-  [ -f "$new/${p%.png}.webp" ] || { echo "the app names $p but there is no such tile" >&2; exit 1; }
+  for d in "" 128/ 192/ 384/; do
+    [ -f "$new/$d${p%.png}.webp" ] || { echo "the app names $p but there is no such tile in $d" >&2; exit 1; }
+  done
 done
 python3 "$here/place-cases.py" "$src/$test" > "$new/cases.json"
 git -C "$1" log -1 --format='twoday-mobile %H%n%cs %s' "$commit" > "$new/SOURCE.txt"
