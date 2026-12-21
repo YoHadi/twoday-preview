@@ -1,5 +1,5 @@
 {
- "about": "Which tile each place type gets. Written by tools/emoji3d/places.py, do not edit by hand. events and recreation are keyed by the category and subcategory keys the backend sends. User-made activity: the emoji they picked, else default. Recreation: keyword in the name (whole words, longest wins), subcategory, emoji, the emoji's own tile, category, default. Event: subcategory, emoji, the emoji's own tile, keyword, category, default, because event names often carry the venue.",
+ "about": "Which tile each place type gets. Written by tools/emoji3d/places.py, do not edit by hand. events and recreation are keyed by the category and subcategory keys the backend sends. User-made activity: the emoji they picked, else emoji_u1f389.png (the party popper), not default. Recreation: keyword in the name (whole words, longest wins), subcategory, emoji, the emoji's own tile, category, default. Event: subcategory, emoji, the emoji's own tile, keyword, category, default, because event names often carry the venue.",
  "default": "emoji_u2728.png",
  "events": {
   "free": {

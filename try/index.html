@@ -15,7 +15,9 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
+<!-- Inter never holds up the first paint: the page shows in the system face and swaps when the font is in -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap"></noscript>
 <link rel="preconnect" href="https://maps.googleapis.com">
 <link rel="preconnect" href="https://maps.gstatic.com" crossorigin>
 <script>
@@ -162,6 +164,9 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
 #sugg .nm { font-weight: 600; }
 #sugg .dt { font-size: 12.5px; color: var(--soft); }
 #qmsg { margin: 0; padding: 10px; color: var(--soft); }
+#qmsg .textbtn { display: block; }
+#qmsg:has(+ #sugg li) { border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 #qmsg:empty, #qhint:empty { display: none; }
 #qhint { margin: 4px 0 0; padding: 8px 10px 6px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--soft); }
 /* expand to the full page when embedded; back to the site when already full page */
@@ -406,7 +411,8 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
   #barpin { left: -50px; top: -22px; width: 130px; height: 130px; }
   #bar .more { display: none; }
 }
-#getapp { position: relative; flex: none; min-height: 44px; padding: 0 20px; border: 0; border-radius: 999px;
+/* at the right edge, under the app links it opens (#apps) and in line with Locate me */
+#getapp { position: relative; flex: none; margin-left: auto; min-height: 44px; padding: 0 20px; border: 0; border-radius: 999px;
   background: var(--ink); color: var(--white); font-weight: 700; white-space: nowrap; }
 #apps, #signin { position: absolute; right: 12px; bottom: 12px; z-index: 6; width: min(300px, calc(100% - 24px)); padding: 18px;
   background: var(--white); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--float); }
@@ -450,7 +456,7 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
 .pin { position: absolute; left: 0; top: 0; cursor: pointer; }
 #map.free, #map.free .pin { touch-action: none; } /* full page, a finger on a pin moves the map, as it does beside one */
 .in { position: relative; width: 100%; height: 100%; transform-origin: var(--gx) var(--gy); transition: transform var(--t1) var(--move); }
-.in::after { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: max(100%, 44px); transform: translateX(-50%); } /* slim emoji keep a finger's width to tap */
+.in::after { content: ""; position: absolute; top: 50%; left: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); } /* slim or short emoji keep a finger's room to tap */
 .art { position: absolute; inset: 0; transform-origin: inherit; }
 .art img { position: absolute; max-width: none; pointer-events: none; -webkit-user-drag: none; }
 /* a group's count: the app's thought bubble, on the right shoulder with two dots rising to it */
@@ -548,10 +554,11 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
       <div class="tr">
         <h1><img id="logo" src="./assets/twoday_logo_1.svg" alt="TwøDay"></h1>
         <div id="where">
-          <div class="search">
+          <div class="search" role="search">
             <input id="q" type="search" role="combobox" aria-label="Search any city or place" placeholder="Search any city" autocomplete="off"
               spellcheck="false" aria-autocomplete="list" aria-expanded="false" aria-controls="sugg">
-            <div id="drop" hidden><ul id="sugg" role="listbox" aria-label="Places"></ul><p id="qmsg" role="status"></p><p id="qhint"></p></div>
+            <div id="drop" hidden><p id="qmsg"></p><ul id="sugg" role="listbox" aria-label="Places"></ul><p id="qhint"></p></div>
+            <p id="qlive" class="sr" role="status"></p>
           </div>
         </div>
         <div id="days" class="seg" role="group" aria-label="When">
@@ -608,11 +615,11 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
     <p class="more">In the app you can create your own activities and match with groups.</p>
   </div>
 </main>
-<div id="bar">
+<footer id="bar">
   <svg id="barpin" viewBox="0 0 1024 1024" aria-hidden="true"></svg>
   <p>A taste of the app.<span class="more"> In the app you can create your own activities and match with groups.</span></p>
   <button type="button" id="getapp" aria-expanded="false" aria-controls="apps">Get the app</button>
-</div>
+</footer>
 
 <script type="module">
 const $ = s => document.querySelector(s);
@@ -1117,12 +1124,23 @@ function pinEl(p) {
   el.append(inn); inn.append(art);
   const px = PIN * t.n / t.L, gx = (.5 - t.vx) * px, gy = (t.y - t.vy) * px, img = tileImg(name, px);
   el.style.cssText = 'width:' + (t.vX - t.vx) * px + 'px;height:' + (t.vY - t.vy) * px + 'px;margin:' + -gy + 'px 0 0 ' + -gx + 'px;--gx:' + gx + 'px;--gy:' + gy + 'px';
+  img.sizes = px * 1.2 + 'px'; // an open pin is drawn 1.2x (.pin.open .in), so pick the set that is sharp at that size
   img.style.left = -t.vx * px + 'px'; img.style.top = -t.vy * px + 'px';
   art.append(img);
   return el;
 }
-function tileImg(name, px) { const i = make('img'); i.alt = ''; i.width = i.height = px; i.src = 'emoji3d/' + name + '.webp';
-  i.onerror = () => { i.onerror = null; i.src = 'emoji3d/' + SPARKLES + '.webp'; }; return i; }
+// the browser takes the smallest set that is sharp at this size (tools/derive-tiles.sh). Pins stop at 256, a 3x phone's median pin;
+// only the details page's big tile takes the full 384. A set that fails falls back to the full tile, then to sparkles
+function tileImg(name, px, lazy) {
+  const i = make('img'), at = (s, n = name) => 'emoji3d/' + (s === 256 ? '' : s + '/') + n + '.webp', next = [at(384), at(256, SPARKLES)];
+  i.alt = ''; i.width = i.height = px;
+  if (lazy) i.loading = 'lazy';
+  i.sizes = px + 'px';
+  i.srcset = (px > 128 ? [256, 384] : [128, 192, 256]).map(s => at(s) + ' ' + s + 'w').join(', ');
+  i.src = at(256);
+  i.onerror = () => { if (!next.length) return i.onerror = null; i.removeAttribute('srcset'); i.src = next.shift(); };
+  return i;
+}
 // "+n" for the others in the group. Same numbers as generateStackMarker: all off the tile's size, measured from its visible top and right edge
 function setCount(el, p, n) {
   el.querySelector('.chip')?.remove();
@@ -1139,9 +1157,9 @@ function setCount(el, p, n) {
   c.append(b);
   el.firstChild.append(c);
 }
-// the pin's tile centred in a box of px, for the details page, lists and a group's card
-function markEl(p, px) {
-  const s = make('span', 'e'), [name, t] = tileOf(p), d = px * .86 / t.L, box = make('span', 't3'), img = tileImg(name, d);
+// the pin's tile centred in a box of px, for the details page, lists and a group's card; a long list loads its tiles as they scroll in
+function markEl(p, px, lazy) {
+  const s = make('span', 'e'), [name, t] = tileOf(p), d = px * .86 / t.L, box = make('span', 't3'), img = tileImg(name, d, lazy);
   box.style.width = box.style.height = px + 'px';
   img.style.left = (px - d) / 2 + 'px'; img.style.top = px / 2 - (t.vy + t.vY) / 2 * d + 'px';
   box.append(img); s.append(box);
@@ -1721,7 +1739,7 @@ function openList(members, how) {
       const li = make('li'), b = make('button'), txt = make('span');
       b.type = 'button';
       txt.append(p.l.display_name || p.l.name || 'Untitled', make('span', 'dt', p.kind === 'live' && p.l.start_date ? whenText(p.l) : 'Recreation'));
-      b.append(markEl(p, 28), txt);
+      b.append(markEl(p, 28, true), txt);
       b.onclick = () => openDetail(p, 'list');
       li.append(b); ul.append(li);
     }
@@ -1876,19 +1894,28 @@ $('#cover svg').innerHTML = '<path d="' + RING + DOT + '"/>';
 thumb($('#days'));
 
 // shortcut: Photon is a free public service with no uptime promise and throttles heavy use; move to a keyed geocoder (research recommends Stadia Starter) before public launch.
+// it fails as 'timeout' (no answer in 6 s), 'busy' (throttled), 'offline' or 'down'; one a newer search or a pick cut short fails as 'stale' and says nothing
 let geoAbort = null;
 async function geocode(text) {
   if (geoAbort) geoAbort.abort();
-  geoAbort = new AbortController();
-  const r = await fetch('https://photon.komoot.io/api/?q=' + encodeURIComponent(text) + '&limit=5&lang=en', { signal: geoAbort.signal });
-  if (!r.ok) throw r.status;
-  return photonPlaces(await r.json());
+  const ac = geoAbort = new AbortController();
+  let late = false;
+  const limit = setTimeout(() => { late = true; ac.abort(); }, 6000);
+  try {
+    const r = await fetch('https://photon.komoot.io/api/?q=' + encodeURIComponent(text) + '&limit=5&lang=en', { signal: ac.signal });
+    if (!r.ok) throw r.status === 429 ? 'busy' : 'down';
+    return photonPlaces(await r.json());
+  } catch (e) {
+    throw late ? 'timeout' : e.name === 'AbortError' ? 'stale' : typeof e === 'string' ? e : navigator.onLine ? 'down' : 'offline';
+  } finally { clearTimeout(limit); }
 }
+const SEARCH_FAIL = { timeout: 'Search is taking too long to answer.', busy: 'Search is busy right now.', down: 'Search is not answering right now.',
+  offline: 'You are offline, so search cannot look up new places.' };
 
 // the search combobox: type 2+ letters, arrows move, Enter picks, Escape closes
 const q = $('#q'), sugg = $('#sugg');
-if (innerWidth < 360) q.placeholder = 'Search'; // the narrow embed: the whole word fits beside the logo
-let results = [], active = -1, qT = 0, picked = null, goFirst = false; // goFirst: Enter came before the answer did
+if (innerWidth < 380) q.placeholder = innerWidth < 360 ? 'Search' : 'Search a city'; // narrow phones and the embed: the whole line fits beside the logo
+let results = [], active = -1, qT = 0, picked = null, goFirst = false, failed = null; // goFirst: Enter came before the answer did; failed: the text whose search failed
 function showDrop(list, msg, hint) {
   results = list; active = -1;
   sugg.replaceChildren(...list.map((r, i) => {
@@ -1902,7 +1929,9 @@ function showDrop(list, msg, hint) {
   }));
   $('#qmsg').textContent = msg || '';
   $('#qhint').textContent = hint || '';
-  sugg.classList.toggle('cities', !!hint && !!list[0]?.city);
+  // the field itself says the list opened; what came back is said politely
+  $('#qlive').textContent = msg || (list.length && !list[0].city ? list.length + (list.length === 1 ? ' place' : ' places') + '. Use the arrow keys to choose.' : '');
+  sugg.classList.toggle('cities', !!list[0]?.city);
   $('#drop').hidden = !list.length && !msg;
   q.setAttribute('aria-expanded', list.length > 0);
   q.removeAttribute('aria-activedescendant');
@@ -1916,14 +1945,15 @@ function setActive(i) {
 // stops a search answer still on its way, so it cannot reopen the list or be picked later
 const stopSearch = () => { clearTimeout(qT); if (geoAbort) geoAbort.abort(); };
 function pick(r) {
-  stopSearch();
+  stopSearch(); failed = null;
   q.value = picked = r.name;
   showDrop([]);
   if (matchMedia('(pointer: coarse)').matches) q.blur(); // lets the phone keyboard drop so the map shows
   if (r.area) track(evRow('city_searched', { place: r.area }));
   place({ lat: r.lat, lng: r.lng, name: r.name, city: r.city }, 'jump', r.city ? 13.5 : 12);
 }
-const showShortcuts = () => showDrop(SHORTCUTS.map(c => ({ name: CITIES[c][0], detail: '', lat: CITIES[c][1], lng: CITIES[c][2], city: c })), '', 'or search any city');
+const cityList = () => SHORTCUTS.map(c => ({ name: CITIES[c][0], detail: '', lat: CITIES[c][1], lng: CITIES[c][2], city: c }));
+const showShortcuts = () => showDrop(cityList(), '', 'or search any city');
 if (new URLSearchParams(location.search).get('selftest') === '1') {
   showShortcuts();
   const got = [...document.querySelectorAll('#sugg li')].map(li => li.textContent.trim()).join() + ' / ' + $('#qhint').textContent;
@@ -1935,26 +1965,42 @@ if (new URLSearchParams(location.search).get('selftest') === '1') {
 q.onfocus = q.onclick = () => { hideAsk(); if ($('#drop').hidden && (!q.value.trim() || q.value === picked)) { q.select(); showShortcuts(); } };
 q.oninput = () => {
   clearTimeout(qT);
-  results = []; active = -1; goFirst = false; q.removeAttribute('aria-activedescendant'); // Enter waits for the answer to what is typed now
+  results = []; active = -1; goFirst = false; failed = null; q.removeAttribute('aria-activedescendant'); // Enter waits for the answer to what is typed now
   const text = q.value.trim();
   if (text.length < 3) { if (geoAbort) geoAbort.abort(); return text ? showDrop([], 'Type at least 3 letters.') : showShortcuts(); }
-  qT = setTimeout(async () => {
-    try {
-      const list = await geocode(text);
-      if (q.value.trim() !== text || document.activeElement !== q) return;
-      if (goFirst && list.length) return pick(list[0]);
-      showDrop(list, list.length ? '' : 'No places match "' + text + '".', list.length ? 'Places © OpenStreetMap contributors' : '');
-    } catch (e) { if (e.name !== 'AbortError' && document.activeElement === q) showDrop([], 'Search is not answering right now. Try again in a moment.'); }
-  }, 300);
+  qT = setTimeout(() => search(text), 300);
 };
+// no answer, or none yet: the line says so where the answer will be, and the eight cities stay to pick
+async function search(text) {
+  const now = () => q.value.trim() === text && document.activeElement === q;
+  const slow = setTimeout(() => { if (now()) { $('#qmsg').textContent = $('#qlive').textContent = 'Searching for "' + text + '"'; $('#qhint').textContent = ''; $('#drop').hidden = false; } }, 800);
+  try {
+    const list = await geocode(text);
+    if (!now()) return;
+    failed = null; // it answered, so Enter picks again instead of retrying
+    if (goFirst && list.length) return pick(list[0]);
+    if (list.length) showDrop(list, '', 'Places © OpenStreetMap contributors');
+    else showDrop(cityList(), 'No places match "' + text + '". Check the spelling, or pick a city.');
+  } catch (e) {
+    if (e === 'stale' || !now()) return;
+    failed = text; goFirst = false;
+    showDrop(cityList(), SEARCH_FAIL[e] + ' The cities below still work.');
+    $('#qmsg').append(again);
+  } finally { clearTimeout(slow); }
+}
+const again = make('button', 'textbtn', 'Try again');
+again.type = 'button';
+again.onpointerdown = e => e.preventDefault(); // keep focus in the field
+again.onclick = () => { q.focus(); search(failed); };
+again.onblur = e => { if (e.relatedTarget !== q) showDrop([]); };
 q.onkeydown = e => {
   const n = results.length;
   if (e.key === 'ArrowDown' && n) { e.preventDefault(); setActive((active + 1) % n); }
   else if (e.key === 'ArrowUp' && n) { e.preventDefault(); setActive(active <= 0 ? n - 1 : active - 1); }
-  else if (e.key === 'Enter') { e.preventDefault(); if (!n) goFirst = q.value !== picked; else if (active >= 0 || !results[0].city) pick(results[Math.max(active, 0)]); }
-  else if (e.key === 'Escape' && !$('#drop').hidden) { e.preventDefault(); e.stopPropagation(); showDrop([]); }
+  else if (e.key === 'Enter') { e.preventDefault(); if (failed && active < 0) search(failed); else if (!n) goFirst = q.value !== picked; else if (active >= 0 || !results[0].city) pick(results[Math.max(active, 0)]); }
+  else if (e.key === 'Escape') { stopSearch(); if (!$('#drop').hidden) { e.preventDefault(); e.stopPropagation(); showDrop([]); } } // a closed list stays closed
 };
-q.onblur = () => { stopSearch(); showDrop([]); };
+q.onblur = e => { if (e.relatedTarget === again) return; stopSearch(); showDrop([]); }; // Tab may go on to Try again
 
 let toastT = 0;
 function toast(text) { $('#toast').textContent = text; clearTimeout(toastT); toastT = setTimeout(() => $('#toast').textContent = '', 4500); }
