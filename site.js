@@ -189,7 +189,9 @@ addEventListener('visibilitychange', () => { for (const el of document.querySele
 
 /* FAQ: a link to a question (faqs.html#tickets) opens that question. */
 const openTarget = () => {
-  const el = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  let id = location.hash.slice(1);
+  try { id = decodeURIComponent(id); } catch { /* a mangled link: no such question */ }
+  const el = id && document.getElementById(id);
   if (el instanceof HTMLDetailsElement) el.open = true;
 };
 openTarget();
