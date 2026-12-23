@@ -272,6 +272,8 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
   .search { flex-basis: 96px; }
   @media (min-width: 480px) { #q::placeholder { color: transparent; } } /* room for the magnifier only; the field keeps its spoken name */
   #days button { padding: 0 9px; }
+  #drop { max-height: calc(100dvh - 65px); overflow: auto; }
+  #stage > #toast { bottom: 12px; }
 }
 @media (max-height: 520px), (max-width: 379px) {
   #snap { display: none; }
@@ -318,7 +320,7 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
   min-height: 44px; padding: 0 16px 0 12px; font-weight: 700; box-shadow: var(--float); }
 #create svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
 /* above the details page and the first-tap prompt, so "Link copied" shows where Share was pressed */
-#toast { position: absolute; left: 12px; right: 12px; bottom: 96px; width: fit-content; margin: 0 auto; z-index: 8; background: var(--ink); box-shadow: var(--float);
+#toast { position: absolute; pointer-events: none; left: 12px; right: 12px; bottom: 96px; width: fit-content; margin: 0 auto; z-index: 8; background: var(--ink); box-shadow: var(--float);
   color: var(--white); border-radius: 999px; padding: 10px 16px; font-weight: 600; text-align: center; --o: 50% 50%; --or: calc(71% + 32px); animation: open var(--t2) var(--ease-open); } /* from its centre, so half the diagonal reaches the corners */
 #toast:empty { display: none; }
 /* an open filter panel reaches down to 96px, so its messages go to the bottom edge instead of over its rows */
@@ -2289,10 +2291,12 @@ document.addEventListener('keydown', e => {
   else closeAll();
 });
 // off the map this waits for the click: Safari drops a tap that changes the page on touch-down, so the first tap on Search only closed the filter
+let pressed;
 for (const t of ['pointerdown', 'click']) document.addEventListener(t, e => {
-  if (t === 'pointerdown' && !e.target.closest('#map')) return;
-  if (openPanel && !e.target.closest('#panel, .type')) closePanel();
-  if (!$('#apps').hidden && !e.target.closest('#apps, #getapp')) setApps(false);
+  if (t === 'pointerdown') { pressed = e.target; if (!pressed.closest('#map')) return; }
+  const at = e.detail && pressed || e.target; // where the press began, so a drag out of the panel keeps it; a key press has no such point
+  if (openPanel && !at.closest('#panel, .type')) closePanel();
+  if (!$('#apps').hidden && !at.closest('#apps, #getapp')) setApps(false);
 }, true);
 
 // ?sheet=1: every tile as a pin, then as a group, drawn by the same code as the map, for looking over a new set of tiles
