@@ -456,6 +456,9 @@ main a:not(.btn) { text-decoration-thickness: 1px; }
    On narrow screens the row scrolls sideways inside itself, never the page. */
 .screens { list-style: none; margin: 48px 0 0; padding: 0 0 12px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(200px, 1fr); gap: clamp(16px, 2vw, 28px); overflow-x: auto; scroll-snap-type: x mandatory; }
 .screens li { scroll-snap-align: start; }
+/* a cut-off card runs to the edge of the screen, so it reads as more to come */
+@media (max-width: 1099px) { .screens { margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); scroll-padding-inline: var(--gutter); } }
+@media (max-width: 359px) { .site-header .wrap { gap: 6px; } .site-header .btn, .menu-btn { padding-inline: 10px; } }
 .screens img { width: 100%; height: auto; border-radius: var(--r); margin-bottom: 20px; background: var(--cloud); }
 /* the store shots are slices of one panorama, so each card would show a different bit of its background: only the phone is kept (it sits at
    the same place in every shot, 36 to 424 across and 95 to 900 down of 460 by 996), on the same sky card */
