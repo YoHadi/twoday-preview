@@ -1,2 +1,2 @@
-twoday-mobile 416e263052c7e68a5dfab78916fd854c6076ba1c
-2026-12-23 Pins: DJ events keep their weight in map groups under their own tile
+twoday-mobile b1ca32c56cd19c52f3ded45cc85ca41942bc54ae
+2026-12-23 Pins: a lighter bather and one wisp of steam in the sauna
