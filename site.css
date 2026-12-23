@@ -267,7 +267,7 @@ main a:not(.btn) { text-decoration-thickness: 1px; }
 /* Contact block on the splash: real addresses from the live site. */
 .contact { display: grid; gap: 32px; margin-top: 40px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
 .contact h3 { font-size: 15px; letter-spacing: .02em; margin-bottom: 8px; }
-.contact a { font-weight: 600; }
+.contact a { font-weight: 600; display: inline-block; padding: 10px 0; margin: -10px 0; }
 
 /* ---- Inner pages (appended) ---- */
 
@@ -275,6 +275,21 @@ main a:not(.btn) { text-decoration-thickness: 1px; }
 .biglist { --gap: clamp(32px, 4vw, 64px); list-style: none; margin: 40px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(max(240px, (100% - 2 * var(--gap)) / 3), 1fr)); column-gap: var(--gap); border-top: 2px solid var(--ink); }
 .biglist li { font: 700 clamp(19px, 1.8vw, 24px)/1.2 var(--head); letter-spacing: -.01em; padding: 16px 0; border-bottom: 1px solid rgba(18,18,18,.2); }
 .biglist--two { --gap: 32px; grid-template-columns: repeat(auto-fit, minmax(max(200px, (100% - var(--gap)) / 2), 1fr)); }
+/* on Explore and Discover each kind stands beside the 3D pin the map draws it with */
+.biglist--pins li { display: flex; align-items: center; gap: 16px; padding: 10px 0; }
+.biglist--pins img { flex: none; width: 56px; height: 56px; }
+
+/* Terms: what else the app does (Døwnload), a name and a line each, ruled like the lists. */
+.terms { margin: 0; border-top: 2px solid currentColor; }
+.terms div { display: grid; gap: 4px 32px; padding: 18px 0; border-bottom: 1px solid rgb(255 255 255 / .25); }
+.terms dt { font: 700 clamp(19px, 1.8vw, 24px)/1.2 var(--head); letter-spacing: -.01em; }
+.terms dd { margin: 0; }
+@media (min-width: 560px) { .terms div { grid-template-columns: 11em 1fr; align-items: baseline; } }
+.also h2 { color: var(--sky); }
+
+/* Page not found: the sky opener with the pin cropped by its corner. */
+.lost { min-height: min(70vh, 640px); padding-bottom: clamp(180px, 40vw, 320px); }
+.lost .pin { position: absolute; right: -6vw; bottom: -90px; width: clamp(200px, 34vw, 480px); height: auto; }
 
 /* Steps: a real sequence (Cønnect), ruled rows with plain numerals. */
 .steps { list-style: none; counter-reset: s; margin: 0; padding: 0; border-top: 2px solid var(--ink); }

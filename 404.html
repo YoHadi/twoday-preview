@@ -1,0 +1,97 @@
+<!doctype html>
+<!-- GitHub Pages serves this for any missing address, at any depth, so its paths start at the site root: change /twoday-preview/ when the site moves -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Page not found | TwøDay</title>
+<link rel="icon" type="image/png" href="/twoday-preview/img/twoday_icon_favicon_favicon_32x32_1.png">
+<link rel="apple-touch-icon" href="/twoday-preview/img/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Page not found | TwøDay">
+<meta property="og:image" content="https://yohadi.github.io/twoday-preview/img/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The white TwøDay wordmark on sky blue">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap"></noscript>
+<link rel="stylesheet" href="/twoday-preview/site.css">
+<script src="/twoday-preview/site.js" defer></script>
+<script>{ /* the opening plays when the page is shown, not while prerendered; a page reached by a link opens as a circle from the click instead (site.css) */
+  const d = document.documentElement, go = () => d.classList.add('enter');
+  if (!('onpagereveal' in window)) document.prerendering ? addEventListener('prerenderingchange', go, { once: true }) : go();
+  addEventListener('pagereveal', e => {
+    const w = innerWidth, h = innerHeight;
+    // storage blocked (cookies off, a sandbox): no click point, so the circle opens from the top centre
+    let p = null; try { p = sessionStorage.getItem('vt'); sessionStorage.removeItem('vt'); } catch {}
+    if (!e.viewTransition) return go();
+    const [x, y] = p ? p.split(' ').map(Number) : [w / 2, 0];
+    d.style.setProperty('--vt-x', x + 'px'); d.style.setProperty('--vt-y', y + 'px');
+    d.style.setProperty('--vt-r', Math.hypot(Math.max(x, w - x), Math.max(y, h - y)) + 'px');
+  });
+}</script>
+<script type="speculationrules">{"prerender": [{"where": {"and": [{"href_matches": "/*"}, {"not": {"href_matches": ["/try", "/try/*", "/*/try", "/*/try/*", "/map", "/map.html", "/*/map", "/*/map.html"]}}, {"not": {"selector_matches": "a[href^='index.html']"}}]}, "eagerness": "moderate"}]}</script>
+<noscript><style>@media (max-width: 1079px) { .site-header { position: relative; } .menu-btn { display: none; } .site-header .wrap { flex-wrap: wrap; } .nav { position: static; clip-path: none; visibility: visible; flex-basis: 100%; max-height: none; background: none; border: 0; } .nav ul { padding: 0 0 16px; } .nav a { border-color: rgb(18 18 18 / .15); } }</style></noscript>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="note">Preview of the proposed twoday.live update. This is not the live site.</div>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/twoday-preview/index.html"><img src="/twoday-preview/img/twoday_logo_2.svg" alt="TwøDay home" width="135" height="30"></a>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
+    <nav class="nav" id="nav" aria-label="Main">
+      <ul>
+        <li><a href="/twoday-preview/home.html">HØME</a></li>
+        <li><a href="/twoday-preview/map.html">MAP</a></li>
+        <li><a href="/twoday-preview/download.html">DØWNLOAD</a></li>
+        <li><a href="/twoday-preview/discover.html">DISCØVER</a></li>
+        <li><a href="/twoday-preview/connect.html">CØNNECT</a></li>
+        <li><a href="/twoday-preview/explore.html">EXPLØRE</a></li>
+        <li><a href="/twoday-preview/faqs.html">FAQS</a></li>
+      </ul>
+    </nav>
+    <a class="btn" href="/twoday-preview/download.html">Get the app</a>
+  </div>
+</header>
+
+<main id="main">
+  <section class="sky title lost">
+    <div class="wrap">
+      <h1>Nothing is on here</h1>
+      <p class="lead">This page has moved or never existed. There is plenty on the map.</p>
+      <div class="btns">
+        <a class="btn" href="/twoday-preview/map.html">Open the live map</a>
+        <a class="btn btn--light" href="/twoday-preview/index.html">Go to the home page</a>
+      </div>
+    </div>
+    <img class="pin" src="/twoday-preview/img/twoday_icon_2.svg" alt="" width="460" height="518">
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div>
+      <a class="brand" href="/twoday-preview/index.html"><img src="/twoday-preview/img/twoday_logo_3.svg" alt="TwøDay home" width="144" height="32"></a>
+      <p>48 hours near you.</p>
+    </div>
+    <ul aria-label="Legal">
+      <li><a href="https://twodayadmin.app/page/privacy-policy">Privacy Policy</a></li>
+      <li><a href="https://twodayadmin.app/page/terms-and-condition">Terms &amp; Conditions</a></li>
+    </ul>
+    <ul aria-label="Help and download">
+      <li><a href="/twoday-preview/faqs.html">FAQs</a></li>
+      <li><a href="mailto:help@twoday.live">help@twoday.live</a></li>
+      <li><a href="https://apps.apple.com/app/id6743925359">App Store</a></li>
+      <li><a href="https://play.google.com/store/apps/details?id=twoday.app">Google Play</a></li>
+    </ul>
+    <p class="foot-legal">© 2026 TwøDay™. Social Maps Inc.</p>
+  </div>
+</footer>
+</body>
+</html>
