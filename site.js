@@ -104,7 +104,8 @@ if (window.IntersectionObserver && motion) {
     for (const el of document.querySelectorAll(sel)) {
       if (el.getBoundingClientRect().top < innerHeight) { if (wait !== 'drop-wait' && !late) el.classList.add('at-open'); continue; }
       el.classList.add(wait);
-      (wait === 'rule-wait' ? lists : rest).observe(el);
+      // the figures hide until they land, so they go as soon as they show: iOS counts its toolbar out of the screen and would leave them blank mid-screen
+      (wait === 'rule-wait' && !el.matches('.figures__list') ? lists : rest).observe(el);
     }
   }
 }
