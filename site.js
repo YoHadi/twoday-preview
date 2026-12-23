@@ -50,7 +50,7 @@ for (const h of motion && !late ? document.querySelectorAll('.hero h1, .title h1
   const html = h.innerHTML, text = h.textContent;
   const span = (t, cls) => Object.assign(document.createElement('span'), { textContent: t, className: cls || '' });
   // phones and tablets: a pin falls into the wordmark's ø (the big hero pin does this on desktops); measured before any line moves
-  const hasO = h.querySelector('.o'), o = innerWidth < 1180 && hasO, at = o && o.getBoundingClientRect(), box = h.parentElement.getBoundingClientRect();
+  const hasO = h.querySelector('.o'), o = matchMedia('(max-width: 73.6875em)').matches && hasO, at = o && o.getBoundingClientRect(), box = h.parentElement.getBoundingClientRect();
   h.replaceChildren(...text.trim().split(/\s+/).flatMap((w, i) => i ? [' ', span(w)] : [span(w)]));
   const lines = [];
   let top;
@@ -228,7 +228,7 @@ if (/\/download(\.html)?$/.test(location.pathname) && new URLSearchParams(locati
    header pill opens a QR code to scan instead. Touch screens and no-JavaScript keep the plain link to download.html. */
 const here = document.currentScript.src; // the 404 page is served at any depth, so paths start from this file
 const getBtn = document.querySelector('.site-header .btn');
-const desk = matchMedia('(hover: hover) and (pointer: fine) and (min-width: 1080px)');
+const desk = matchMedia('(hover: hover) and (pointer: fine) and (min-width: 67.5em)');
 if (getBtn && HTMLElement.prototype.showPopover) {
   const card = document.createElement('div');
   card.className = 'get-card';
