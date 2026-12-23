@@ -762,3 +762,5 @@ main a:not(.btn):active { text-decoration-thickness: 3px; }
   .pin-opt { grid-template-columns: auto minmax(0, 1fr); }
   .pin-opt > :last-child { grid-column: 1 / -1; }
 }
+/* on the map page a closed menu must not add to the scroll length: it would leave an empty strip under the map */
+@media (max-width: 19em) and (scripting: enabled) { .map-page .menu-btn[aria-expanded="false"] + .nav { max-height: 0; overflow: hidden; } }
