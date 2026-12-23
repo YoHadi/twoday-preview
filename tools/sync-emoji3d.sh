@@ -24,8 +24,9 @@ cp "$src"/assets/emoji3d/*.json "$new/"
 ls "$src"/assets/emoji3d/*.png >/dev/null 2>&1 || { echo "no tiles at $commit" >&2; exit 1; }
 "$here/derive-tiles.sh" "$src/assets/emoji3d" "$new"
 
-# every tile either file names must be there, or its pins would come up empty
-cat "$new"/*.json | grep -o '"[^"]*\.png"' | tr -d '"' | while read -r p; do
+# every tile the map can end on must be there, or its pins would come up empty: what the manifest lists and what the table points at
+# (a key of the table's "finer" is only looked up, so one with no tile is harmless)
+{ grep -o '"[^"]*\.png":' "$new/manifest.json" | tr -d ':'; grep -v '\.png":' "$new/places.json" | grep -o '"[^"]*\.png"'; } | tr -d '"' | sort -u | while read -r p; do
   for d in "" 128/ 192/ 384/; do
     [ -f "$new/$d${p%.png}.webp" ] || { echo "the app names $p but there is no such tile in $d" >&2; exit 1; }
   done

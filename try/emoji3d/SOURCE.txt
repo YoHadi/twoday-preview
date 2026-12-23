@@ -1,2 +1,2 @@
-twoday-mobile 9a8c412a2f4aa45e5b47890b10e5043553c4369d
-2026-12-20 Merge pull request #194 from TwoDay-Social-Maps-Inc/claude/emoji3d-craft-polish
+twoday-mobile f44fbcbe21ddc2bf375185c1030cb04b13876d35
+2026-12-22 Event chat keeps its network advice; log what favorites hides (L3)

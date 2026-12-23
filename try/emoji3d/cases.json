@@ -13,7 +13,6 @@
  {
   "name": "Kits Courts",
   "rec": true,
-  "emoji": "🏓",
   "subs": {
    "sports": [
     "courts"
@@ -114,5 +113,503 @@
   "name": "Show",
   "emoji": "🎵",
   "want": "🎵"
+ },
+ {
+  "name": "World Cup",
+  "emoji": "🤺",
+  "subs": {
+   "games": [
+    "othersport"
+   ]
+  },
+  "want": "🤺"
+ },
+ {
+  "name": "Finals",
+  "emoji": "🏆",
+  "subs": {
+   "games": [
+    "othersport"
+   ]
+  },
+  "want": "🏆"
+ },
+ {
+  "name": "Salsa Level 1",
+  "emoji": "💃",
+  "subs": {
+   "workshop": [
+    "class"
+   ]
+  },
+  "want": "💃"
+ },
+ {
+  "name": "Kits Courts",
+  "rec": true,
+  "emoji": "🏓",
+  "subs": {
+   "sports": [
+    "courts"
+   ]
+  },
+  "want": "🏓"
+ },
+ {
+  "name": "Leeside",
+  "rec": true,
+  "emoji": "🌳",
+  "subs": {
+   "sports": [
+    "skatepark"
+   ]
+  },
+  "want": "🛹"
+ },
+ {
+  "name": "Vanier Skills Track",
+  "rec": true,
+  "emoji": "🚴",
+  "subs": {
+   "sports": [
+    "skatepark"
+   ]
+  },
+  "want": "emoji_bikepark.png"
+ },
+ {
+  "name": "Norquay",
+  "rec": true,
+  "emoji": "⛷️",
+  "subs": {
+   "action": [
+    "ski"
+   ],
+   "outdoors": [
+    "mountain"
+   ]
+  },
+  "want": "⛷"
+ },
+ {
+  "name": "Charleson",
+  "rec": true,
+  "emoji": "🛝",
+  "subs": {
+   "family": [
+    "playground"
+   ],
+   "parks": [
+    "citypark"
+   ]
+  },
+  "want": "🛝"
+ },
+ {
+  "name": "Show",
+  "emoji": "🎉",
+  "subs": {
+   "nightlife": [
+    "bar"
+   ],
+   "food": [
+    "dinner"
+   ]
+  },
+  "want": "🍽"
+ },
+ {
+  "name": "Huskies Softball",
+  "emoji": "⚾",
+  "server": "⚾",
+  "subs": {
+   "games": [
+    "baseball"
+   ]
+  },
+  "want": "emoji_softball.png"
+ },
+ {
+  "name": "Mariners vs. Jays",
+  "emoji": "⚾",
+  "server": "⚾",
+  "subs": {
+   "games": [
+    "baseball"
+   ]
+  },
+  "want": "⚾"
+ },
+ {
+  "name": "UFC 320",
+  "emoji": "🥊",
+  "server": "🥊",
+  "subs": {
+   "games": [
+    "combat"
+   ]
+  },
+  "want": "emoji_mma.png"
+ },
+ {
+  "name": "Golden Gloves Boxing",
+  "emoji": "🥊",
+  "server": "🥊",
+  "subs": {
+   "games": [
+    "combat"
+   ]
+  },
+  "want": "🥊"
+ },
+ {
+  "name": "Monster Jam",
+  "emoji": "🚗",
+  "server": "🚗",
+  "subs": {
+   "games": [
+    "motorsport"
+   ]
+  },
+  "want": "emoji_monstertruck.png"
+ },
+ {
+  "name": "PBR Bull Riding",
+  "emoji": "🤠",
+  "server": "🤠",
+  "subs": {
+   "games": [
+    "othersport"
+   ]
+  },
+  "want": "emoji_rodeo.png"
+ },
+ {
+  "name": "Mini Golf Open",
+  "emoji": "⛳",
+  "server": "⛳",
+  "subs": {
+   "games": [
+    "othersport"
+   ]
+  },
+  "want": "emoji_minigolf.png"
+ },
+ {
+  "name": "Charity Golf Open",
+  "emoji": "⛳",
+  "server": "⛳",
+  "subs": {
+   "games": [
+    "othersport"
+   ]
+  },
+  "want": "⛳"
+ },
+ {
+  "name": "Chess Club",
+  "emoji": "🎲",
+  "server": "🎲",
+  "subs": {
+   "games": [
+    "gamenight"
+   ]
+  },
+  "want": "emoji_chess.png"
+ },
+ {
+  "name": "LA Galaxy vs. Whitecaps",
+  "emoji": "⚽",
+  "server": "⚽",
+  "subs": {
+   "games": [
+    "soccer"
+   ]
+  },
+  "want": "⚽"
+ },
+ {
+  "name": "Fun Galaxy",
+  "rec": true,
+  "emoji": "🕹",
+  "subs": {
+   "games": [
+    "arcade"
+   ]
+  },
+  "want": "🕹"
+ },
+ {
+  "name": "EXIT West Broadway",
+  "rec": true,
+  "emoji": "🔐",
+  "subs": {
+   "games": [
+    "escaperoom"
+   ]
+  },
+  "want": "🔐"
+ },
+ {
+  "name": "Golf Club & Spa",
+  "rec": true,
+  "emoji": "⛳",
+  "subs": {
+   "sports": [
+    "golf"
+   ]
+  },
+  "want": "⛳"
+ },
+ {
+  "name": "Harbour Pier",
+  "rec": true,
+  "want": "emoji_pier.png"
+ },
+ {
+  "name": "Cricket Park Playground",
+  "rec": true,
+  "emoji": "🛝",
+  "subs": {
+   "family": [
+    "playground"
+   ]
+  },
+  "want": "🛝"
+ },
+ {
+  "name": "Boxing Bay Beach",
+  "rec": true,
+  "emoji": "🏖",
+  "subs": {
+   "parks": [
+    "beach"
+   ]
+  },
+  "want": "🏖"
+ },
+ {
+  "name": "Speedway Go Karts",
+  "rec": true,
+  "emoji": "🏎",
+  "subs": {
+   "action": [
+    "karting"
+   ]
+  },
+  "want": "🏎"
+ },
+ {
+  "name": "Dart Lane Bowling",
+  "rec": true,
+  "emoji": "🎳",
+  "subs": {
+   "games": [
+    "bowling"
+   ]
+  },
+  "want": "🎳"
+ },
+ {
+  "name": "BMX Park and Volleyball Courts",
+  "rec": true,
+  "emoji": "🚴",
+  "subs": {
+   "sports": [
+    "skatepark"
+   ]
+  },
+  "want": "emoji_bikepark.png"
+ },
+ {
+  "name": "PBR Tour",
+  "emoji": "🤠",
+  "subs": {
+   "games": [
+    "othersport"
+   ]
+  },
+  "want": "emoji_rodeo.png"
+ },
+ {
+  "name": "Blue Rodeo",
+  "emoji": "🤠",
+  "piles": [
+   "music"
+  ],
+  "genres": [
+   "country"
+  ],
+  "want": "🤠"
+ },
+ {
+  "name": "$5K Breakdance Battle",
+  "emoji": "🏆",
+  "subs": {
+   "games": [
+    "othersport"
+   ]
+  },
+  "want": "🏆"
+ },
+ {
+  "name": "Dulce Sloan",
+  "emoji": "🎤",
+  "piles": [
+   "comedy"
+  ],
+  "want": "emoji_standup.png"
+ },
+ {
+  "name": "Dulce Sloan",
+  "emoji": "🎤",
+  "piles": [
+   "music"
+  ],
+  "want": "🎤"
+ },
+ {
+  "name": "Magic Show",
+  "emoji": "🎤",
+  "piles": [
+   "comedy"
+  ],
+  "want": "emoji_magic.png"
+ },
+ {
+  "name": "Hits",
+  "emoji": "🎭",
+  "piles": [
+   "comedy",
+   "theater"
+  ],
+  "subs": {
+   "theater": [
+    "musical"
+   ]
+  },
+  "want": "emoji_stage.png"
+ },
+ {
+  "name": "Hits",
+  "emoji": "🎤",
+  "piles": [
+   "comedy",
+   "music"
+  ],
+  "genres": [
+   "rock"
+  ],
+  "want": "🎸"
+ },
+ {
+  "name": "Dulce Sloan",
+  "emoji": "🎤",
+  "piles": [
+   "comedy",
+   "nightlife"
+  ],
+  "subs": {
+   "nightlife": [
+    "bar"
+   ]
+  },
+  "want": "emoji_standup.png"
+ },
+ {
+  "name": "St. Patrick’s Day Bash",
+  "want": "🍀"
+ },
+ {
+  "name": "Macramé Night",
+  "want": "🧶"
+ },
+ {
+  "name": "Golf Simulators",
+  "want": "emoji_golfsim.png"
+ },
+ {
+  "name": "Bike Parking",
+  "want": "✨"
+ },
+ {
+  "name": "Final Exhibit",
+  "emoji": "🎨",
+  "subs": {
+   "family": [
+    "kidsshow"
+   ],
+   "art": [
+    "exhibition"
+   ]
+  },
+  "want": "🖼"
+ },
+ {
+  "name": "Holiday Paint & Sip",
+  "emoji": "🎨",
+  "subs": {
+   "art": [
+    "paintnight"
+   ],
+   "food": [
+    "dinner"
+   ]
+  },
+  "want": "emoji_paintnight.png"
+ },
+ {
+  "name": "Saturday Studio",
+  "emoji": "🎨",
+  "subs": {
+   "workshop": [
+    "class"
+   ]
+  },
+  "want": "emoji_paintnight.png"
+ },
+ {
+  "name": "Argosy Cruises",
+  "rec": true,
+  "emoji": "🚢",
+  "subs": {
+   "amusement": [
+    "tours"
+   ]
+  },
+  "want": "🚢"
+ },
+ {
+  "name": "Ridge",
+  "rec": true,
+  "emoji": "🚴",
+  "subs": {
+   "sports": [
+    "skatepark"
+   ]
+  },
+  "want": "emoji_bikepark.png"
+ },
+ {
+  "name": "Ridge",
+  "rec": true,
+  "emoji": "🚴🏽",
+  "subs": {
+   "sports": [
+    "skatepark"
+   ]
+  },
+  "want": "emoji_bikepark.png"
+ },
+ {
+  "name": "Ridge",
+  "rec": true,
+  "emoji": "🚴‍♂️",
+  "subs": {
+   "sports": [
+    "skatepark"
+   ]
+  },
+  "want": "emoji_bikepark.png"
  }
 ]

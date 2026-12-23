@@ -1,5 +1,5 @@
 {
- "about": "Which tile each place type gets. Written by tools/emoji3d/places.py, do not edit by hand. events and recreation are keyed by the category and subcategory keys the backend sends. User-made activity: the emoji they picked, else emoji_u1f389.png (the party popper), not default. Recreation: keyword in the name (whole words, longest wins), subcategory, emoji, the emoji's own tile, category, default. Event: subcategory, emoji, the emoji's own tile, keyword, category, default, because event names often carry the venue.",
+ "about": "Which tile each place type gets. Written by tools/emoji3d/places.py, do not edit by hand. events and recreation are keyed by the category and subcategory keys the backend sends. User-made activity: the emoji they picked, else emoji_u1f389.png (the party popper), not default. Recreation: keyword in the name (whole words, longest whose tile is not in weak), subcategory, emoji, the emoji's own tile, keyword, category, default. Event: the same without the first step, because event names often carry the venue. yields: a subcategory listed there gives way to these emoji (true or *: any that is not in generic, else to the next subcategory). The subcategory \"\" is the category on its own. Last, for both: the longest keyword whose tile is in finer[the tile chosen] replaces it.",
  "default": "emoji_u2728.png",
  "events": {
   "free": {
@@ -31,7 +31,18 @@
     "standup": "emoji_standup.png",
     "improv": "emoji_improv.png",
     "sketch": "emoji_sketch.png",
-    "openmic": "emoji_u1f399.png"
+    "openmic": "emoji_u1f399.png",
+    "": "emoji_standup.png"
+   },
+   "yields": {
+    "sketch": {
+     "💃": "emoji_u1f483.png"
+    },
+    "": {
+     "🎤": "emoji_standup.png",
+     "🎭": "emoji_improv.png",
+     "*": true
+    }
    }
   },
   "games": {
@@ -46,7 +57,37 @@
     "motorsport": "emoji_racecar.png",
     "othersport": "emoji_u1f3c6.png",
     "esports": "emoji_esports.png",
-    "gamenight": "emoji_bingo.png"
+    "gamenight": "emoji_boardgames.png"
+   },
+   "yields": {
+    "othersport": {
+     "🤠": "emoji_rodeo.png",
+     "*": true
+    },
+    "gamenight": {
+     "🔐": "emoji_u1f510.png",
+     "🃏": "emoji_u1f0cf.png",
+     "🎮": "emoji_u1f3ae.png",
+     "🕹": "emoji_u1f579.png",
+     "🔍": "emoji_u1f50d.png",
+     "🏓": "emoji_u1f3d3.png",
+     "🎱": "emoji_u1f3b1.png",
+     "🎯": "emoji_u1f3af.png",
+     "🧩": "emoji_u1f9e9.png",
+     "🎳": "emoji_u1f3b3.png",
+     "🧠": "emoji_u1f9e0.png",
+     "🥊": "emoji_u1f94a.png"
+    },
+    "combat": {
+     "🔫": "emoji_shootingrange.png",
+     "🥋": "emoji_u1f94b.png",
+     "🤼": "emoji_u1f93c.png",
+     "🤺": "emoji_u1f93a.png"
+    },
+    "motorsport": {
+     "🏍": "emoji_u1f3cd.png",
+     "🏁": "emoji_u1f3c1.png"
+    }
    }
   },
   "trivia": {
@@ -68,6 +109,11 @@
     "storytelling": "emoji_u1f5e3.png",
     "circus": "emoji_u1f3aa.png",
     "iceshow": "emoji_iceshow.png"
+   },
+   "yields": {
+    "dance": {
+     "💃": "emoji_u1f483.png"
+    }
    }
   },
   "food": {
@@ -77,6 +123,70 @@
     "festival": "emoji_foodfestival.png",
     "dinner": "emoji_u1f37d.png",
     "cookingclass": "emoji_u1f468_200d_1f373.png"
+   },
+   "yields": {
+    "tasting": {
+     "🦪": "emoji_u1f9aa.png",
+     "🥃": "emoji_u1f943.png",
+     "🍺": "emoji_u1f37a.png",
+     "🍫": "emoji_u1f36b.png",
+     "☕": "emoji_u2615.png",
+     "🍵": "emoji_u1f375.png"
+    },
+    "cookingclass": {
+     "🍸": "emoji_u1f378.png",
+     "🍹": "emoji_u1f379.png",
+     "🍰": "emoji_u1f370.png",
+     "🍫": "emoji_u1f36b.png",
+     "🥟": "emoji_u1f95f.png",
+     "☕": "emoji_u2615.png",
+     "🎂": "emoji_u1f382.png",
+     "🧁": "emoji_u1f9c1.png",
+     "🍩": "emoji_u1f369.png",
+     "🍜": "emoji_u1f35c.png"
+    },
+    "festival": {
+     "🛍": "emoji_marketstall.png",
+     "🎄": "emoji_marketstall.png",
+     "🍺": "emoji_u1f37a.png",
+     "🍷": "emoji_u1f377.png",
+     "🍰": "emoji_u1f370.png",
+     "🌮": "emoji_u1f32e.png",
+     "🍫": "emoji_u1f36b.png",
+     "🍲": "emoji_u1f372.png",
+     "🌱": "emoji_u1f331.png",
+     "🎂": "emoji_u1f382.png",
+     "🍖": "emoji_u1f356.png",
+     "🍦": "emoji_u1f366.png",
+     "🍩": "emoji_u1f369.png",
+     "🌽": "emoji_u1f33d.png",
+     "🦀": "emoji_u1f980.png",
+     "🦪": "emoji_u1f9aa.png",
+     "🥟": "emoji_u1f95f.png",
+     "🥞": "emoji_u1f95e.png",
+     "🎅": "emoji_u1f385.png"
+    },
+    "dinner": {
+     "☕": "emoji_u2615.png",
+     "🍵": "emoji_u1f375.png",
+     "🥞": "emoji_u1f95e.png",
+     "🌮": "emoji_u1f32e.png",
+     "🍜": "emoji_u1f35c.png",
+     "🐟": "emoji_u1f41f.png",
+     "🍳": "emoji_u1f373.png",
+     "🍖": "emoji_u1f356.png",
+     "🥩": "emoji_u1f969.png",
+     "🍕": "emoji_u1f355.png",
+     "🍣": "emoji_u1f363.png",
+     "🥟": "emoji_u1f95f.png",
+     "🥃": "emoji_u1f943.png",
+     "🍷": "emoji_u1f377.png",
+     "🦪": "emoji_u1f9aa.png",
+     "🦀": "emoji_u1f980.png",
+     "🎅": "emoji_u1f385.png",
+     "💃": "emoji_u1f483.png",
+     "🎤": "emoji_u1f3a4.png"
+    }
    }
   },
   "nightlife": {
@@ -86,7 +196,58 @@
     "bar": "emoji_u1f37b.png",
     "party": "emoji_u1f389.png",
     "happyhour": "emoji_u1f379.png",
-    "social": "emoji_singles.png"
+    "social": "emoji_u1f942.png"
+   },
+   "yields": {
+    "club": {
+     "💃": "emoji_u1f483.png"
+    },
+    "bar": true,
+    "party": {
+     "🎧": "emoji_u1f3a7.png",
+     "💃": "emoji_u1f483.png",
+     "🎤": "emoji_u1f3a4.png",
+     "🎸": "emoji_u1f3b8.png",
+     "🎄": "emoji_u1f384.png",
+     "🕺": "emoji_u1f57a.png",
+     "🎅": "emoji_u1f385.png",
+     "🎃": "emoji_u1f383.png",
+     "🦃": "emoji_u1f983.png",
+     "🕎": "emoji_u1f54e.png",
+     "🪔": "emoji_u1fa94.png",
+     "🧧": "emoji_u1f9e7.png",
+     "🎆": "emoji_u1f386.png",
+     "🍀": "emoji_u1f340.png",
+     "💖": "emoji_u1f496.png",
+     "🌹": "emoji_u1f339.png"
+    },
+    "social": {
+     "💝": "emoji_singles.png",
+     "💖": "emoji_u1f496.png",
+     "🔐": "emoji_singles.png",
+     "❤": "emoji_singles.png",
+     "👫": "emoji_singles.png",
+     "✈": "emoji_u2708.png",
+     "💃": "emoji_u1f483.png",
+     "🍻": "emoji_u1f37b.png",
+     "☕": "emoji_u2615.png",
+     "🍷": "emoji_u1f377.png",
+     "🍸": "emoji_u1f378.png",
+     "🎲": "emoji_u1f3b2.png",
+     "🎳": "emoji_u1f3b3.png",
+     "🧩": "emoji_u1f9e9.png",
+     "🤝": "emoji_u1f91d.png",
+     "🎤": "emoji_u1f3a4.png",
+     "🎅": "emoji_u1f385.png",
+     "🎃": "emoji_u1f383.png",
+     "🦃": "emoji_u1f983.png",
+     "🕎": "emoji_u1f54e.png",
+     "🪔": "emoji_u1fa94.png",
+     "🧧": "emoji_u1f9e7.png",
+     "🎆": "emoji_u1f386.png",
+     "🍀": "emoji_u1f340.png",
+     "🌹": "emoji_u1f339.png"
+    }
    }
   },
   "family": {
@@ -97,6 +258,47 @@
     "fair": "emoji_u1f3a1.png",
     "holiday": "emoji_u1f384.png",
     "active": "emoji_u1fa81.png"
+   },
+   "yields": {
+    "kidsshow": {
+     "🎨": "emoji_paintnight.png",
+     "*": true
+    },
+    "storytime": {
+     "🎅": "emoji_u1f385.png",
+     "🤖": "emoji_u1f916.png",
+     "🦋": "emoji_u1f98b.png",
+     "🔬": "emoji_u1f52c.png",
+     "🕎": "emoji_u1f54e.png"
+    },
+    "active": {
+     "🎨": "emoji_paintnight.png",
+     "*": true
+    },
+    "holiday": {
+     "🎅": "emoji_u1f385.png",
+     "🎃": "emoji_u1f383.png",
+     "🦃": "emoji_u1f983.png",
+     "🕎": "emoji_u1f54e.png",
+     "🪔": "emoji_u1fa94.png",
+     "🧧": "emoji_u1f9e7.png",
+     "🎆": "emoji_u1f386.png",
+     "🍀": "emoji_u1f340.png",
+     "💖": "emoji_u1f496.png",
+     "🌹": "emoji_u1f339.png",
+     "🚃": "emoji_u1f683.png",
+     "🥞": "emoji_u1f95e.png",
+     "🦎": "emoji_u1f98e.png",
+     "🌙": "emoji_u1f319.png",
+     "🍁": "emoji_u1f341.png",
+     "🌺": "emoji_u1f33a.png",
+     "🏊": "emoji_u1f3ca.png"
+    },
+    "fair": {
+     "🛍": "emoji_marketstall.png",
+     "🎄": "emoji_u1f384.png",
+     "🎅": "emoji_u1f385.png"
+    }
    }
   },
   "art": {
@@ -106,6 +308,17 @@
     "market": "emoji_marketstall.png",
     "paintnight": "emoji_paintnight.png",
     "artwalk": "emoji_spraycan.png"
+   },
+   "yields": {
+    "exhibition": {
+     "📸": "emoji_u1f4f8.png",
+     "👗": "emoji_u1f457.png",
+     "🏺": "emoji_u1f3fa.png"
+    },
+    "paintnight": {
+     "🎨": "emoji_paintnight.png",
+     "*": true
+    }
    }
   },
   "workshop": {
@@ -116,6 +329,20 @@
     "networking": "emoji_u1f91d.png",
     "tech": "emoji_u1f4bb.png",
     "bookclub": "emoji_u1f4da.png"
+   },
+   "yields": {
+    "class": {
+     "🎨": "emoji_paintnight.png",
+     "*": true
+    },
+    "tech": {
+     "🤖": "emoji_u1f916.png"
+    },
+    "bookclub": {
+     "✍": "emoji_u270d.png",
+     "🗣": "emoji_language.png",
+     "💬": "emoji_language.png"
+    }
    }
   },
   "tours": {
@@ -124,8 +351,37 @@
     "sightseeing": "emoji_sightseeing.png",
     "boat": "emoji_u1f6a2.png",
     "venuetour": "emoji_stadiumtour.png",
-    "nature": "emoji_u1f52d.png",
+    "nature": "emoji_u1f97e.png",
     "active": "emoji_u1f3c3.png"
+   },
+   "yields": {
+    "sightseeing": {
+     "🏰": "emoji_u1f3f0.png",
+     "👻": "emoji_u1f47b.png",
+     "🚌": "emoji_u1f68c.png",
+     "🎄": "emoji_u1f384.png"
+    },
+    "venuetour": {
+     "🍺": "emoji_brewery.png",
+     "🥃": "emoji_u1f943.png",
+     "🍷": "emoji_u1f377.png",
+     "🍫": "emoji_u1f36b.png",
+     "🏛": "emoji_u1f3db.png",
+     "🎭": "emoji_u1f3ad.png"
+    },
+    "nature": true,
+    "active": {
+     "🚴": "emoji_u1f6b4.png",
+     "🚲": "emoji_u1f6b2.png",
+     "🥾": "emoji_u1f97e.png",
+     "🚶": "emoji_u1f6b6.png",
+     "🛶": "emoji_u1f6f6.png",
+     "⛷": "emoji_u26f7.png",
+     "🛼": "emoji_u1f6fc.png",
+     "⛸": "emoji_u26f8.png",
+     "🐕": "emoji_u1f415.png",
+     "🚣": "emoji_u1f6a3.png"
+    }
    }
   }
  },
@@ -144,6 +400,21 @@
     "minigolf": "emoji_minigolf.png",
     "billiards": "emoji_u1f3b1.png",
     "boardgames": "emoji_boardgames.png"
+   },
+   "yields": {
+    "arcade": {
+     "💥": "emoji_rageroom.png",
+     "🥽": "emoji_u1f97d.png",
+     "🏎": "emoji_u1f3ce.png",
+     "🔫": "emoji_u1f52b.png"
+    },
+    "escaperoom": {
+     "🥽": "emoji_u1f97d.png",
+     "🧠": "emoji_u1f9e0.png"
+    },
+    "billiards": {
+     "🎯": "emoji_u1f3af.png"
+    }
    }
   },
   "family": {
@@ -155,6 +426,40 @@
     "funcentre": "emoji_bouncycastle.png",
     "farm": "emoji_u1f411.png",
     "trampoline": "emoji_trampoline.png"
+   },
+   "yields": {
+    "zoo": {
+     "🐈": "emoji_u1f431.png",
+     "🐠": "emoji_u1f420.png",
+     "🦌": "emoji_u1f98c.png",
+     "🦋": "emoji_u1f98b.png",
+     "🐟": "emoji_u1f41f.png",
+     "🐦": "emoji_u1f426.png",
+     "🦎": "emoji_u1f98e.png",
+     "🐑": "emoji_u1f411.png",
+     "🐬": "emoji_u1f42c.png"
+    },
+    "kidsmuseum": {
+     "🔬": "emoji_u1f52c.png",
+     "🔭": "emoji_u1f52d.png"
+    },
+    "farm": {
+     "🌽": "emoji_u1f33d.png",
+     "🐟": "emoji_u1f41f.png",
+     "🐎": "emoji_horseriding.png"
+    },
+    "funcentre": {
+     "🛝": "emoji_softplay.png",
+     "⛳": "emoji_minigolf.png",
+     "🕹": "emoji_u1f579.png",
+     "🎳": "emoji_u1f3b3.png",
+     "🔫": "emoji_u1f52b.png",
+     "🏎": "emoji_u1f3ce.png"
+    },
+    "playground": {
+     "🛼": "emoji_u1f6fc.png",
+     "💦": "emoji_splashpad.png"
+    }
    }
   },
   "sports": {
@@ -167,6 +472,28 @@
     "racetrack": "emoji_u1f3c1.png",
     "stadium": "emoji_u1f3df.png",
     "skatepark": "emoji_u1f6f9.png"
+   },
+   "yields": {
+    "golf": {
+     "🥏": "emoji_u1f94f.png"
+    },
+    "courts": true,
+    "rink": {
+     "🛼": "emoji_u1f6fc.png",
+     "🏒": "emoji_u1f3d2.png",
+     "🥌": "emoji_u1f94c.png"
+    },
+    "fields": true,
+    "racetrack": {
+     "🐎": "emoji_u1f40e.png",
+     "🏇": "emoji_u1f3c7.png"
+    },
+    "skatepark": {
+     "🚴": "emoji_bikepark.png",
+     "🚲": "emoji_bikepark.png",
+     "🚵": "emoji_bikepark.png",
+     "🛼": "emoji_u1f6fc.png"
+    }
    }
   },
   "art": {
@@ -176,6 +503,25 @@
     "studio": "emoji_u1f3fa.png",
     "publicart": "emoji_publicart.png",
     "cultural": "emoji_u1f3ee.png"
+   },
+   "yields": {
+    "museum": {
+     "🖼": "emoji_u1f5bc.png",
+     "🔬": "emoji_u1f52c.png",
+     "🏰": "emoji_u1f3f0.png",
+     "✈": "emoji_u2708.png",
+     "🚃": "emoji_u1f683.png",
+     "🔭": "emoji_u1f52d.png",
+     "🐠": "emoji_u1f420.png"
+    },
+    "studio": {
+     "🎨": "emoji_paintnight.png",
+     "🎪": "emoji_aerialsilks.png",
+     "🧶": "emoji_u1f9f6.png"
+    },
+    "cultural": {
+     "📚": "emoji_u1f4da.png"
+    }
    }
   },
   "fitness": {
@@ -186,6 +532,19 @@
     "climbing": "emoji_u1f9d7.png",
     "pool": "emoji_u1f3ca.png",
     "martialarts": "emoji_u1f94b.png"
+   },
+   "yields": {
+    "gym": {
+     "🥊": "emoji_u1f94a.png",
+     "🤸": "emoji_u1f938.png"
+    },
+    "martialarts": {
+     "💃": "emoji_u1f483.png",
+     "🥊": "emoji_u1f94a.png",
+     "🩰": "emoji_u1fa70.png",
+     "🤼": "emoji_u1f93c.png",
+     "🤺": "emoji_u1f93a.png"
+    }
    }
   },
   "parks": {
@@ -206,6 +565,10 @@
     "trampoline": "emoji_trampoline.png",
     "attraction": "emoji_observation.png",
     "tours": "emoji_walkingtour.png"
+   },
+   "yields": {
+    "attraction": true,
+    "tours": true
    }
   },
   "action": {
@@ -221,6 +584,34 @@
     "climbing": "emoji_u1f9d7.png",
     "rafting": "emoji_rafting.png",
     "haunted": "emoji_hauntedhouse.png"
+   },
+   "yields": {
+    "axe": {
+     "🏹": "emoji_u1f3f9.png",
+     "💥": "emoji_rageroom.png"
+    },
+    "paintball": {
+     "💥": "emoji_rageroom.png"
+    },
+    "zipline": {
+     "🎪": "emoji_aerialsilks.png"
+    },
+    "skatepark": {
+     "🚴": "emoji_bikepark.png",
+     "🚲": "emoji_bikepark.png",
+     "🚵": "emoji_bikepark.png",
+     "🛼": "emoji_u1f6fc.png"
+    },
+    "ski": {
+     "🏂": "emoji_u1f3c2.png",
+     "🛷": "emoji_u1f6f7.png",
+     "🐕": "emoji_u1f415.png"
+    },
+    "surf": {
+     "🤿": "emoji_u1f93f.png",
+     "🛶": "emoji_u1f6f6.png",
+     "⛵": "emoji_u26f5.png"
+    }
    }
   },
   "wellness": {
@@ -240,6 +631,20 @@
     "water": "emoji_u1f3de.png",
     "camping": "emoji_u1f3d5.png",
     "paddle": "emoji_paddleboard.png"
+   },
+   "yields": {
+    "hiking": {
+     "🦌": "emoji_u1f98c.png",
+     "🐦": "emoji_u1f426.png",
+     "🏔": "emoji_u1f3d4.png"
+    },
+    "water": {
+     "🦌": "emoji_u1f98c.png",
+     "⛵": "emoji_u26f5.png"
+    },
+    "paddle": {
+     "🛶": "emoji_u1f6f6.png"
+    }
    }
   },
   "climbing": {
@@ -248,6 +653,12 @@
     "bouldering": "emoji_bouldering.png",
     "ropes": "emoji_u1f9d7.png",
     "outdoorcrag": "emoji_crag.png"
+   },
+   "yields": {
+    "bouldering": {
+     "🛝": "emoji_softplay.png",
+     "🔫": "emoji_u1f52b.png"
+    }
    }
   }
  },
@@ -282,6 +693,8 @@
   "hip hop": "emoji_boombox.png",
   "hip-hop": "emoji_boombox.png",
   "tribute band": "emoji_tribute.png",
+  "tribute night": "emoji_tribute.png",
+  "tribute show": "emoji_tribute.png",
   "tribute to": "emoji_tribute.png",
   "cover band": "emoji_tribute.png",
   "stand up": "emoji_standup.png",
@@ -293,10 +706,13 @@
   "comedy festival": "emoji_standup.png",
   "improv": "emoji_improv.png",
   "drag show": "emoji_dragshow.png",
+  "drag queen": "emoji_dragshow.png",
+  "drag queens": "emoji_dragshow.png",
   "drag brunch": "emoji_dragshow.png",
   "drag bingo": "emoji_dragshow.png",
-  "cabaret": "emoji_cabaret.png",
   "burlesque": "emoji_cabaret.png",
+  "cabaret show": "emoji_cabaret.png",
+  "cabaret night": "emoji_cabaret.png",
   "magic show": "emoji_magic.png",
   "magician": "emoji_magic.png",
   "illusionist": "emoji_magic.png",
@@ -360,6 +776,8 @@
   "clay shooting": "emoji_shootingrange.png",
   "sporting clays": "emoji_shootingrange.png",
   "target shooting": "emoji_shootingrange.png",
+  "board game": "emoji_boardgames.png",
+  "board game night": "emoji_boardgames.png",
   "board game cafe": "emoji_boardgames.png",
   "board game bar": "emoji_boardgames.png",
   "board games": "emoji_boardgames.png",
@@ -373,6 +791,7 @@
   "ifly": "emoji_indoorskydiving.png",
   "bungee": "emoji_bungee.png",
   "bungee jumping": "emoji_bungee.png",
+  "bungy": "emoji_bungee.png",
   "ninja warrior": "emoji_ninja.png",
   "obstacle course": "emoji_ninja.png",
   "parkour": "emoji_ninja.png",
@@ -385,6 +804,8 @@
   "top golf": "emoji_drivingrange.png",
   "topgolf": "emoji_drivingrange.png",
   "mini golf": "emoji_minigolf.png",
+  "mini-golf": "emoji_minigolf.png",
+  "mini putt": "emoji_minigolf.png",
   "miniature golf": "emoji_minigolf.png",
   "minigolf": "emoji_minigolf.png",
   "putt putt": "emoji_minigolf.png",
@@ -415,11 +836,13 @@
   "floatation": "emoji_floattank.png",
   "meditation": "emoji_meditation.png",
   "sound bath": "emoji_meditation.png",
+  "soundbath": "emoji_meditation.png",
   "meditation center": "emoji_meditation.png",
   "day spa": "emoji_dayspa.png",
   "spa": "emoji_dayspa.png",
   "massage": "emoji_dayspa.png",
   "salt room": "emoji_dayspa.png",
+  "recreation complex": "emoji_reccentre.png",
   "recreation center": "emoji_reccentre.png",
   "recreation centre": "emoji_reccentre.png",
   "rec center": "emoji_reccentre.png",
@@ -447,6 +870,7 @@
   "zip lining": "emoji_zipline.png",
   "ropes course": "emoji_zipline.png",
   "high ropes": "emoji_zipline.png",
+  "treetop trekking": "emoji_zipline.png",
   "bouldering": "emoji_bouldering.png",
   "bouldering gym": "emoji_bouldering.png",
   "rafting": "emoji_rafting.png",
@@ -463,11 +887,19 @@
   "childrens museum": "emoji_kidsmuseum.png",
   "kids museum": "emoji_kidsmuseum.png",
   "craft fair": "emoji_marketstall.png",
+  "craft expo": "emoji_marketstall.png",
+  "craft show": "emoji_marketstall.png",
+  "craft sale": "emoji_marketstall.png",
   "flea market": "emoji_marketstall.png",
   "farmers market": "emoji_marketstall.png",
   "artisan market": "emoji_marketstall.png",
   "makers market": "emoji_marketstall.png",
   "night market": "emoji_marketstall.png",
+  "christmas market": "emoji_marketstall.png",
+  "holiday market": "emoji_marketstall.png",
+  "winter market": "emoji_marketstall.png",
+  "pop-up market": "emoji_marketstall.png",
+  "bazaar": "emoji_marketstall.png",
   "food festival": "emoji_foodfestival.png",
   "street food": "emoji_foodfestival.png",
   "taste of": "emoji_foodfestival.png",
@@ -506,6 +938,9 @@
   "wood shop": "emoji_woodworking.png",
   "glass blowing": "emoji_glassblowing.png",
   "glassblowing": "emoji_glassblowing.png",
+  "blown glass": "emoji_glassblowing.png",
+  "glass fusing": "emoji_glassblowing.png",
+  "flameworking": "emoji_glassblowing.png",
   "walking tour": "emoji_walkingtour.png",
   "guided tour": "emoji_walkingtour.png",
   "city tour": "emoji_walkingtour.png",
@@ -542,7 +977,6 @@
   "botanical garden": "emoji_botanical.png",
   "arboretum": "emoji_botanical.png",
   "war memorial": "emoji_memorial.png",
-  "memorial park": "emoji_memorial.png",
   "monument": "emoji_memorial.png",
   "cenotaph": "emoji_memorial.png",
   "bookstore": "emoji_bookstore.png",
@@ -551,6 +985,9 @@
   "observation deck": "emoji_observation.png",
   "observation tower": "emoji_observation.png",
   "sky tower": "emoji_observation.png",
+  "skywalk": "emoji_observation.png",
+  "cn tower": "emoji_observation.png",
+  "space needle": "emoji_observation.png",
   "viewpoint": "emoji_viewpoint.png",
   "lookout": "emoji_viewpoint.png",
   "scenic view": "emoji_viewpoint.png",
@@ -567,6 +1004,939 @@
   "snowboarding": "emoji_u1f3c2.png",
   "terrain park": "emoji_u1f3c2.png",
   "science center": "emoji_u1f52c.png",
-  "science centre": "emoji_u1f52c.png"
+  "science centre": "emoji_u1f52c.png",
+  "escape room": "emoji_u1f510.png",
+  "escape rooms": "emoji_u1f510.png",
+  "murder mystery": "emoji_u1f50d.png",
+  "speedway": "emoji_u1f3c1.png",
+  "raceway": "emoji_u1f3c1.png",
+  "baseball": "emoji_u26be.png",
+  "softball": "emoji_softball.png",
+  "slo-pitch": "emoji_softball.png",
+  "slowpitch": "emoji_softball.png",
+  "slow pitch": "emoji_softball.png",
+  "basketball": "emoji_u1f3c0.png",
+  "volleyball": "emoji_u1f3d0.png",
+  "badminton": "emoji_u1f3f8.png",
+  "tennis": "emoji_u1f3be.png",
+  "padel": "emoji_u1f3be.png",
+  "ping pong": "emoji_u1f3d3.png",
+  "table tennis": "emoji_u1f3d3.png",
+  "soccer": "emoji_u26bd.png",
+  "futsal": "emoji_u26bd.png",
+  "hockey": "emoji_u1f3d2.png",
+  "field hockey": "emoji_u1f3d1.png",
+  "rugby": "emoji_u1f3c9.png",
+  "cricket": "emoji_u1f3cf.png",
+  "lacrosse": "emoji_u1f94d.png",
+  "vancouver warriors": "emoji_u1f94d.png",
+  "calgary roughnecks": "emoji_u1f94d.png",
+  "water polo": "emoji_u1f93d.png",
+  "handball": "emoji_u1f93e.png",
+  "dodgeball": "emoji_u1f93e.png",
+  "disc golf": "emoji_u1f94f.png",
+  "frisbee": "emoji_u1f94f.png",
+  "ultimate frisbee": "emoji_u1f94f.png",
+  "golf course & driving range": "emoji_u26f3.png",
+  "golf course and driving range": "emoji_u26f3.png",
+  "golf & tennis club": "emoji_u26f3.png",
+  "golf & curling club": "emoji_u26f3.png",
+  "golf & recreation centre": "emoji_u26f3.png",
+  "golf & recreation center": "emoji_u26f3.png",
+  "golf club & recreation centre": "emoji_u26f3.png",
+  "golf club & recreation center": "emoji_u26f3.png",
+  "indoor golf": "emoji_golfsim.png",
+  "golf simulator": "emoji_golfsim.png",
+  "golf simulators": "emoji_golfsim.png",
+  "golf sim": "emoji_golfsim.png",
+  "golf sims": "emoji_golfsim.png",
+  "virtual golf": "emoji_golfsim.png",
+  "curling": "emoji_u1f94c.png",
+  "bonspiel": "emoji_u1f94c.png",
+  "ice skating": "emoji_u26f8.png",
+  "learn to skate": "emoji_u26f8.png",
+  "public skate": "emoji_u26f8.png",
+  "roller derby": "emoji_u1f6fc.png",
+  "roller skating": "emoji_u1f6fc.png",
+  "roller skate": "emoji_u1f6fc.png",
+  "roller rink": "emoji_u1f6fc.png",
+  "roller disco": "emoji_u1f6fc.png",
+  "boxing": "emoji_u1f94a.png",
+  "kickboxing": "emoji_u1f94a.png",
+  "mma": "emoji_mma.png",
+  "ufc": "emoji_mma.png",
+  "bfl": "emoji_mma.png",
+  "bellator": "emoji_mma.png",
+  "mixed martial arts": "emoji_mma.png",
+  "cage fighting": "emoji_mma.png",
+  "wrestling": "emoji_u1f93c.png",
+  "wwe": "emoji_u1f93c.png",
+  "aew": "emoji_u1f93c.png",
+  "lucha libre": "emoji_u1f93c.png",
+  "martial arts": "emoji_u1f94b.png",
+  "karate": "emoji_u1f94b.png",
+  "judo": "emoji_u1f94b.png",
+  "taekwondo": "emoji_u1f94b.png",
+  "jiu jitsu": "emoji_u1f94b.png",
+  "jiu-jitsu": "emoji_u1f94b.png",
+  "bjj": "emoji_u1f94b.png",
+  "kung fu": "emoji_u1f94b.png",
+  "aikido": "emoji_u1f94b.png",
+  "muay thai": "emoji_u1f94b.png",
+  "fencing": "emoji_u1f93a.png",
+  "archery": "emoji_u1f3f9.png",
+  "darts": "emoji_u1f3af.png",
+  "dart league": "emoji_u1f3af.png",
+  "horse racing": "emoji_u1f3c7.png",
+  "horse races": "emoji_u1f3c7.png",
+  "rodeo": "emoji_rodeo.png",
+  "bull riding": "emoji_rodeo.png",
+  "bull riders": "emoji_rodeo.png",
+  "velocity tour": "emoji_rodeo.png",
+  "calgary stampede": "emoji_rodeo.png",
+  "stampede grounds": "emoji_rodeo.png",
+  "motocross": "emoji_u1f3cd.png",
+  "supercross": "emoji_u1f3cd.png",
+  "arenacross": "emoji_u1f3cd.png",
+  "monster truck": "emoji_monstertruck.png",
+  "monster trucks": "emoji_monstertruck.png",
+  "monster jam": "emoji_monstertruck.png",
+  "bmx": "emoji_bikepark.png",
+  "bike park": "emoji_bikepark.png",
+  "bicycle park": "emoji_bikepark.png",
+  "pump track": "emoji_bikepark.png",
+  "pumptrack": "emoji_bikepark.png",
+  "bike skills": "emoji_bikepark.png",
+  "dirt jump": "emoji_bikepark.png",
+  "dirt jumps": "emoji_bikepark.png",
+  "bike terrain park": "emoji_bikepark.png",
+  "bmx terrain park": "emoji_bikepark.png",
+  "bike trials": "emoji_bikepark.png",
+  "mtb": "emoji_u1f6b5.png",
+  "mountain bike": "emoji_u1f6b5.png",
+  "mountain biking": "emoji_u1f6b5.png",
+  "mountain bike trails": "emoji_u1f6b5.png",
+  "bike rental": "emoji_u1f6b2.png",
+  "bike rentals": "emoji_u1f6b2.png",
+  "bike tour": "emoji_u1f6b2.png",
+  "fun run": "emoji_u1f3c3.png",
+  "run club": "emoji_u1f3c3.png",
+  "running club": "emoji_u1f3c3.png",
+  "half marathon": "emoji_u1f3c3.png",
+  "5k": "emoji_u1f3c3.png",
+  "10k": "emoji_u1f3c3.png",
+  "trail run": "emoji_u1f3c3.png",
+  "gymnastics": "emoji_u1f938.png",
+  "chess": "emoji_chess.png",
+  "shogi": "emoji_chess.png",
+  "poker": "emoji_u1f0cf.png",
+  "euchre": "emoji_u1f0cf.png",
+  "cribbage": "emoji_u1f0cf.png",
+  "vr": "emoji_u1f97d.png",
+  "virtual reality": "emoji_u1f97d.png",
+  "karaoke": "emoji_karaoke.png",
+  "paint night": "emoji_paintnight.png",
+  "paint nite": "emoji_paintnight.png",
+  "paint and sip": "emoji_paintnight.png",
+  "paint & sip": "emoji_paintnight.png",
+  "paint party": "emoji_paintnight.png",
+  "open mic": "emoji_u1f399.png",
+  "pottery": "emoji_u1f3fa.png",
+  "ceramics": "emoji_u1f3fa.png",
+  "knitting": "emoji_u1f9f6.png",
+  "crochet": "emoji_u1f9f6.png",
+  "crocheting": "emoji_u1f9f6.png",
+  "felting": "emoji_u1f9f6.png",
+  "macrame": "emoji_u1f9f6.png",
+  "macramé": "emoji_u1f9f6.png",
+  "sewing": "emoji_u1f9f5.png",
+  "quilting": "emoji_u1f9f5.png",
+  "embroidery": "emoji_u1f9f5.png",
+  "symphony": "emoji_u1f3bb.png",
+  "philharmonic": "emoji_u1f3bb.png",
+  "orchestra": "emoji_u1f3bb.png",
+  "nutcracker": "emoji_u1fa70.png",
+  "ballet": "emoji_u1fa70.png",
+  "indoor playground": "emoji_softplay.png",
+  "indoor playgrounds": "emoji_softplay.png",
+  "kids indoor playground": "emoji_softplay.png",
+  "indoor play centre": "emoji_softplay.png",
+  "indoor play center": "emoji_softplay.png",
+  "play centre": "emoji_softplay.png",
+  "play center": "emoji_softplay.png",
+  "play place": "emoji_softplay.png",
+  "playtorium": "emoji_softplay.png",
+  "soft play": "emoji_softplay.png",
+  "gondola": "emoji_u1f6a1.png",
+  "aerial tram": "emoji_u1f6a1.png",
+  "easter seals": "emoji_u1f49d.png",
+  "bingo players": "emoji_u1f3a7.png",
+  "blue rodeo": "emoji_u1f920.png",
+  "easter": "emoji_easter.png",
+  "egg hunt": "emoji_easter.png",
+  "easter egg hunt": "emoji_easter.png",
+  "yoga": "emoji_u1f9d8.png",
+  "christmas": "emoji_u1f384.png",
+  "holiday party": "emoji_u1f384.png",
+  "tree lighting": "emoji_u1f384.png",
+  "santa claus": "emoji_u1f385.png",
+  "st. nicholas": "emoji_u1f385.png",
+  "st nicholas": "emoji_u1f385.png",
+  "halloween": "emoji_u1f383.png",
+  "pumpkin patch": "emoji_u1f383.png",
+  "hanukkah": "emoji_u1f54e.png",
+  "chanukah": "emoji_u1f54e.png",
+  "menorah": "emoji_u1f54e.png",
+  "diwali": "emoji_u1fa94.png",
+  "lunar new year": "emoji_u1f9e7.png",
+  "chinese new year": "emoji_u1f9e7.png",
+  "thanksgiving": "emoji_u1f983.png",
+  "st patrick's day": "emoji_u1f340.png",
+  "st. patrick's day": "emoji_u1f340.png",
+  "fireworks": "emoji_u1f386.png",
+  "new year's eve": "emoji_u1f386.png",
+  "boxing day sale": "emoji_u1f6cd.png",
+  "boxing day sales": "emoji_u1f6cd.png",
+  "boxing day": "emoji_u1f389.png"
+ },
+ "generic": [
+  "🏆",
+  "🎉",
+  "🎊",
+  "✨",
+  "🌟",
+  "💫",
+  "⭐",
+  "🗺",
+  "🧭",
+  "📍",
+  "🎵",
+  "🎶",
+  "🎭",
+  "🍽",
+  "🎨",
+  "🖼",
+  "🔧",
+  "🌍",
+  "📅",
+  "🎟",
+  "🧑",
+  "👥",
+  "🏟",
+  "😂",
+  "🤣",
+  "😀",
+  "😎",
+  "😍",
+  "🤩",
+  "🤔",
+  "📢",
+  "🙌",
+  "💯",
+  "🔥",
+  "💡",
+  "👨‍👩‍👧‍👦",
+  "👨‍👩‍👧",
+  "👨‍👩‍👦"
+ ],
+ "weak": [
+  "emoji_stage.png",
+  "emoji_pier.png",
+  "emoji_viewpoint.png",
+  "emoji_memorial.png",
+  "emoji_dayspa.png",
+  "emoji_operaglasses.png",
+  "emoji_rafting.png",
+  "emoji_rodeo.png",
+  "emoji_chess.png",
+  "emoji_u1f920.png",
+  "emoji_u1f6a1.png",
+  "emoji_u1f3bb.png",
+  "emoji_u1fa70.png",
+  "emoji_u1f399.png",
+  "emoji_u1f386.png",
+  "emoji_u1f383.png",
+  "emoji_u1f6cd.png",
+  "emoji_u1f389.png",
+  "emoji_u1f3c1.png",
+  "emoji_u1f50d.png",
+  "emoji_u1f49d.png",
+  "emoji_u1f3a7.png",
+  "emoji_u26be.png",
+  "emoji_u1f3c0.png",
+  "emoji_u1f3d0.png",
+  "emoji_u1f3f8.png",
+  "emoji_u1f3be.png",
+  "emoji_u1f3d3.png",
+  "emoji_u26bd.png",
+  "emoji_u1f3d2.png",
+  "emoji_u1f3d1.png",
+  "emoji_u1f3c9.png",
+  "emoji_u1f3cf.png",
+  "emoji_u1f94d.png",
+  "emoji_u1f93d.png",
+  "emoji_u1f93e.png",
+  "emoji_u1f94f.png",
+  "emoji_u1f94c.png",
+  "emoji_u26f8.png",
+  "emoji_u1f6fc.png",
+  "emoji_u1f94a.png",
+  "emoji_u1f93c.png",
+  "emoji_u1f94b.png",
+  "emoji_u1f93a.png",
+  "emoji_u1f3f9.png",
+  "emoji_u1f3af.png",
+  "emoji_u1f3c7.png",
+  "emoji_u1f3cd.png",
+  "emoji_u1f3c3.png",
+  "emoji_u1f938.png",
+  "emoji_u1f0cf.png",
+  "emoji_u1f3fa.png",
+  "emoji_u1f9f6.png",
+  "emoji_u1f9f5.png",
+  "emoji_u1f54e.png",
+  "emoji_u1fa94.png",
+  "emoji_u1f9e7.png",
+  "emoji_u1f983.png",
+  "emoji_u1f340.png",
+  "emoji_u1f9d8.png",
+  "emoji_u1f384.png",
+  "emoji_u1f385.png",
+  "emoji_easter.png",
+  "emoji_softball.png",
+  "emoji_mma.png",
+  "emoji_monstertruck.png"
+ ],
+ "finer": {
+  "emoji_u1f3c6.png": [
+   "emoji_softball.png",
+   "emoji_u1f3c0.png",
+   "emoji_u1f3d0.png",
+   "emoji_u1f3f8.png",
+   "emoji_u1f3be.png",
+   "emoji_u1f3d3.png",
+   "emoji_pickleball.png",
+   "emoji_u26bd.png",
+   "emoji_u1f3d1.png",
+   "emoji_u1f3c9.png",
+   "emoji_u1f3cf.png",
+   "emoji_u1f94d.png",
+   "emoji_u1f93d.png",
+   "emoji_u1f93e.png",
+   "emoji_u26be.png",
+   "emoji_u1f3d2.png",
+   "emoji_u1f94f.png",
+   "emoji_u1f94c.png",
+   "emoji_u26f8.png",
+   "emoji_u1f6fc.png",
+   "emoji_u1f94a.png",
+   "emoji_mma.png",
+   "emoji_u1f93c.png",
+   "emoji_u1f94b.png",
+   "emoji_u1f93a.png",
+   "emoji_u1f3f9.png",
+   "emoji_u1f3af.png",
+   "emoji_u1f3c7.png",
+   "emoji_rodeo.png",
+   "emoji_u1f3cd.png",
+   "emoji_monstertruck.png",
+   "emoji_bikepark.png",
+   "emoji_u1f6b5.png",
+   "emoji_u1f3c3.png",
+   "emoji_u1f938.png",
+   "emoji_ninja.png",
+   "emoji_minigolf.png",
+   "emoji_golfsim.png",
+   "emoji_drivingrange.png",
+   "emoji_shootingrange.png",
+   "emoji_paintball.png",
+   "emoji_chess.png",
+   "emoji_u1f0cf.png"
+  ],
+  "emoji_u1f3df.png": [
+   "emoji_softball.png",
+   "emoji_u1f3c0.png",
+   "emoji_u1f3d0.png",
+   "emoji_u1f3f8.png",
+   "emoji_u1f3be.png",
+   "emoji_u1f3d3.png",
+   "emoji_pickleball.png",
+   "emoji_u26bd.png",
+   "emoji_u1f3d1.png",
+   "emoji_u1f3c9.png",
+   "emoji_u1f3cf.png",
+   "emoji_u1f94d.png",
+   "emoji_u1f93d.png",
+   "emoji_u1f93e.png",
+   "emoji_u26be.png",
+   "emoji_u1f3d2.png",
+   "emoji_u1f94f.png",
+   "emoji_u1f94c.png",
+   "emoji_u26f8.png",
+   "emoji_u1f6fc.png",
+   "emoji_u1f94a.png",
+   "emoji_mma.png",
+   "emoji_u1f93c.png",
+   "emoji_u1f94b.png",
+   "emoji_u1f93a.png",
+   "emoji_u1f3f9.png",
+   "emoji_u1f3af.png",
+   "emoji_u1f3c7.png",
+   "emoji_rodeo.png",
+   "emoji_u1f3cd.png",
+   "emoji_monstertruck.png",
+   "emoji_bikepark.png",
+   "emoji_u1f6b5.png",
+   "emoji_u1f3c3.png",
+   "emoji_u1f938.png",
+   "emoji_ninja.png",
+   "emoji_minigolf.png",
+   "emoji_golfsim.png",
+   "emoji_drivingrange.png",
+   "emoji_shootingrange.png",
+   "emoji_paintball.png",
+   "emoji_chess.png",
+   "emoji_u1f0cf.png"
+  ],
+  "emoji_u1f945.png": [
+   "emoji_softball.png",
+   "emoji_u1f3c0.png",
+   "emoji_u1f3d0.png",
+   "emoji_u1f3f8.png",
+   "emoji_u1f3be.png",
+   "emoji_u1f3d3.png",
+   "emoji_pickleball.png",
+   "emoji_u26bd.png",
+   "emoji_u1f3d1.png",
+   "emoji_u1f3c9.png",
+   "emoji_u1f3cf.png",
+   "emoji_u1f94d.png",
+   "emoji_u1f93d.png",
+   "emoji_u1f93e.png",
+   "emoji_u26be.png",
+   "emoji_u1f3d2.png",
+   "emoji_u1f94f.png",
+   "emoji_u1f94c.png",
+   "emoji_u26f8.png",
+   "emoji_u1f6fc.png",
+   "emoji_u1f94a.png",
+   "emoji_mma.png",
+   "emoji_u1f93c.png",
+   "emoji_u1f94b.png",
+   "emoji_u1f93a.png",
+   "emoji_u1f3f9.png",
+   "emoji_u1f3af.png",
+   "emoji_u1f3c7.png",
+   "emoji_rodeo.png",
+   "emoji_u1f3cd.png",
+   "emoji_monstertruck.png",
+   "emoji_bikepark.png",
+   "emoji_u1f6b5.png",
+   "emoji_u1f3c3.png",
+   "emoji_u1f938.png",
+   "emoji_ninja.png",
+   "emoji_minigolf.png",
+   "emoji_golfsim.png",
+   "emoji_drivingrange.png",
+   "emoji_shootingrange.png",
+   "emoji_paintball.png",
+   "emoji_chess.png",
+   "emoji_u1f0cf.png"
+  ],
+  "emoji_u1fa81.png": [
+   "emoji_softball.png",
+   "emoji_u1f3c0.png",
+   "emoji_u1f3d0.png",
+   "emoji_u1f3f8.png",
+   "emoji_u1f3be.png",
+   "emoji_u1f3d3.png",
+   "emoji_pickleball.png",
+   "emoji_u26bd.png",
+   "emoji_u1f3d1.png",
+   "emoji_u1f3c9.png",
+   "emoji_u1f3cf.png",
+   "emoji_u1f94d.png",
+   "emoji_u1f93d.png",
+   "emoji_u1f93e.png",
+   "emoji_u26be.png",
+   "emoji_u1f3d2.png",
+   "emoji_u1f94f.png",
+   "emoji_u1f94c.png",
+   "emoji_u26f8.png",
+   "emoji_u1f6fc.png",
+   "emoji_u1f94a.png",
+   "emoji_mma.png",
+   "emoji_u1f93c.png",
+   "emoji_u1f94b.png",
+   "emoji_u1f93a.png",
+   "emoji_u1f3f9.png",
+   "emoji_u1f3af.png",
+   "emoji_u1f3c7.png",
+   "emoji_rodeo.png",
+   "emoji_u1f3cd.png",
+   "emoji_monstertruck.png",
+   "emoji_bikepark.png",
+   "emoji_u1f6b5.png",
+   "emoji_u1f3c3.png",
+   "emoji_u1f938.png",
+   "emoji_ninja.png",
+   "emoji_minigolf.png",
+   "emoji_golfsim.png",
+   "emoji_drivingrange.png",
+   "emoji_shootingrange.png",
+   "emoji_paintball.png",
+   "emoji_chess.png",
+   "emoji_u1f0cf.png",
+   "emoji_u1f3fa.png",
+   "emoji_u1f9f6.png",
+   "emoji_u1f9f5.png",
+   "emoji_glassblowing.png",
+   "emoji_woodworking.png"
+  ],
+  "emoji_u1f3be.png": [
+   "emoji_softball.png",
+   "emoji_u1f3c0.png",
+   "emoji_u1f3d0.png",
+   "emoji_u1f3f8.png",
+   "emoji_u1f3be.png",
+   "emoji_u1f3d3.png",
+   "emoji_pickleball.png",
+   "emoji_u26bd.png",
+   "emoji_u1f3d1.png",
+   "emoji_u1f3c9.png",
+   "emoji_u1f3cf.png",
+   "emoji_u1f94d.png",
+   "emoji_u1f93d.png",
+   "emoji_u1f93e.png"
+  ],
+  "emoji_u1f3d3.png": [
+   "emoji_pickleball.png"
+  ],
+  "emoji_u26be.png": [
+   "emoji_softball.png",
+   "emoji_batting.png"
+  ],
+  "emoji_u1f3d2.png": [
+   "emoji_u1f3d1.png"
+  ],
+  "emoji_u1f94a.png": [
+   "emoji_mma.png",
+   "emoji_u1f93c.png",
+   "emoji_u1f94b.png"
+  ],
+  "emoji_u1f94b.png": [
+   "emoji_mma.png",
+   "emoji_u1f94a.png",
+   "emoji_u1f93c.png",
+   "emoji_u1f93a.png"
+  ],
+  "emoji_u26f3.png": [
+   "emoji_minigolf.png",
+   "emoji_drivingrange.png",
+   "emoji_golfsim.png",
+   "emoji_u1f94f.png"
+  ],
+  "emoji_u1f3af.png": [
+   "emoji_paintball.png",
+   "emoji_u1f93e.png"
+  ],
+  "emoji_u1f3d0.png": [
+   "emoji_u1f93e.png"
+  ],
+  "emoji_u1f37d.png": [
+   "emoji_u1f50d.png",
+   "emoji_karaoke.png"
+  ],
+  "emoji_u1f52b.png": [
+   "emoji_paintball.png",
+   "emoji_shootingrange.png"
+  ],
+  "emoji_racecar.png": [
+   "emoji_monstertruck.png",
+   "emoji_u1f3cd.png"
+  ],
+  "emoji_u1f3ce.png": [
+   "emoji_racecar.png",
+   "emoji_monstertruck.png",
+   "emoji_u1f3cd.png"
+  ],
+  "emoji_u1f3cd.png": [
+   "emoji_monstertruck.png"
+  ],
+  "emoji_u1f697.png": [
+   "emoji_monstertruck.png"
+  ],
+  "emoji_u1f6f9.png": [
+   "emoji_bikepark.png"
+  ],
+  "emoji_bikepark.png": [
+   "emoji_u1f6b5.png"
+  ],
+  "emoji_u1f6b4.png": [
+   "emoji_bikepark.png",
+   "emoji_u1f6b5.png",
+   "emoji_spinbike.png"
+  ],
+  "emoji_u1f6b2.png": [
+   "emoji_bikepark.png",
+   "emoji_u1f6b5.png",
+   "emoji_spinbike.png"
+  ],
+  "emoji_u1f40e.png": [
+   "emoji_rodeo.png",
+   "emoji_u1f3c7.png",
+   "emoji_horseriding.png"
+  ],
+  "emoji_u1f3c7.png": [
+   "emoji_rodeo.png"
+  ],
+  "emoji_u26f8.png": [
+   "emoji_iceshow.png",
+   "emoji_u1f6fc.png",
+   "emoji_u1f3d2.png",
+   "emoji_u1f94c.png"
+  ],
+  "emoji_u1f3c1.png": [
+   "emoji_rodeo.png",
+   "emoji_u1f3c7.png",
+   "emoji_u1f3cd.png"
+  ],
+  "emoji_u1fa93.png": [
+   "emoji_u1f3f9.png"
+  ],
+  "emoji_sauna.png": [
+   "emoji_sauna.png",
+   "emoji_dayspa.png"
+  ],
+  "emoji_u1f9d8.png": [
+   "emoji_meditation.png",
+   "emoji_pilates.png",
+   "emoji_aerialsilks.png"
+  ],
+  "emoji_u1f4aa.png": [
+   "emoji_crossfit.png",
+   "emoji_pilates.png",
+   "emoji_spinbike.png",
+   "emoji_u1f94a.png"
+  ],
+  "emoji_u1f3cb.png": [
+   "emoji_crossfit.png",
+   "emoji_pilates.png",
+   "emoji_spinbike.png",
+   "emoji_u1f94a.png",
+   "emoji_u1f94b.png",
+   "emoji_mma.png",
+   "emoji_u1f938.png"
+  ],
+  "emoji_u2668.png": [
+   "emoji_sauna.png",
+   "emoji_coldplunge.png"
+  ],
+  "emoji_u1f486.png": [
+   "emoji_dayspa.png",
+   "emoji_floattank.png"
+  ],
+  "emoji_u1f938.png": [
+   "emoji_trampoline.png",
+   "emoji_ninja.png",
+   "emoji_u26bd.png"
+  ],
+  "emoji_u1fa82.png": [
+   "emoji_indoorskydiving.png",
+   "emoji_zipline.png",
+   "emoji_bungee.png"
+  ],
+  "emoji_u1f3ca.png": [
+   "emoji_waterpark.png",
+   "emoji_splashpad.png",
+   "emoji_coldplunge.png",
+   "emoji_u1f93d.png"
+  ],
+  "emoji_u1f9d7.png": [
+   "emoji_bouldering.png",
+   "emoji_ninja.png",
+   "emoji_u1f938.png"
+  ],
+  "emoji_u1f3b2.png": [
+   "emoji_bingo.png",
+   "emoji_musicbingo.png",
+   "emoji_chess.png",
+   "emoji_boardgames.png",
+   "emoji_u1f0cf.png"
+  ],
+  "emoji_boardgames.png": [
+   "emoji_bingo.png",
+   "emoji_musicbingo.png",
+   "emoji_chess.png",
+   "emoji_u1f0cf.png",
+   "emoji_u1f50d.png",
+   "emoji_dragshow.png"
+  ],
+  "emoji_bingo.png": [
+   "emoji_musicbingo.png"
+  ],
+  "emoji_u1f3ae.png": [
+   "emoji_esports.png",
+   "emoji_chess.png"
+  ],
+  "emoji_u1f9e9.png": [
+   "emoji_chess.png"
+  ],
+  "emoji_u1f6dd.png": [
+   "emoji_softplay.png"
+  ],
+  "emoji_standup.png": [
+   "emoji_karaoke.png",
+   "emoji_u1f399.png",
+   "emoji_dragshow.png",
+   "emoji_cabaret.png",
+   "emoji_magic.png",
+   "emoji_pubquiz.png"
+  ],
+  "emoji_improv.png": [
+   "emoji_karaoke.png",
+   "emoji_u1f399.png",
+   "emoji_dragshow.png",
+   "emoji_cabaret.png",
+   "emoji_magic.png",
+   "emoji_pubquiz.png"
+  ],
+  "emoji_u1f3a4.png": [
+   "emoji_karaoke.png",
+   "emoji_u1f399.png",
+   "emoji_dragshow.png",
+   "emoji_cabaret.png",
+   "emoji_magic.png",
+   "emoji_standup.png",
+   "emoji_improv.png",
+   "emoji_choir.png",
+   "emoji_tribute.png"
+  ],
+  "emoji_u1f3b8.png": [
+   "emoji_karaoke.png",
+   "emoji_tribute.png"
+  ],
+  "emoji_u1f3b5.png": [
+   "emoji_karaoke.png",
+   "emoji_choir.png",
+   "emoji_tribute.png",
+   "emoji_musicfestival.png"
+  ],
+  "emoji_u1f3b6.png": [
+   "emoji_karaoke.png",
+   "emoji_choir.png",
+   "emoji_tribute.png"
+  ],
+  "emoji_u1f3a7.png": [
+   "emoji_karaoke.png"
+  ],
+  "emoji_u1f3bb.png": [
+   "emoji_choir.png",
+   "emoji_meditation.png"
+  ],
+  "emoji_u1f3b9.png": [
+   "emoji_choir.png"
+  ],
+  "emoji_u1f399.png": [
+   "emoji_karaoke.png",
+   "emoji_u1f399.png"
+  ],
+  "emoji_u1f37b.png": [
+   "emoji_karaoke.png",
+   "emoji_u1f399.png",
+   "emoji_dragshow.png",
+   "emoji_cabaret.png",
+   "emoji_magic.png"
+  ],
+  "emoji_u1f378.png": [
+   "emoji_karaoke.png",
+   "emoji_u1f399.png",
+   "emoji_dragshow.png",
+   "emoji_cabaret.png",
+   "emoji_magic.png"
+  ],
+  "emoji_u1f389.png": [
+   "emoji_karaoke.png",
+   "emoji_u1f399.png",
+   "emoji_dragshow.png",
+   "emoji_cabaret.png",
+   "emoji_magic.png",
+   "emoji_easter.png",
+   "emoji_u1f383.png",
+   "emoji_u1f54e.png",
+   "emoji_u1fa94.png",
+   "emoji_u1f9e7.png",
+   "emoji_u1f983.png",
+   "emoji_u1f340.png",
+   "emoji_u1f386.png",
+   "emoji_singles.png"
+  ],
+  "emoji_u1faa9.png": [
+   "emoji_karaoke.png",
+   "emoji_u1f399.png",
+   "emoji_dragshow.png",
+   "emoji_cabaret.png",
+   "emoji_magic.png"
+  ],
+  "emoji_u1f942.png": [
+   "emoji_singles.png"
+  ],
+  "emoji_u1f483.png": [
+   "emoji_latin.png",
+   "emoji_dragshow.png",
+   "emoji_cabaret.png"
+  ],
+  "emoji_sketch.png": [
+   "emoji_dragshow.png",
+   "emoji_cabaret.png",
+   "emoji_magic.png",
+   "emoji_improv.png"
+  ],
+  "emoji_u1f3ad.png": [
+   "emoji_puppetshow.png",
+   "emoji_improv.png",
+   "emoji_dragshow.png",
+   "emoji_cabaret.png",
+   "emoji_magic.png",
+   "emoji_u1f3bb.png",
+   "emoji_u1fa70.png"
+  ],
+  "emoji_u1f3aa.png": [
+   "emoji_magic.png",
+   "emoji_aerialsilks.png",
+   "emoji_rodeo.png"
+  ],
+  "emoji_puppetshow.png": [
+   "emoji_magic.png"
+  ],
+  "emoji_u1f3a8.png": [
+   "emoji_u1f3fa.png",
+   "emoji_u1f9f6.png",
+   "emoji_u1f9f5.png",
+   "emoji_glassblowing.png",
+   "emoji_woodworking.png",
+   "emoji_paintnight.png",
+   "emoji_spraycan.png"
+  ],
+  "emoji_paintnight.png": [
+   "emoji_u1f3fa.png",
+   "emoji_u1f9f6.png",
+   "emoji_u1f9f5.png",
+   "emoji_glassblowing.png",
+   "emoji_woodworking.png"
+  ],
+  "emoji_u1f527.png": [
+   "emoji_u1f3fa.png",
+   "emoji_u1f9f6.png",
+   "emoji_u1f9f5.png",
+   "emoji_glassblowing.png",
+   "emoji_woodworking.png",
+   "emoji_firstaid.png",
+   "emoji_language.png",
+   "emoji_latin.png",
+   "emoji_u1f9d8.png"
+  ],
+  "emoji_u1f9fa.png": [
+   "emoji_u1f3fa.png",
+   "emoji_u1f9f6.png",
+   "emoji_u1f9f5.png",
+   "emoji_glassblowing.png",
+   "emoji_woodworking.png"
+  ],
+  "emoji_u1f468_200d_1f3eb.png": [
+   "emoji_language.png",
+   "emoji_firstaid.png"
+  ],
+  "emoji_u1f393.png": [
+   "emoji_firstaid.png",
+   "emoji_language.png"
+  ],
+  "emoji_u270f.png": [
+   "emoji_firstaid.png"
+  ],
+  "emoji_u2764.png": [
+   "emoji_singles.png"
+  ],
+  "emoji_u1f498.png": [
+   "emoji_singles.png"
+  ],
+  "emoji_u1f37a.png": [
+   "emoji_beergarden.png",
+   "emoji_brewery.png"
+  ],
+  "emoji_u1f33e.png": [
+   "emoji_marketstall.png"
+  ],
+  "emoji_u1f955.png": [
+   "emoji_marketstall.png"
+  ],
+  "emoji_u1f4ac.png": [
+   "emoji_language.png"
+  ],
+  "emoji_u1f5e3.png": [
+   "emoji_language.png"
+  ],
+  "emoji_u1f384.png": [
+   "emoji_easter.png",
+   "emoji_u1f383.png",
+   "emoji_u1f54e.png",
+   "emoji_u1fa94.png",
+   "emoji_u1f9e7.png",
+   "emoji_u1f983.png",
+   "emoji_u1f340.png",
+   "emoji_u1f386.png",
+   "emoji_iceshow.png",
+   "emoji_marketstall.png"
+  ],
+  "emoji_u1f3a1.png": [
+   "emoji_hauntedhouse.png",
+   "emoji_u1f6a1.png",
+   "emoji_rodeo.png",
+   "emoji_observation.png"
+  ],
+  "emoji_observation.png": [
+   "emoji_pier.png",
+   "emoji_u1f6a1.png"
+  ],
+  "emoji_foodfestival.png": [
+   "emoji_marketstall.png",
+   "emoji_beergarden.png"
+  ],
+  "emoji_u1f6cd.png": [
+   "emoji_marketstall.png",
+   "emoji_antiques.png",
+   "emoji_bookstore.png"
+  ],
+  "emoji_u1f6b6.png": [
+   "emoji_walkingtour.png"
+  ],
+  "emoji_u1f5fa.png": [
+   "emoji_walkingtour.png",
+   "emoji_scavengerhunt.png"
+  ],
+  "emoji_sightseeing.png": [
+   "emoji_walkingtour.png",
+   "emoji_scavengerhunt.png"
+  ],
+  "emoji_stadiumtour.png": [
+   "emoji_brewery.png"
+  ],
+  "emoji_u1f333.png": [
+   "emoji_viewpoint.png",
+   "emoji_pier.png"
+  ],
+  "emoji_u1f97e.png": [
+   "emoji_viewpoint.png"
+  ],
+  "emoji_u1f3d6.png": [
+   "emoji_pier.png"
+  ],
+  "emoji_u1f579.png": [
+   "emoji_u1f97d.png",
+   "emoji_racecar.png"
+  ],
+  "emoji_talk.png": [
+   "emoji_language.png"
+  ]
  }
 }
