@@ -28,8 +28,8 @@ document.addEventListener('touchstart', () => {}, { passive: true });
    Without JavaScript a <noscript> style in each page shows the links instead. */
 const menuBtn = document.querySelector('.menu-btn');
 const menuOpen = () => menuBtn?.getAttribute('aria-expanded') === 'true';
-// the map page never scrolls, so its menu has to fit between the header and the bottom of the screen
-const fitMenu = () => { if (document.body.matches('.map-page')) menuBtn.nextElementSibling.style.setProperty('--nav-top', menuBtn.closest('.site-header').getBoundingClientRect().bottom + 'px'); };
+// the menu has to fit between the header and the bottom of the screen
+const fitMenu = () => { menuBtn.nextElementSibling.style.setProperty('--nav-top', menuBtn.closest('.site-header').getBoundingClientRect().bottom + 'px'); };
 if (menuBtn) addEventListener('resize', fitMenu);
 const setMenu = open => { menuBtn.setAttribute('aria-expanded', open); menuBtn.textContent = open ? 'Close' : 'Menu'; fitMenu(); };
 menuBtn?.addEventListener('click', () => setMenu(!menuOpen()));

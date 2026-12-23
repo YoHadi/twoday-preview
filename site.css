@@ -90,7 +90,7 @@ h3 { font-size: var(--t-h3); line-height: 1.1; letter-spacing: -.01em; }
 
 /* Header: TM logo, page links, Get the app pill. Sits on sky, ink links for contrast. */
 .site-header { background: var(--sky); position: sticky; top: 0; z-index: 10; }
-.site-header .wrap { display: flex; align-items: center; gap: 24px; min-height: var(--hh); }
+.site-header .wrap { display: flex; align-items: center; gap: 1.5rem; min-height: var(--hh); }
 /* the hairline that appears once the page has scrolled (see Motion) */
 .site-header::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: rgba(18,18,18,.12); opacity: 0; pointer-events: none; }
 .brand { flex: none; margin-right: auto; display: flex; align-items: center; min-height: 44px; }
@@ -98,9 +98,9 @@ h3 { font-size: var(--t-h3); line-height: 1.1; letter-spacing: -.01em; }
 /* no gap between items: the li padding keeps the hover area unbroken from link to link */
 .nav ul { list-style: none; margin: 0; padding: 0; display: flex; position: relative; }
 .nav li { padding: 0 2px; }
-.nav a { display: block; position: relative; font: 700 0.875rem/1 var(--head); letter-spacing: .06em; text-decoration: none; padding: 10px 12px; border-radius: 999px; }
+.nav a { display: block; position: relative; font: 700 0.875rem/1 var(--head); letter-spacing: .06em; text-decoration: none; padding: 10px .75rem; border-radius: 999px; }
 /* current page: a real element under the link, so it can slide between pages */
-.nav a[aria-current="page"]::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 2px; height: 3px; background: var(--ink); }
+.nav a[aria-current="page"]::after { content: ""; position: absolute; left: .75rem; right: .75rem; bottom: 2px; height: 3px; background: var(--ink); }
 /* hover: a soft white pill */
 @media (hover: hover) { .nav a:hover { background: rgb(255 255 255 / .35); } }
 .menu-btn { display: none; }
@@ -388,11 +388,10 @@ main a:not(.btn) { text-decoration-thickness: 1px; }
 /* focus: the border thickens to 3px, padding gives back the pixel so nothing moves */
 .field input:focus, .field textarea:focus, .field :user-invalid { border-width: 3px; padding: 11px 15px; }
 .field-pair { display: grid; gap: 24px; }
-@media (min-width: 37.5em) { .field-pair, .pins { grid-template-columns: 1fr 1fr; } }
-@media (min-width: 56.25em) and (max-width: 61.9375em) { .pins { grid-template-columns: 1fr; } } /* the form's column is too narrow for two here */
+@media (min-width: 37.5em) { .field-pair { grid-template-columns: 1fr 1fr; } }
 
 /* Pin type: the two real pins as the two radio options. Sky and green appear only here and on the map. */
-.pins { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 12px; }
+.pins { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 128px + 9.5rem), 1fr)); gap: 12px; } /* side by side only where both fit: 9.5rem is the longest word */
 .pin-opt { display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: 14px; padding: 16px; border: 2px solid var(--ink); border-radius: var(--r); cursor: pointer; font-size: var(--t-small); line-height: 1.4; }
 .pin-opt input { width: 20px; height: 20px; margin: 0; accent-color: var(--ink); }
 .pin-opt b { display: block; font: 700 1.125rem/1.15 var(--head); text-transform: uppercase; letter-spacing: -.01em; margin-bottom: 4px; }
@@ -751,6 +750,9 @@ main a:not(.btn):active { text-decoration-thickness: 3px; }
   .site-header { position: relative; }
   .site-header .wrap { flex-wrap: wrap; padding-block: 14px; }
   .brand { flex-basis: 100%; }
+  .nav { max-height: none; overflow: visible; } /* a swipe on it scrolls the page, down to the last link */
+  .map-page { height: auto; overflow: visible; } /* the tall header would squeeze the map to a strip: the page scrolls to it instead */
+  .map-page .map { height: 85vh; height: 85dvh; }
   .figures__list, .partners__list { grid-template-columns: minmax(0, 1fr); }
   .figures__list li, .figures__list li:nth-child(even) { padding-left: 0; border-left: 0; }
   .screens h3 { font-size: min(var(--t-h3), 7vw); }
