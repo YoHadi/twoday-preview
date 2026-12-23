@@ -829,10 +829,10 @@ function groupAt(pins, z, f) {
   }
   return groups;
 }
-// how fun an emoji reads on a busy group, the app's table; unlisted is 1
+// how fun an emoji or a tile reads on a busy group, the app's table; unlisted is 1
 const APPEAL = { '📚': .08, '📖': .08, '📕': .08, '🎓': .2, '🔍': .25, '💼': .15, '🏢': .15, '📝': .15, '🗣️': .35, '🧠': .45, '⛪': .4, '🏫': .2, '🏟️': .5, '🧭': .5,
   '🎵': 1.8, '🎶': 1.8, '🎤': 1.8, '🎸': 1.7, '🎧': 1.8, '🎷': 1.4, '🥁': 1.4, '🎹': 1.4, '💃': 1.7, '🪩': 1.8, '🎉': 1.6, '🎭': 1.4, '🎪': 1.4, '😂': 1.4,
-  '🍻': 1.4, '🍸': 1.4, '🏒': 1.3, '🏀': 1.3, '🏈': 1.3, '⚽': 1.3, '⚾': 1.3 };
+  '🍻': 1.4, '🍸': 1.4, '🏒': 1.3, '🏀': 1.3, '🏈': 1.3, '⚽': 1.3, '⚾': 1.3, emoji_dj: 1.8 };
 // each group gets a face, the member it is drawn as and stands on (a, at ax, ay): a highlighted one if it has one, else the emoji that is common in the group,
 // rare on the map and not already used nearby, on its member nearest the middle
 function faces(groups, pins, z) {
@@ -842,7 +842,7 @@ function faces(groups, pins, z) {
     let from = g.m.filter(isHot);
     if (!from.length && g.m.length > 1) {
       const here = {}, fun = {};
-      for (const p of g.m) { const e = tileOf(p)[0]; here[e] = (here[e] || 0) + 1; fun[e] = Math.max(fun[e] || 0, APPEAL[emojiOf(p)] || 1); }
+      for (const p of g.m) { const e = tileOf(p)[0]; here[e] = (here[e] || 0) + 1; fun[e] = Math.max(fun[e] || 0, APPEAL[e] || APPEAL[emojiOf(p)] || 1); }
       if (Object.keys(here).length > 1) delete here[SPARKLES]; // a real picture says more
       let top = -1, face = '';
       for (const e in here) {

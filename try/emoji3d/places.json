@@ -9,7 +9,7 @@
   "music": {
    "tile": "emoji_u1f3b5.png",
    "subs": {
-    "edm": "emoji_u1f3a7.png",
+    "edm": "emoji_dj.png",
     "hiphop": "emoji_boombox.png",
     "pop": "emoji_u1f3a4.png",
     "rock": "emoji_u1f3b8.png",
@@ -204,7 +204,7 @@
     },
     "bar": true,
     "party": {
-     "🎧": "emoji_u1f3a7.png",
+     "🎧": "emoji_dj.png",
      "💃": "emoji_u1f483.png",
      "🎤": "emoji_u1f3a4.png",
      "🎸": "emoji_u1f3b8.png",
@@ -663,6 +663,7 @@
   }
  },
  "emoji": {
+  "🎧": "emoji_dj.png",
   "😂": "emoji_standup.png",
   "🤣": "emoji_improv.png",
   "😀": "emoji_standup.png",
@@ -1171,7 +1172,7 @@
   "gondola": "emoji_u1f6a1.png",
   "aerial tram": "emoji_u1f6a1.png",
   "easter seals": "emoji_u1f49d.png",
-  "bingo players": "emoji_u1f3a7.png",
+  "bingo players": "emoji_dj.png",
   "blue rodeo": "emoji_u1f920.png",
   "easter": "emoji_easter.png",
   "egg hunt": "emoji_easter.png",
@@ -1262,7 +1263,6 @@
   "emoji_u1f3c1.png",
   "emoji_u1f50d.png",
   "emoji_u1f49d.png",
-  "emoji_u1f3a7.png",
   "emoji_u26be.png",
   "emoji_u1f3c0.png",
   "emoji_u1f3d0.png",
@@ -1306,7 +1306,8 @@
   "emoji_easter.png",
   "emoji_softball.png",
   "emoji_mma.png",
-  "emoji_monstertruck.png"
+  "emoji_monstertruck.png",
+  "emoji_dj.png"
  ],
  "finer": {
   "emoji_u1f3c6.png": [
@@ -1728,7 +1729,7 @@
    "emoji_choir.png",
    "emoji_tribute.png"
   ],
-  "emoji_u1f3a7.png": [
+  "emoji_dj.png": [
    "emoji_karaoke.png"
   ],
   "emoji_u1f3bb.png": [

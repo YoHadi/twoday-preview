@@ -453,6 +453,44 @@
   "want": "🏆"
  },
  {
+  "name": "Show",
+  "subs": {
+   "music": [
+    "edm"
+   ]
+  },
+  "want": "emoji_dj.png"
+ },
+ {
+  "name": "DJ Night",
+  "emoji": "🎧",
+  "want": "emoji_dj.png"
+ },
+ {
+  "name": "Show",
+  "emoji": "🎧",
+  "server": "🎧",
+  "piles": [
+   "music"
+  ],
+  "want": "emoji_dj.png"
+ },
+ {
+  "name": "Show",
+  "emoji": "🎧",
+  "subs": {
+   "nightlife": [
+    "party"
+   ]
+  },
+  "want": "emoji_dj.png"
+ },
+ {
+  "name": "Karaoke with DJ Ty",
+  "emoji": "🎧",
+  "want": "emoji_karaoke.png"
+ },
+ {
   "name": "Dulce Sloan",
   "emoji": "🎤",
   "piles": [

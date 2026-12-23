@@ -24,7 +24,7 @@ def value(dart, env):  # Dart's strings, lists, maps and records read as Python'
 
 
 tests = [(m.end(), close(m.end() - 1)) for m in re.finditer(r"\btest\([^{]*\{", src)]
-consts = [(m.start(), m[1], value(src[m.end():close(m.end())], {})) for m in re.finditer(r'\bconst (\w+) = (?=[\[{])', src)]
+consts = [(m.start(), m[1], value(m[2] or src[m.end():close(m.end())], {})) for m in re.finditer(r'\bconst (\w+) = (?:(%s)|(?=[\[{]))' % STR, src)]
 loops = []
 for m in re.finditer(r'\bfor \(final (\(?[\w, ]+\)?) in (?:const )?(?=\[)', src):
     end = close(m.end())
