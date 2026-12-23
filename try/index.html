@@ -264,7 +264,15 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
   .chev svg { display: block; margin: auto; }
 }
 /* nowhere to put buttons without covering the toolbar (400% zoom): the map still zooms with + and -, touch and wheel */
-@media (max-height: 300px) { #stage > :is(#zoom, #locate, #create) { display: none; } }
+@media (max-height: 300px) {
+  #stage > :is(#zoom, #locate, #create), body > #bar { display: none; }
+  /* a phone on its side in Safari has about 205px: one row, so the map gets the rest */
+  #tools { gap: 4px; }
+  #tools h1, #t-act { display: none; }
+  .search { flex-basis: 96px; }
+  @media (min-width: 480px) { #q::placeholder { color: transparent; } } /* room for the magnifier only; the field keeps its spoken name */
+  #days button { padding: 0 9px; }
+}
 @media (max-height: 520px), (max-width: 379px) {
   #snap { display: none; }
   /* the filter panel opens as a sheet over the stage, with its own Close */
@@ -2280,10 +2288,12 @@ document.addEventListener('keydown', e => {
   else if (!$('#ask').hidden && $('#ask').contains(document.activeElement)) { hideAsk(); $('#map').focus(); }
   else closeAll();
 });
-document.addEventListener('pointerdown', e => {
+// off the map this waits for the click: Safari drops a tap that changes the page on touch-down, so the first tap on Search only closed the filter
+for (const t of ['pointerdown', 'click']) document.addEventListener(t, e => {
+  if (t === 'pointerdown' && !e.target.closest('#map')) return;
   if (openPanel && !e.target.closest('#panel, .type')) closePanel();
   if (!$('#apps').hidden && !e.target.closest('#apps, #getapp')) setApps(false);
-});
+}, true);
 
 // ?sheet=1: every tile as a pin, then as a group, drawn by the same code as the map, for looking over a new set of tiles
 if (new URLSearchParams(location.search).get('sheet') === '1') {
