@@ -264,13 +264,13 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
   .chev svg { display: block; margin: auto; }
 }
 /* nowhere to put buttons without covering the toolbar (400% zoom): the map still zooms with + and -, touch and wheel */
-@media (max-height: 300px) {
+@media (max-height: 400px) {
   #stage > :is(#zoom, #locate, #create), body > #bar { display: none; }
-  /* a phone on its side in Safari has about 205px: one row, so the map gets the rest */
+  /* a phone on its side has 205 to 390px: one row, so the map gets the rest */
   #tools { gap: 4px; }
   #tools h1, #t-act { display: none; }
   .search { flex-basis: 96px; }
-  @media (min-width: 480px) { #q::placeholder { color: transparent; } } /* room for the magnifier only; the field keeps its spoken name */
+  @media (min-width: 480px) and (max-width: 759px) { #q::placeholder { color: transparent; } } /* room for the magnifier only; the field keeps its spoken name */
   #days button { padding: 0 9px; }
   #drop { max-height: calc(100dvh - 65px); overflow: auto; }
   #stage > #toast { bottom: 12px; }
