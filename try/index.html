@@ -264,12 +264,12 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
   .chev svg { display: block; margin: auto; }
 }
 /* nowhere to put buttons without covering the toolbar (400% zoom): the map still zooms with + and -, touch and wheel */
-@media (max-height: 300px) { #zoom, #locate, #create { display: none; } }
+@media (max-height: 300px) { #stage > :is(#zoom, #locate, #create) { display: none; } }
 @media (max-height: 520px), (max-width: 379px) {
   #snap { display: none; }
   /* the filter panel opens as a sheet over the stage, with its own Close */
   #top:has(#panel:not([hidden])) { bottom: 8px; }
-  #panel { position: absolute; inset: 0; z-index: 3; width: auto; }
+  #top #panel { position: absolute; inset: 0; z-index: 3; width: auto; }
   #panel .ph .px { display: grid; }
 }
 @media (max-height: 520px), (max-width: 719px) { #stage:has(#panel:not([hidden])) :is(#zoom, #locate, #create) { visibility: hidden; } }
@@ -1749,7 +1749,7 @@ function openDetail(p, how) {
     }
 
     const body = make('div', 'body'), kind = make('p', 'kind', p.kind === 'live' ? 'Live event' : 'Recreation');
-    kind.style.setProperty('--c', COL[p.tier]);
+    kind.style.setProperty('--c', COL[p.kind]);
     body.append(kind, make('h2', null, name));
     if (p.kind === 'live' && l.start_date) body.append(make('p', 'when', whenText(l)));
     if (l.venue_name) body.append(make('p', 'muted', l.venue_name));
@@ -1928,7 +1928,7 @@ async function place(t, how, zoom) {
   if (D.src === 'live' && t.name && !warmed.has(k) && D.pins.filter(p => p.kind === 'live').length < 10) {
     warmed.add(k);
     fetch(API + 'warm-city', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ lat: t.lat, lng: t.lng, city_name: t.name }) }).catch(() => {});
+      body: JSON.stringify({ lat: +t.lat.toFixed(2), lng: +t.lng.toFixed(2), city_name: t.name }) }).catch(() => {});
     setTimeout(async () => {
       try { const W = prepare(await readLive(t.lat, t.lng, () => here === t, false, true), zoneAt(t.lat, t.lng)); W.src = 'live'; cells[k] = W; if (here === t && !pageOpen()) show(W); } catch (e) {}
     }, 60e3);
@@ -2246,6 +2246,7 @@ $('#create').onclick = e => showSignIn(true, e.currentTarget);
 const hideAsk = () => { $('#ask').hidden = true; };
 let askHeld = false; // the prompt waits for the details page the tap opened to close
 function showAsk() {
+  if (openPanel) return; // someone filtering is busy: let it go
   if (pageOpen() || !$('#drop').hidden) { askHeld = true; return; } // never on top of what the tap just opened, or of the city list
   const ask = $('#ask'), s = $('#stage').getBoundingClientRect();
   ask.querySelector('p').replaceChildren(make('strong', null, 'Got a TwøDay account?'), ' It works in the app. Here you can keep exploring as a guest.');
