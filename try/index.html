@@ -30,6 +30,8 @@
     d.style.setProperty('--vt-x', xy[0] + 'px'); d.style.setProperty('--vt-y', xy[1] + 'px');
     d.style.setProperty('--vt-r', Math.hypot(Math.max(xy[0], w - xy[0]), Math.max(xy[1], h - xy[1])) + 'px');
   });
+  // a mangled link (#pin=100%) stops Google's script, which reads the address too: make its % signs plain text first
+  try { decodeURIComponent(location.hash); } catch (e) { history.replaceState(history.state, '', location.pathname + location.search + location.hash.replace(/%/g, '%25')); }
   // the website's own browser key for Google's Maps JavaScript API, locked to yohadi.github.io in Google Cloud; never the app's iOS or Android key.
   // Anywhere else Google refuses it and shows no map at all, so other hosts (localhost) go without a key and get the watermarked map, which ignores the map style.
   var GOOGLE_MAPS_KEY = location.hostname === 'yohadi.github.io' ? 'AIzaSyBeDKxzZd-jqqGASwBWn6JZeMPyrkoDH1M' : '';
@@ -59,12 +61,13 @@
       addEventListener('message', on); ask();
     });
   }
+  // the spot is sent to about 1 km: plenty for a 161 km read, and Locate me never sends a visitor's exact place
   // the live read, web-contract.md "Reading pins": exactly these four fields, no filters (they are not in the server's cache key)
   var API = 'https://twodayadmin.app/api/v1/';
   function homeData(lat, lng) {
     var ac = new AbortController(), limit = setTimeout(function () { ac.abort(); }, 15000); // an API that never answers lands in the failure note
     return fetch(API + 'home-data', { method: 'POST', signal: ac.signal, headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ type: 'user', latitude: lat, longitude: lng, distance: '161' }) }).then(function (r) { if (!r.ok) throw r.status; return r.json(); })
+      body: JSON.stringify({ type: 'user', latitude: +lat.toFixed(2), longitude: +lng.toFixed(2), distance: '161' }) }).then(function (r) { if (!r.ok) throw r.status; return r.json(); })
       .finally(function () { clearTimeout(limit); });
   }
   var FIRST = window.BRIDGE && /^(vancouver|toronto|seattle|calgary)$/.test(CITY0) && !/(^#|&)map=[\d.]+\/-?[\d.]+\/-?[\d.]+/.test(location.hash) ? loadCity(CITY0) : null; // Wix page only: ask its page code before the map library downloads
@@ -149,8 +152,8 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
   color: var(--ink); background: var(--white) 14px 50% / 16px no-repeat;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='7' cy='7' r='5.25' fill='none' stroke='%23121212' stroke-width='1.8'/%3E%3Cpath d='M11 11l3.5 3.5' stroke='%23121212' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E"); }
 #q::placeholder { color: var(--soft); }
-#q::-webkit-search-cancel-button { -webkit-appearance: none; width: 14px; height: 14px; cursor: pointer;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3 3l8 8M11 3l-8 8' stroke='%23121212' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E"); }
+#q::-webkit-search-cancel-button { -webkit-appearance: none; width: 40px; height: 42px; margin-right: -12px; cursor: pointer;
+  background: 50% / 14px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3 3l8 8M11 3l-8 8' stroke='%23121212' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E"); }
 #drop { position: absolute; z-index: 3; top: calc(100% + 6px); left: 0; width: max(100%, 300px); padding: 6px; background: var(--white);
   border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--float); --o: 20px 0; animation: open var(--t2) var(--ease-open); }
 #sugg { list-style: none; margin: 0; padding: 0; }
@@ -292,6 +295,7 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
 #locate { position: absolute; right: 12px; bottom: 40px; z-index: 2; display: flex; align-items: center; gap: 8px;
   min-height: 44px; padding: 0 16px 0 12px; font-weight: 700; box-shadow: var(--float); }
 #locate img { width: 18px; height: 18px; }
+#locate[aria-busy] { opacity: .6; }
 /* a guest's create opens the sign-in sheet, as in the app; it mirrors Locate me on the left */
 #create { position: absolute; left: 12px; bottom: 40px; z-index: 2; display: flex; align-items: center; gap: 6px;
   min-height: 44px; padding: 0 16px 0 12px; font-weight: 700; box-shadow: var(--float); }
@@ -317,6 +321,8 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
 /* the details page: full height over the map on phones, a tall side panel on wide screens so the map stays in view */
 #detail { position: absolute; z-index: 6; inset: 0; overflow: auto; overscroll-behavior: contain; background: var(--white);
   scrollbar-width: thin; scrollbar-color: var(--ink) transparent; }
+/* in a frame on a page that scrolls, a swipe past the sheet's end moves that page on */
+.flow #detail { overscroll-behavior: auto; }
 /* the page opens as a circle from the pin's dot and closes back into it: --co, --c0 and --cr are set by aimPage() */
 #detail:not([hidden]) { animation: pagein var(--t3) var(--ease-open); }
 @keyframes pagein { from { clip-path: circle(var(--c0) at var(--co)); } to { clip-path: circle(var(--cr) at var(--co)); } }
@@ -371,6 +377,7 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
 .textbtn { min-height: 44px; padding: 0; border: 0; background: none; color: var(--ink); font-weight: 700; text-decoration: underline; }
 .facts { display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; margin: 24px 0 0; padding-top: 16px; border-top: 1px solid var(--line); }
 .facts dt { color: var(--soft); font-size: 12.5px; line-height: 20px; }
+.facts a { display: inline-block; padding: 12px 0; margin: -12px 0; min-width: 44px; } /* a finger's room, same look */
 .facts dd { margin: 0; overflow-wrap: anywhere; }
 .facts a, .dates a { color: var(--ink); font-weight: 600; }
 .dates { list-style: none; margin: 0; padding: 0; }
@@ -447,8 +454,9 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
   background: var(--cloud); text-align: center; }
 #nojs p, #nomap p { margin: 0 0 6px; font: 700 15px/1.3 var(--head); text-transform: uppercase; }
 /* Google's own failure notes never show: a map it only watermarks loses the box (a toast says so), one it refuses gives way to #nomap */
-#map > div:has(.dismissButton), #stage:not(:has(.gm-err-container)) #nomap { display: none; }
-#stage:has(.gm-err-container) > :not(#nomap) { visibility: hidden; }
+#map > div:has(.dismissButton), #stage:not(.dead, :has(.gm-err-container)) #nomap { display: none; }
+#stage:is(.dead, :has(.gm-err-container)) > :not(#nomap) { visibility: hidden; }
+body:has(#stage.dead) #bar { display: none; } /* the store links are already on the screen */
 [hidden] { display: none !important; }
 
 /* a pin is the app's 3D emoji standing on its spot (emoji3d_pins.dart): the box is the tile's visible part, --gx --gy the ground point in it.
@@ -545,7 +553,8 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
   <noscript><div id="nojs"><p>The live map needs JavaScript. Get the app instead.</p>
     <a class="btn main" href="https://apps.apple.com/app/id6743925359">Download on the App Store</a>
     <a class="btn main" href="https://play.google.com/store/apps/details?id=twoday.app">Get it on Google Play</a></div></noscript>
-  <div id="nomap" role="alert"><p>The map is not working right now. Get the app instead.</p>
+  <div id="nomap" role="alert"><p>The map could not load. Check your connection, or get the app.</p>
+    <button type="button" class="btn main" onclick="location.reload()">Try again</button>
     <a class="btn main" href="https://apps.apple.com/app/id6743925359">Download on the App Store</a>
     <a class="btn main" href="https://play.google.com/store/apps/details?id=twoday.app">Get it on Google Play</a></div>
   <!-- search, filters and the map buttons come before the map so Tab reaches them before every pin -->
@@ -593,7 +602,7 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
   <button type="button" id="create" class="pill" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Create activity</button>
   <div id="zoom" role="group" aria-label="Zoom"><button type="button" aria-label="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" aria-label="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button></div>
   <div id="map" role="region" aria-label="Map of things to do" tabindex="-1"></div>
-  <div id="cover"><svg viewBox="0 0 1024 1024" aria-hidden="true"></svg><i></i><p role="status"></p></div>
+  <div id="cover"><svg viewBox="0 0 1024 1024" aria-hidden="true"></svg><i></i><p role="status">Loading the map</p></div>
   <i id="pulse" aria-hidden="true"></i>
   <div id="toast" role="status"></div>
   <div id="gcard" role="tooltip" hidden></div>
@@ -623,9 +632,9 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
 
 <script type="module">
 const $ = s => document.querySelector(s);
-const CITIES = { sanfrancisco: ['San Francisco', 37.7749, -122.4194], newyork: ['New York', 40.7400, -73.9900], losangeles: ['Los Angeles', 34.0522, -118.2437],
-  miami: ['Miami', 25.7743, -80.1937], seattle: ['Seattle', 47.6062, -122.3321], vancouver: ['Vancouver', 49.2827, -123.1207],
-  toronto: ['Toronto', 43.6532, -79.3832], london: ['London', 51.5074, -0.1278], calgary: ['Calgary', 51.0447, -114.0719] };
+const CITIES = { sanfrancisco: ['San Francisco', 37.7749, -122.4194, 'America/Los_Angeles'], newyork: ['New York', 40.7400, -73.9900, 'America/New_York'], losangeles: ['Los Angeles', 34.0522, -118.2437, 'America/Los_Angeles'],
+  miami: ['Miami', 25.7743, -80.1937, 'America/New_York'], seattle: ['Seattle', 47.6062, -122.3321, 'America/Los_Angeles'], vancouver: ['Vancouver', 49.2827, -123.1207, 'America/Vancouver'],
+  toronto: ['Toronto', 43.6532, -79.3832, 'America/Toronto'], london: ['London', 51.5074, -0.1278, 'Europe/London'], calgary: ['Calgary', 51.0447, -114.0719, 'America/Edmonton'] };
 const SHORTCUTS = Object.keys(CITIES).filter(c => c !== 'calgary'); // what an empty search offers; Calgary stays for old ?city= links and the Wix page
 const WIX_CITIES = ['vancouver', 'toronto', 'seattle', 'calgary']; // the only names the Wix page code answers; everywhere else it reads by cell
 const COL = { live: '#2CC1F2', rec: '#34C759', act: '#FF3B30', hi: '#8B5CF6' };
@@ -735,7 +744,7 @@ const aboutParts = (l, name) => { let lineup = ''; const paras = String(l.descri
 // "$59 - $59" reads "$59"; "$8 - $14" reads "$8 to $14"
 const priceText = r => { const s = String(r || '').trim(), m = s.match(/^(\S+)\s*-\s*(\S+)$/); return m ? (m[1] === m[2] ? m[1] : m[1] + ' to ' + m[2]) : s; };
 // the details page lives in the hash next to the map view: #map=zoom/lat/lng&pin=<listing id>
-const hashPin = h => { const m = h.match(/[#&]pin=([^&]*)/); return m ? decodeURIComponent(m[1]) : null; };
+const hashPin = h => { const m = h.match(/[#&]pin=([^&]*)/); if (!m) return null; try { return decodeURIComponent(m[1]); } catch (e) { return m[1]; } };
 const withPin = (h, id) => { const parts = h.replace(/^#/, '').split('&').filter(x => x && !x.startsWith('pin='));
   if (id != null) parts.push('pin=' + encodeURIComponent(id)); return parts.length ? '#' + parts.join('&') : ''; };
 const hashView = h => { const m = h.match(/[#&]map=([\d.]+)\/(-?[\d.]+)\/(-?[\d.]+)/); return m && { zoom: +m[1], lat: +m[2], lng: +m[3] }; };
@@ -928,7 +937,7 @@ function selftest() {
   ok(priceText('$59 - $59') === '$59' && priceText('$8 - $14') === '$8 to $14', 'price range reads plainly');
   ok(hashPin('#map=12/49.2/-123.1&pin=tm_1') === 'tm_1' && withPin('#map=12/49/-123&pin=1', null) === '#map=12/49/-123' &&
     hashView('#pin=3&map=12.5/49.2/-123.1').lng === -123.1 && hashView('#pin=3') === null && withView('#map=1/2/3&pin=a', { zoom: 12.5, lat: 49.2, lng: -123.1 }) === '#map=12.5/49.20000/-123.10000&pin=a' &&
-    withPin('#map=1/2/3', 'a b') === '#map=1/2/3&pin=a%20b' && withPin('#pin=5', null) === '', 'pin in the hash next to the map view');
+    hashPin('#pin=100%') === '100%' && withPin('#map=1/2/3', 'a b') === '#map=1/2/3&pin=a%20b' && withPin('#pin=5', null) === '', 'pin in the hash next to the map view');
   const ty = freshState();
   ty.cats.live.add('music');
   ok(autoTypes(ty, 'live', false) === 'rec' && !ty.types.rec, 'first event category on the full map hides recreation');
@@ -947,6 +956,8 @@ function selftest() {
   const yday = localDay(Date.now() - 864e5);
   ok(prepare({ listings: [{ id: 1, latitude: 1, longitude: 1, type: 'Ticketmaster', start_date: yday, start_time: '19:00:00', end_date: yday, end_time: '21:00:00' }] }).pins[0].past === true, 'an ended event is past even when it is the only listing');
   ok(!old({ ref: Date.now() }) && old({ ref: Date.now() - 601e3 }) && !old(null), 'old(): an answer counts as old after 10 minutes');
+  const noon = Date.parse('2026-12-22T20:00:00Z'), inCity = z => { const d = new Date(cityNow(z, noon)); return d.getDate() + ' ' + d.getHours(); };
+  ok(inCity('America/New_York') === '22 15' && inCity('Europe/London') === '22 20' && cityNow(null, noon) === noon && zoneAt(49.25, -123) === 'America/Vancouver' && zoneAt(48.85, 2.35) === null, 'the city clock, wherever the viewer is');
   const mp = [{ end: Date.now() - 1 }, { end: Date.now() + 6e4 }, { past: true, end: 0 }, {}];
   ok(markPast(mp, Date.now()) === 1 && mp[0].past && !mp[1].past && !mp[3].past, 'markPast(): an event that has ended since the read is marked past');
   console.log('selftest ok');
@@ -964,7 +975,15 @@ const markers = new Map(); // id of the listing a pin is drawn as -> { el, mk, a
 const expanded = new Set(); // filter categories whose subcategories are open, 'live:comedy'
 
 const localDay = ms => { const d = new Date(ms); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
-// shortcut: event times are read in the viewer's timezone, not the city's; fine while visitors mostly look at their own city
+// event times are the city's own clock times, read as if they were the viewer's, so they are compared with the city's clock read the same way.
+// shortcut: only within 100 km of the nine cities; elsewhere the viewer's clock stands in, until home-data sends a timezone
+const zoneAt = (lat, lng) => { const [c, d] = nearestCity(lat, lng); return d <= 100 ? CITIES[c][3] : null; };
+function cityNow(zone, t = Date.now()) {
+  if (!zone) return t;
+  const v = {}; // the city's wall clock at t
+  for (const { type, value } of new Intl.DateTimeFormat('en', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' }).formatToParts(t)) v[type] = +value;
+  return new Date(v.year, v.month - 1, v.day, v.hour, v.minute, v.second).getTime();
+}
 const at = (d, t) => new Date(d + 'T' + (t || '00:00:00')).getTime();
 const tbd = l => l.time_tbd || !l.start_time || l.start_time.startsWith('00:00');
 const safeUrl = u => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : null; } catch (e) { return null; } };
@@ -972,8 +991,8 @@ const make = (tag, cls, text) => { const e = document.createElement(tag); if (cl
 // the details page is a side panel only where it leaves the toolbar room (CSS min-width: 1000px)
 const SIDE = matchMedia('(min-width: 1000px)');
 
-function prepare(data) {
-  const now = Date.now(), pins = [];
+function prepare(data, zone) {
+  const now = cityNow(zone), pins = [];
   for (const l of data.listings || []) {
     const lat = parseFloat(l.latitude), lng = parseFloat(l.longitude);
     if (!isFinite(lat) || !isFinite(lng) || l.id == null || !PUBLIC.has(String(l.type).trim().toLowerCase())) continue;
@@ -988,7 +1007,7 @@ function prepare(data) {
     if (kind === 'rec') p.score = (parseFloat(l.rating) || 0) * 50 + Math.min(Number(l.user_ratings_total ?? l.reviews) || 0, 200);
     pins.push(p);
   }
-  return { pins, byId: new Map(pins.map(p => [p.id, p])), gen: Date.parse(data.generated_at), ref: now };
+  return { pins, byId: new Map(pins.map(p => [p.id, p])), gen: Date.parse(data.generated_at), ref: Date.now(), zone };
 }
 // the API stores time-TBD events and some late shows with an end at 00:00 of the start day
 function endAt(l, start) {
@@ -1002,6 +1021,38 @@ function endAt(l, start) {
 const EMBED = window.self !== window.top;
 // embedded in the site's own Map page (map.html): a full page under the site header, so it moves and looks like the full page
 const PAGE = EMBED && (() => { try { return /\/map(\.html)?$/.test(top.location.pathname); } catch (e) { return false; } })();
+document.documentElement.classList.toggle('flow', EMBED && !PAGE);
+// the way back, the full page link and the app links work before the map is in, and without it
+// full screen: embedded on the splash, open the site's Map page at the same view; full page, the logo and this button go back to the site
+{
+  const full = $('#full'), icon = d => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>';
+  if (PAGE) { full.remove(); $('#logo').parentElement.remove(); } // the site header around it already has the logo and the way back
+  else if (EMBED) {
+    full.innerHTML = icon('M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5');
+    full.target = '_top';
+    full.setAttribute('aria-label', 'Open the map full screen');
+    full.onclick = () => { full.href = '../map.html' + location.hash; }; // the hash holds the current view
+    full.href = '../map.html' + location.hash;
+    // shortcut: on Wix the embed has no page URL of its own to open, so there is no button there; add one once the map has its own Wix page
+    full.hidden = !!window.BRIDGE;
+  } else {
+    full.innerHTML = icon('M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5');
+    full.href = '../index.html#try';
+    full.setAttribute('aria-label', 'Back to the site');
+    full.hidden = false;
+    const home = make('a'), logo = $('#logo');
+    home.href = '../index.html'; home.setAttribute('aria-label', 'TwøDay home');
+    logo.replaceWith(home); home.append(logo);
+  }
+  full.title = full.getAttribute('aria-label');
+}
+
+$('#barpin').innerHTML = '<path d="' + RING + DOT + '"/>';
+storeLinks($('#apps'));
+const setApps = open => { $('#apps').hidden = !open; $('#getapp').setAttribute('aria-expanded', open); if (open) $('#apps a').focus(); };
+$('#getapp').onclick = () => setApps($('#apps').hidden);
+$('#apps .x').onclick = () => { setApps(false); $('#getapp').focus(); };
+
 let map;
 try {
   await MAPS;
@@ -1012,7 +1063,7 @@ try {
     // the app's whole map style (constants.dart hideBusinessPoisMapStyle): Google's own colours without the shops
     styles: [{ featureType: 'poi.business', stylers: [{ visibility: 'off' }] }]
   });
-} catch (e) { $('#count').textContent = 'The map could not load. Please refresh the page.'; throw e; }
+} catch (e) { $('#stage').classList.add('dead'); throw e; } // #nomap takes over
 $('#map').classList.toggle('free', !EMBED || PAGE);
 
 // the view is the middle of the map left visible under the toolbar, so a searched place or a group tap lands mid screen; Google's own centre is half the toolbar higher
@@ -1044,7 +1095,9 @@ function go({ center, zoom }, by, ms = 650) {
 }
 const stopFlight = () => { cancelAnimationFrame(flight); landZ = null; };
 for (const t of ['pointerdown', 'wheel']) $('#map').addEventListener(t, stopFlight, { capture: true, passive: true }); // a hand on the map takes over
-$('#zoom').onclick = e => { const b = e.target.closest('button'); if (b) go({ zoom: Math.round(map.getZoom()) + (b === $('#zoom button') ? 1 : -1) }, 'zoom', 300); };
+$('#zoom').onclick = e => { const b = e.target.closest('button'); if (!b) return;
+  const z = landZ ?? map.getZoom(); // a second tap mid flight counts from where the first one lands
+  go({ zoom: b === $('#zoom button') ? Math.floor(z + .01) + 1 : Math.ceil(z - .01) - 1 }, 'zoom', 300); };
 {
   const v = hashView(location.hash) || { lat: CITIES[CITY0][1], lng: CITIES[CITY0][2], zoom: 13.5 }; // the hash carries the view (and the open pin) to the full page and to shared links
   moveTo(v.lng, v.lat, Math.min(Math.max(v.zoom, 9.5), 21));
@@ -1228,8 +1281,10 @@ function render(settled) {
   const was = new Map();
   if (changed && !RM && !dropQ) for (const r of markers.values()) for (const p of r.m) was.set(p.id, r);
   const slide = (el, a, b) => { el.style.setProperty('--dx', a.x - b.x + 'px'); el.style.setProperty('--dy', a.y - b.y + 'px'); };
+  let lost = null; // a listing whose pin had the keyboard and is about to go
   for (const [id, r] of markers) if (!want.has(id)) {
     markers.delete(id);
+    if (r.el === document.activeElement) lost = id;
     const into = G.holder.get(id);
     if (!into || RM) leave(r);
     else if (into.a.id === id) r.mk.remove(); // only out of view
@@ -1253,12 +1308,14 @@ function render(settled) {
       markers.set(id, r);
     }
     r.m = g.m; r.tap = n === 1 ? () => openDetail(p) : n <= 10 || sameSpot(g.m) ? () => openList([p, ...g.m.filter(x => x !== p)]) : () => fitTo(g.m);
-    if (r.n !== n) { r.n = n; setCount(r.el, p, n); r.el.setAttribute('aria-label', n === 1 ? p.l.display_name || p.l.name || 'Untitled' : n > 10 ? n + ' things, zoom in' : n + ' things here'); }
+    if (r.n !== n) { r.n = n; setCount(r.el, p, n); r.el.setAttribute('aria-label', n === 1 ? (p.l.display_name || p.l.name || 'Untitled') + (p.kind === 'live' ? ', event' : ', recreation') : n > 10 ? n + ' things, zoom in' : n + ' things here'); }
     r.el.style.zIndex = (g.m.some(isHot) ? 2e6 : 0) + Math.round((90 - p.lat) * 1e4); // nearer the bottom of the screen stands in front
     r.el.tabIndex = clear(q) ? 0 : -1;
     r.el.classList.toggle('hot', g.m.some(isHot));
     r.el.classList.toggle('open', n === 1 && String(p.l.id) === openId);
   }
+  // the keyboard follows the listing to the pin that now stands for it, else stays on the map
+  if (lost != null) (markers.get(G.holder.get(lost)?.a.id)?.el || $('#map')).focus({ preventScroll: true });
 }
 function wire(el, r) {
   if (!RM) {
@@ -1362,6 +1419,8 @@ function drop() {
 // pins shown with no cover over them (a short hop that cleared nothing): the drop waits for the base map to settle, at most 1.2 s
 const dropWhenReady = () => { if (!dropQ) return; if (!moving) return drop(); google.maps.event.addListenerOnce(map, 'idle', drop); setTimeout(drop, 1200); };
 
+// focus goes back to what opened something, or to the map once that is gone or hidden
+const refocus = el => (el && el !== document.body && el.getClientRects().length ? el : $('#map')).focus({ preventScroll: true });
 const extent = ms => { const a = ms.map(p => p.lat), o = ms.map(p => p.lng); return [Math.min(...o), Math.min(...a), Math.max(...o), Math.max(...a)]; };
 const sameSpot = ms => { const [w, s, e, n] = extent(ms); return e - w < .0005 && n - s < .0005; }; // no zoom will part them
 // a group too big for a list: zoom to what it stands for, always at least one step closer
@@ -1615,7 +1674,7 @@ function closePage() {
   openId = null; render();
   // the open played backwards in 240 ms, then hidden; inert meanwhile, so focus and taps go to the map
   if (RM) hidePage(); else { aimPage(); pg.classList.add('out'); pg.inert = true; setTimeout(() => { if (pg.classList.contains('out')) hidePage(); }, 240); }
-  if (had && lastFocus && document.contains(lastFocus) && lastFocus !== document.body) lastFocus.focus();
+  if (had) refocus(lastFocus);
 }
 function hidePage() {
   const pg = $('#detail');
@@ -1751,9 +1810,9 @@ function openDetail(p, how) {
 }
 
 // a friend opens the shared link in any browser, no account: this page's own address (embedded or not, never the landing page around it)
-// with the view and the pin in the hash, so the same details open
+// with the pin and a view centred on it in the hash, so the same details open; never the sharer's own view, which after Locate me is where they are
 function sharePin(p, name) {
-  const url = location.origin + location.pathname + location.search + withPin(location.hash, p.l.id);
+  const url = location.origin + location.pathname + location.search + withPin(withView('', { zoom: Math.max(map.getZoom(), 14), lat: p.lat, lng: p.lng }), p.l.id);
   track(pinRow(p, 'share'));
   const copy = () => (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject())
     .then(() => toast('Link copied'), () => toast('The link could not be copied.'));
@@ -1791,12 +1850,12 @@ let here = null, seq = 0, liveOff = 0;
 let settled = 0, rechecking = false;
 async function recheck() {
   if (!here || !C || C.retry || pageOpen()) return;
-  if (markPast(C.pins, Date.now())) refresh();
+  if (markPast(C.pins, cityNow(C.zone))) refresh();
   if (document.hidden || !navigator.onLine || rechecking || settled !== seq || !old(C)) return;
   const my = seq, t = here, k = cell(t.lat, t.lng), [c, d] = nearestCity(t.lat, t.lng, WIX_CITIES), byCity = window.BRIDGE && d <= 100;
   rechecking = true;
   try {
-    const D = prepare(await (byCity ? loadCity(c) : readLive(t.lat, t.lng, () => my === seq, true, true)));
+    const D = prepare(await (byCity ? loadCity(c) : readLive(t.lat, t.lng, () => my === seq, true, true)), zoneAt(t.lat, t.lng));
     if (byCity) cache[c] = D; else { D.src = 'live'; cells[k] = D; }
     if (my === seq && !pageOpen()) show(D); // a page opened meanwhile: the answer is stored and the next check reads again
   } catch (e) {} finally { rechecking = false; }
@@ -1833,12 +1892,12 @@ async function place(t, how, zoom) {
   const arrived = how === 'jump' ? travel(t, zoom) : how === 'start' ? firstCover(t) : () => {};
   if (!cells[k] && (how === 'retry' || !$('#cover').hidden)) { C = null; $('#snap').textContent = ''; refresh(); } // far moves and Try again only: a short hop keeps its pins until the new ones land
   let D = cells[k], why = null;
-  if (!D) try { D = cells[k] = prepare(await readLive(t.lat, t.lng, alive, how !== 'pan')); D.src = 'live'; } catch (e) { why = e; }
+  if (!D) try { D = cells[k] = prepare(await readLive(t.lat, t.lng, alive, how !== 'pan'), zoneAt(t.lat, t.lng)); D.src = 'live'; } catch (e) { why = e; }
   if (!alive()) return;
   if (!D && window.BRIDGE) { // on the Wix page, near the four cities the page code reads by city name
     const [c, d] = nearestCity(t.lat, t.lng, WIX_CITIES);
     if (d <= 100) try {
-      if (!cache[c] || old(cache[c])) { const early = c === CITY0 && FIRST; FIRST = null; cache[c] = prepare(await (early || loadCity(c))); } // the early answer is used once
+      if (!cache[c] || old(cache[c])) { const early = c === CITY0 && FIRST; FIRST = null; cache[c] = prepare(await (early || loadCity(c)), CITIES[c][3]); } // the early answer is used once
       D = cache[c];
     } catch (e) {} // a failed read is asked fresh next time
     if (!alive()) return;
@@ -1859,7 +1918,7 @@ async function place(t, how, zoom) {
     fetch(API + 'warm-city', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify({ lat: t.lat, lng: t.lng, city_name: t.name }) }).catch(() => {});
     setTimeout(async () => {
-      try { const W = prepare(await readLive(t.lat, t.lng, () => here === t, false, true)); W.src = 'live'; cells[k] = W; if (here === t && !pageOpen()) show(W); } catch (e) {}
+      try { const W = prepare(await readLive(t.lat, t.lng, () => here === t, false, true), zoneAt(t.lat, t.lng)); W.src = 'live'; cells[k] = W; if (here === t && !pageOpen()) show(W); } catch (e) {}
     }, 60e3);
   }
 }
@@ -1867,7 +1926,7 @@ async function place(t, how, zoom) {
 function show(D) {
   if (D === C) return;
   C = D;
-  const ref = C.ref;
+  const ref = cityNow(C.zone, C.ref); // today is the city's today
   st.T = localDay(ref); st.T1 = localDay(new Date(ref).setDate(new Date(ref).getDate() + 1)); st.until = ref + 48 * 3600e3;
   const when = isFinite(C.gen) ? new Date(C.gen).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
   $('#snap').textContent = when && 'Updated ' + when;
@@ -2029,6 +2088,7 @@ again.onclick = () => { q.focus(); search(failed); };
 again.onblur = e => { if (e.relatedTarget !== q) showDrop([]); };
 q.onkeydown = e => {
   const n = results.length;
+  if (e.key === 'ArrowDown' && !n && (!q.value.trim() || q.value === picked)) { e.preventDefault(); return showShortcuts(); }
   if (e.key === 'ArrowDown' && n) { e.preventDefault(); setActive((active + 1) % n); }
   else if (e.key === 'ArrowUp' && n) { e.preventDefault(); setActive(active <= 0 ? n - 1 : active - 1); }
   else if (e.key === 'Enter') { e.preventDefault(); if (failed && active < 0) search(failed); else if (!n) goFirst = q.value !== picked; else if (active >= 0 || !results[0].city) pick(results[Math.max(active, 0)]); }
@@ -2044,12 +2104,17 @@ const boxWatch = new MutationObserver(boxed);
 boxWatch.observe($('#map'), { childList: true }); boxed();
 
 $('#locate').onclick = () => {
+  const b = $('#locate');
   if (!navigator.geolocation) return toast('Location is not available in this browser.');
+  if (b.getAttribute('aria-busy')) return; // one ask at a time
+  b.setAttribute('aria-busy', 'true'); toast('Finding you');
+  const done = text => { b.removeAttribute('aria-busy'); toast(text); };
   navigator.geolocation.getCurrentPosition(pos => {
+    done('');
     q.value = '';
     place({ lat: pos.coords.latitude, lng: pos.coords.longitude }, 'jump', 14);
     meAt([pos.coords.longitude, pos.coords.latitude]); // after place(), so behind a cover it joins the rain
-  }, () => toast('We could not get your location.'), { timeout: 10000 });
+  }, e => done(e.code === 1 ? 'Location is off for this page. Search a city instead.' : 'We could not get your location. Search a city instead.'), { timeout: 10000 });
 };
 // the visitor's own pin, in ink: it lands like the others, then one ring opens from its tip (CSS .me, .ring)
 let me = null;
@@ -2063,36 +2128,6 @@ function meAt(ll) {
   if (RM) return;
   if (dropQ) { dropQ.push({ el, mk: me }); el.classList.add('wait'); } else el.classList.add('drop');
 }
-
-// full screen: embedded on the splash, open the site's Map page at the same view; full page, the logo and this button go back to the site
-{
-  const full = $('#full'), icon = d => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>';
-  if (PAGE) { full.remove(); $('#logo').parentElement.remove(); } // the site header around it already has the logo and the way back
-  else if (EMBED) {
-    full.innerHTML = icon('M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5');
-    full.target = '_top';
-    full.setAttribute('aria-label', 'Open the map full screen');
-    full.onclick = () => { full.href = '../map.html' + location.hash; }; // the hash holds the current view
-    full.href = '../map.html' + location.hash;
-    // shortcut: on Wix the embed has no page URL of its own to open, so there is no button there; add one once the map has its own Wix page
-    full.hidden = !!window.BRIDGE;
-  } else {
-    full.innerHTML = icon('M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5');
-    full.href = '../index.html#try';
-    full.setAttribute('aria-label', 'Back to the site');
-    full.hidden = false;
-    const home = make('a'), logo = $('#logo');
-    home.href = '../index.html'; home.setAttribute('aria-label', 'TwøDay home');
-    logo.replaceWith(home); home.append(logo);
-  }
-  full.title = full.getAttribute('aria-label');
-}
-
-$('#barpin').innerHTML = '<path d="' + RING + DOT + '"/>';
-storeLinks($('#apps'));
-const setApps = open => { $('#apps').hidden = !open; $('#getapp').setAttribute('aria-expanded', open); if (open) $('#apps a').focus(); };
-$('#getapp').onclick = () => setApps($('#apps').hidden);
-$('#apps .x').onclick = () => { setApps(false); $('#getapp').focus(); };
 
 // ---------- tracking: web-contract.md "Events sent to our own API (tracking)" ----------
 // off (no queue, no storage, no network) unless TRACK_URL is set or ?debug=track; tracking never breaks the map or shows an error
@@ -2182,7 +2217,7 @@ function showSignIn(why, from) {
 }
 function closeSignIn() {
   $('#signin').close();
-  (signFrom && document.contains(signFrom) && signFrom !== document.body ? signFrom : $('#map')).focus();
+  refocus(signFrom);
 }
 {
   const s = $('#signin'), stay = make('button', 'textbtn', 'Keep exploring');
@@ -2203,7 +2238,8 @@ function showAsk() {
   ask.querySelector('p').replaceChildren(make('strong', null, 'Got a TwøDay account?'), ' It works in the app. Here you can keep exploring as a guest.');
   ask.hidden = false;
   track(evRow('signin_prompt', { action: 'shown' }));
-  ask.style.setProperty('--top', ($('#tools').getBoundingClientRect().bottom - s.top + 8) + 'px');
+  const top = () => ask.style.setProperty('--top', ($('#tools').getBoundingClientRect().bottom - s.top + 8) + 'px');
+  top(); addEventListener('resize', top, { once: true }); // a turned phone has a taller or shorter toolbar
 }
 $('#ask-in').onclick = () => { hideAsk(); track(evRow('signin_prompt', { action: 'signin' })); showSignIn(false); };
 $('#ask-out').onclick = () => { hideAsk(); track(evRow('signin_prompt', { action: 'guest' })); };
