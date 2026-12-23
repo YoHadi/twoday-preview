@@ -223,6 +223,7 @@ if (/\/download(\.html)?$/.test(location.pathname) && new URLSearchParams(locati
 
 /* Get the app on a desktop: a phone app cannot be installed on a laptop, so on wide screens with a mouse the
    header pill opens a QR code to scan instead. Touch screens and no-JavaScript keep the plain link to download.html. */
+const here = document.currentScript.src; // the 404 page is served at any depth, so paths start from this file
 const getBtn = document.querySelector('.site-header .btn');
 const desk = matchMedia('(hover: hover) and (pointer: fine) and (min-width: 1080px)');
 if (getBtn && HTMLElement.prototype.showPopover) {
@@ -232,7 +233,7 @@ if (getBtn && HTMLElement.prototype.showPopover) {
   card.setAttribute('role', 'dialog');
   card.setAttribute('aria-label', 'Get the app');
   // shortcut: the QR points at the preview's download page, regenerate with scripts/make_qr.py for twoday.live at launch
-  card.innerHTML = '<img src="img/qr-download.svg" alt="QR code for the TwøDay download page" width="164" height="164">'
+  card.innerHTML = `<img src="${new URL('img/qr-download.svg', here)}" alt="QR code for the TwøDay download page" width="164" height="164">`
     + '<p>Scan with your phone</p>'
     + '<ul><li><a href="https://apps.apple.com/app/id6743925359">App Store</a></li><li><a href="https://play.google.com/store/apps/details?id=twoday.app">Google Play</a></li></ul>';
   getBtn.after(card); // straight after the pill in the DOM, so Tab goes from the pill into the card
