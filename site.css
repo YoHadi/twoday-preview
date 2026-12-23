@@ -14,7 +14,7 @@
   --t-lead: clamp(1.125rem, 1.5vw, 1.3125rem);
   --t-body: 1.0625rem;
   --t-small: 0.875rem;
-  --max: 1200px;
+  --max: 75rem;
   --gutter: clamp(16px, 5vw, 64px);
   --band: clamp(64px, 9vw, 128px);
   --r: 16px;
@@ -116,7 +116,7 @@ h3 { font-size: var(--t-h3); line-height: 1.1; letter-spacing: -.01em; }
   .menu-btn::after { translate: 0 4px; }
   .menu-btn[aria-expanded="true"]::before { translate: 0 0; rotate: 45deg; }
   .menu-btn[aria-expanded="true"]::after { translate: 0 0; rotate: -45deg; }
-  .nav { position: absolute; top: 100%; left: 0; right: 0; max-height: calc(100dvh - var(--hh)); overflow-y: auto; overscroll-behavior: contain; background: var(--white); border-bottom: 2px solid var(--ink); clip-path: inset(0 0 100% 0); visibility: hidden; }
+  .nav { position: absolute; top: 100%; left: 0; right: 0; max-height: calc(100dvh - var(--nav-top, var(--hh))); overflow-y: auto; overscroll-behavior: contain; background: var(--white); border-bottom: 2px solid var(--ink); clip-path: inset(0 0 100% 0); visibility: hidden; }
   .menu-btn[aria-expanded="true"] + .nav { clip-path: inset(0 0 -2px 0); visibility: visible; }
   .nav ul { flex-direction: column; max-width: calc(var(--max) + 2 * var(--gutter)); margin: 0 auto; padding: 12px var(--gutter) 20px; }
   .nav li { padding: 0; }
@@ -266,16 +266,16 @@ main a:not(.btn) { text-decoration-thickness: 1px; }
 .map-page .map { height: 100%; min-height: 0; border: 0; border-radius: 0; }
 
 /* Contact block on the splash: real addresses from the live site. */
-.contact { display: grid; gap: 32px; margin-top: 40px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.contact { display: grid; gap: 32px; margin-top: 40px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13.75rem), 1fr)); }
 .contact h3 { font-size: 0.9375rem; letter-spacing: .02em; margin-bottom: 8px; }
 .contact a { font-weight: 600; display: inline-block; padding: 10px 0; margin: -10px 0; }
 
 /* ---- Inner pages (appended) ---- */
 
 /* Big list: the live site's word lists, set large in ruled columns. */
-.biglist { --gap: clamp(32px, 4vw, 64px); list-style: none; margin: 40px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(max(240px, (100% - 2 * var(--gap)) / 3), 1fr)); column-gap: var(--gap); border-top: 2px solid var(--ink); }
+.biglist { --gap: clamp(32px, 4vw, 64px); list-style: none; margin: 40px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(max(min(100%, 15rem), (100% - 2 * var(--gap)) / 3), 1fr)); column-gap: var(--gap); border-top: 2px solid var(--ink); }
 .biglist li { font: 700 clamp(1.1875rem, 1.8vw, 1.5rem)/1.2 var(--head); letter-spacing: -.01em; padding: 16px 0; border-bottom: 1px solid rgba(18,18,18,.2); }
-.biglist--two { --gap: 32px; grid-template-columns: repeat(auto-fit, minmax(max(200px, (100% - var(--gap)) / 2), 1fr)); }
+.biglist--two { --gap: 32px; grid-template-columns: repeat(auto-fit, minmax(max(min(100%, 12.5rem), (100% - var(--gap)) / 2), 1fr)); }
 /* on Explore and Discover each kind stands beside the 3D pin the map draws it with */
 .biglist--pins li { display: flex; align-items: center; gap: 16px; padding: 10px 0; }
 .biglist--pins img { flex: none; width: 56px; height: 56px; }
@@ -389,6 +389,7 @@ main a:not(.btn) { text-decoration-thickness: 1px; }
 .field input:focus, .field textarea:focus, .field :user-invalid { border-width: 3px; padding: 11px 15px; }
 .field-pair { display: grid; gap: 24px; }
 @media (min-width: 37.5em) { .field-pair, .pins { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 56.25em) and (max-width: 61.9375em) { .pins { grid-template-columns: 1fr; } } /* the form's column is too narrow for two here */
 
 /* Pin type: the two real pins as the two radio options. Sky and green appear only here and on the map. */
 .pins { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 12px; }
@@ -455,7 +456,7 @@ main a:not(.btn) { text-decoration-thickness: 1px; }
 
 /* App screens (Døwnload): real App Store screenshots in one row, a heading and a line under each.
    On narrow screens the row scrolls sideways inside itself, never the page. */
-.screens { list-style: none; margin: 48px 0 0; padding: 0 0 12px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(200px, 1fr); gap: clamp(16px, 2vw, 28px); overflow-x: auto; scroll-snap-type: x mandatory; }
+.screens { list-style: none; margin: 48px 0 0; padding: 0 0 12px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(min(12.5rem, 80vw), 1fr); gap: clamp(16px, 2vw, 28px); overflow-x: auto; scroll-snap-type: x mandatory; }
 .screens li { scroll-snap-align: start; }
 /* a cut-off card runs to the edge of the screen, so it reads as more to come */
 @media (max-width: 68.6875em) { .screens { margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); scroll-padding-inline: var(--gutter); } }
@@ -469,7 +470,7 @@ main a:not(.btn) { text-decoration-thickness: 1px; }
 .screens h3 { margin-bottom: 8px; }
 .screens p { font-size: 0.9375rem; line-height: 1.45; }
 .screens:focus-visible { outline-offset: 6px; }
-@media (min-width: 35em) and (max-width: 56.1875em) { .screens { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; } }
+@media (min-width: 35em) and (max-width: 56.1875em) { .screens { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; } .screens h3 { font-size: min(var(--t-h3), 3.4vw); } }
 .screens-note { font-size: var(--t-small); margin-top: 20px; }
 
 /* Store ratings (Døwnload): the two real figures together, reusing the numbers strip. */
@@ -743,7 +744,7 @@ main a:not(.btn):active { text-decoration-thickness: 3px; }
   .get-card a { transition: text-decoration-thickness var(--d-hover) var(--ease); }
 }
 
-/* Very large text on a phone (the browser's text size at about 160% or more; at the normal size no phone is this narrow):
+/* Very large text on a phone (the browser's text size at about 160% or more; at the normal size only a folded phone's outer screen is this narrow):
    the header takes a second row and scrolls away, side by side lists stack, small pictures go, and a word longer than the line breaks. */
 @media (max-width: 19em) {
   body { overflow-wrap: anywhere; }
@@ -752,6 +753,7 @@ main a:not(.btn):active { text-decoration-thickness: 3px; }
   .brand { flex-basis: 100%; }
   .figures__list, .partners__list { grid-template-columns: minmax(0, 1fr); }
   .figures__list li, .figures__list li:nth-child(even) { padding-left: 0; border-left: 0; }
+  .screens h3 { font-size: min(var(--t-h3), 7vw); }
   .rows a { grid-template-columns: minmax(0, 1fr); }
   .rows img { display: none; } /* the words get the full width and say where the row goes */
   .rows h3 { font-size: min(1.75rem, 12vw); }
