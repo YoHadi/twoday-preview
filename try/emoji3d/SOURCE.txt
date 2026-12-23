@@ -1,2 +1,2 @@
-twoday-mobile 00d4991d5a77b5440d5d3a0415b321c1a2432bee
-2026-12-22 Event cards: look the sport up in a table
+twoday-mobile 93baea024a3e4cc6230a7a0557fd7cf0e8201086
+2026-12-22 Event cards: a golf club can host jazz, and a pub's home opener is no NHL game
