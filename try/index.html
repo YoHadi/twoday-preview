@@ -244,6 +244,7 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
 }
 @media (max-width: 379px) {
   .tog { padding: 0 2px 0 6px; gap: 4px; font-size: 12px; }
+  .chev { min-width: 32px; }
 }
 /* short screens (a phone held sideways, 200% zoom): logo, search, days and expand on one line, the types on the next */
 @media (max-height: 520px) {
@@ -258,12 +259,20 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
   /* the zoom buttons lie down so they stay clear of the toolbar */
   #zoom { display: flex; }
   #zoom button + button { border-top: 0; border-left: 1px solid var(--line); }
+  .lg { display: none; }
+  .chev { padding: 0; }
+  .chev svg { display: block; margin: auto; }
+}
+/* nowhere to put buttons without covering the toolbar (400% zoom): the map still zooms with + and -, touch and wheel */
+@media (max-height: 300px) { #zoom, #locate, #create { display: none; } }
+@media (max-height: 520px), (max-width: 379px) {
+  #snap { display: none; }
   /* the filter panel opens as a sheet over the stage, with its own Close */
   #top:has(#panel:not([hidden])) { bottom: 8px; }
   #panel { position: absolute; inset: 0; z-index: 3; width: auto; }
   #panel .ph .px { display: grid; }
-  #stage:has(#panel:not([hidden])) :is(#locate, #create) { visibility: hidden; }
 }
+@media (max-height: 520px), (max-width: 719px) { #stage:has(#panel:not([hidden])) :is(#zoom, #locate, #create) { visibility: hidden; } }
 
 #panel { width: min(360px, 100%); flex: 0 1 auto !important; min-height: 0; overflow: auto; overscroll-behavior: contain;
   padding: 0 16px 12px; background: var(--white); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--float);
@@ -367,6 +376,7 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
 /* the type, keyed by the same dot as the toolbar pills */
 .kind { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 12.5px; font-weight: 600; color: var(--soft); }
 .kind::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px var(--ink); }
+#detail { overflow-wrap: anywhere; }
 #detail h2 { font-size: 24px; line-height: 1.1; margin: 8px 0 10px; overflow-wrap: break-word; text-wrap: balance; }
 #detail h3 { font-size: 13px; margin: 24px 0 6px; }
 #detail p { margin: 6px 0; }
@@ -439,7 +449,6 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
 #apps, #signin, #ask { transition: opacity var(--t2) var(--move), display var(--t2) allow-discrete, overlay var(--t2) allow-discrete; }
 #signin::backdrop { transition: opacity 240ms cubic-bezier(.32, .72, 0, 1), display 240ms allow-discrete, overlay 240ms allow-discrete; } /* literal values, as above */
 #apps[hidden], #ask[hidden], #signin:not([open]), #signin:not([open])::backdrop { opacity: 0; pointer-events: none; }
-#signin p.why { font-weight: 700; }
 #signin .textbtn { display: block; margin: 6px auto -6px; }
 /* the first-tap prompt: compact, never a wall, always just under the toolbar, so it never covers or moves the map buttons */
 #ask { position: absolute; z-index: 7; left: 12px; right: 12px; top: var(--top, 12px); padding: 14px 16px 10px; background: var(--white);
@@ -614,9 +623,8 @@ body:has(#stage.dead) #bar { display: none; } /* the store links are already on 
   <!-- a native modal dialog: the page behind it is inert, Tab stays inside, Escape closes, ::backdrop dims the map -->
   <dialog id="signin" aria-labelledby="signin-h">
     <button type="button" class="x" aria-label="Close">&times;</button>
-    <h2 id="signin-h">Get TwøDay to sign in</h2>
-    <p class="why" hidden>Please sign in to create activities on the map.</p>
-    <p>Your TwøDay account works in the app.</p>
+    <h2 id="signin-h"></h2>
+    <p></p>
   </dialog>
   <div id="apps" role="dialog" aria-label="Get the app" hidden>
     <button type="button" class="x" aria-label="Close">&times;</button>
@@ -747,7 +755,7 @@ const priceText = r => { const s = String(r || '').trim(), m = s.match(/^(\S+)\s
 const hashPin = h => { const m = h.match(/[#&]pin=([^&]*)/); if (!m) return null; try { return decodeURIComponent(m[1]); } catch (e) { return m[1]; } };
 const withPin = (h, id) => { const parts = h.replace(/^#/, '').split('&').filter(x => x && !x.startsWith('pin='));
   if (id != null) parts.push('pin=' + encodeURIComponent(id)); return parts.length ? '#' + parts.join('&') : ''; };
-const hashView = h => { const m = h.match(/[#&]map=([\d.]+)\/(-?[\d.]+)\/(-?[\d.]+)/); return m && { zoom: +m[1], lat: +m[2], lng: +m[3] }; };
+const hashView = h => { const m = h.match(/[#&]map=([\d.]+)\/(-?[\d.]+)\/(-?[\d.]+)/); const v = m && { zoom: +m[1], lat: +m[2], lng: +m[3] }; return v && isFinite(v.zoom + v.lat + v.lng) ? v : null; };
 const withView = (h, v) => '#' + ['map=' + +v.zoom.toFixed(2) + '/' + v.lat.toFixed(5) + '/' + v.lng.toFixed(5), ...h.replace(/^#/, '').split('&').filter(x => x && !x.startsWith('map='))].join('&');
 // the app's rule (mobile-app.md 2.5): a type's first category on the full map hides the other type; clearing the last category brings it back. Returns the type it hid.
 function autoTypes(st, k, had) {
@@ -936,7 +944,7 @@ function selftest() {
   ok(!ab.paras.length && ab.lineup === 'VSO, Philip Glass' && aboutParts({ description: 'Venue: Orpheum\nA night out.' }, 'x').paras.length === 2, 'about: title, venue and lineup lines leave the prose');
   ok(priceText('$59 - $59') === '$59' && priceText('$8 - $14') === '$8 to $14', 'price range reads plainly');
   ok(hashPin('#map=12/49.2/-123.1&pin=tm_1') === 'tm_1' && withPin('#map=12/49/-123&pin=1', null) === '#map=12/49/-123' &&
-    hashView('#pin=3&map=12.5/49.2/-123.1').lng === -123.1 && hashView('#pin=3') === null && withView('#map=1/2/3&pin=a', { zoom: 12.5, lat: 49.2, lng: -123.1 }) === '#map=12.5/49.20000/-123.10000&pin=a' &&
+    hashView('#pin=3&map=12.5/49.2/-123.1').lng === -123.1 && hashView('#pin=3') === null && hashView('#map=1.2.3/4/5') === null && withView('#map=1/2/3&pin=a', { zoom: 12.5, lat: 49.2, lng: -123.1 }) === '#map=12.5/49.20000/-123.10000&pin=a' &&
     hashPin('#pin=100%') === '100%' && withPin('#map=1/2/3', 'a b') === '#map=1/2/3&pin=a%20b' && withPin('#pin=5', null) === '', 'pin in the hash next to the map view');
   const ty = freshState();
   ty.cats.live.add('music');
@@ -1434,7 +1442,7 @@ function fitTo(ms) {
 function refresh() {
   ver++;
   shown = C ? C.pins.filter(p => !p.past && matches(p, st)) : [];
-  const n = shown.length, cnt = $('#count'), things = n === 1 ? 'thing' : 'things';
+  const n = shown.length, cnt = $('#count'), ev = shown.filter(p => p.kind === 'live').length, some = (k, one) => k.toLocaleString() + ' ' + one + (k === 1 ? '' : 's');
   const when = st.day === 'today' ? 'today' : st.day === 'tomorrow' ? 'tomorrow' : 'in the next 48 hours';
   cnt.replaceChildren();
   $('#stage').classList.toggle('loading', !C);
@@ -1447,7 +1455,7 @@ function refresh() {
     cnt.textContent = C.note;
     if (C.retry) { const b = make('button', null, 'Try again'); b.type = 'button'; b.onclick = () => place(here, 'retry'); cnt.append(b); }
   }
-  else if (n) cnt.textContent = n + ' ' + things + ' to do ' + when;
+  else if (n) cnt.textContent = [ev && some(ev, 'event') + ' ' + when, n > ev && some(n - ev, 'place') + ' to go'].filter(Boolean).join(', '); // places have no date, so only events carry the day
   else if (!C.pins.some(p => !p.past && matches(p, Object.assign(freshState(), { T: st.T, T1: st.T1, until: st.until })))) cnt.textContent = 'Nothing on the map near here yet.';
   else {
     cnt.textContent = 'Nothing matches that yet.';
@@ -1503,6 +1511,7 @@ for (const b of document.querySelectorAll('#days button')) b.onclick = () => { s
 for (const b of document.querySelectorAll('.chev')) b.onclick = () => openPanel === b.dataset.k ? closePanel() : showPanel(b.dataset.k);
 
 function showPanel(k) {
+  hideAsk();
   openPanel = k;
   for (const b of document.querySelectorAll('.chev')) b.setAttribute('aria-expanded', b.dataset.k === k);
   const panel = $('#panel'), from = document.querySelector('.chev[data-k="' + k + '"]').getBoundingClientRect();
@@ -1596,10 +1605,12 @@ function catLabels(p) {
 const SHOW_RATINGS = true;
 function ratingText(p) {
   const l = p.l, n = Number(l.user_ratings_total ?? l.reviews);
-  return SHOW_RATINGS && p.kind === 'rec' && l.rating ? 'Rated ' + l.rating + ' out of 5' + (n ? ' from ' + n.toLocaleString() + ' reviews' : '') : '';
+  return SHOW_RATINGS && p.kind === 'rec' && +l.rating > 0 ? 'Rated ' + l.rating + ' out of 5' + (n ? ' from ' + n.toLocaleString() + ' reviews' : '') : '';
 }
 const whenText = l => {
-  const day = new Date(l.start_date + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+  const d = new Date(l.start_date + 'T12:00:00');
+  if (isNaN(d)) return 'Date to be announced';
+  const day = d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
   return tbd(l) ? day + ', time to be announced' : day + ' at ' + new Date(at(l.start_date, l.start_time)).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 };
 // every outbound pin link says what kind it is, for tracking (builder 3 reads data-link)
@@ -1631,6 +1642,7 @@ const nav = (push, hash, state) => { try { history[push ? 'pushState' : 'replace
 function showPage(label, toList, build, ll) {
   const pg = $('#detail'), b = make('button', 'pill back'), was = pageOpen();
   if (!was) lastFocus = document.activeElement;
+  hideAsk();
   pg.classList.remove('out'); pg.inert = false; // reopened while it was still closing
   b.type = 'button';
   b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
@@ -1737,7 +1749,7 @@ function openDetail(p, how) {
     }
 
     const body = make('div', 'body'), kind = make('p', 'kind', p.kind === 'live' ? 'Live event' : 'Recreation');
-    kind.style.setProperty('--c', col);
+    kind.style.setProperty('--c', COL[p.tier]);
     body.append(kind, make('h2', null, name));
     if (p.kind === 'live' && l.start_date) body.append(make('p', 'when', whenText(l)));
     if (l.venue_name) body.append(make('p', 'muted', l.venue_name));
@@ -2207,7 +2219,8 @@ let signFrom = null;
 function showSignIn(why, from) {
   signFrom = from || document.activeElement;
   const s = $('#signin');
-  $('#signin .why').hidden = !why;
+  $('#signin h2').textContent = why ? 'Activities are in the app' : 'Get TwøDay';
+  $('#signin p').textContent = why ? 'Post your own activity, public or private, and see what other people are up to near you.' : 'Sign in, or make an account, in the app.';
   if (!s.open) {
     s.showModal();
     const r = s.getBoundingClientRect(), b = signFrom && signFrom !== document.body ? signFrom.getBoundingClientRect() : null;
