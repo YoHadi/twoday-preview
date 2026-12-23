@@ -264,15 +264,17 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
   .chev svg { display: block; margin: auto; }
 }
 /* nowhere to put buttons without covering the toolbar (400% zoom): the map still zooms with + and -, touch and wheel */
+@media (max-height: 300px) { #stage > :is(#zoom, #locate, #create) { display: none; } }
+/* a phone on its side has 205 to 390px: one row, so the map gets the rest. Never in the home page's map (.flow), which is this low on many laptops */
+@media (max-height: 300px), (max-height: 400px) and (pointer: coarse) {
+  html:not(.flow) :is(#zoom, #locate, #create, #bar, #t-act, #tools h1) { display: none; }
+  html:not(.flow) #tools { gap: 4px; }
+  html:not(.flow) .search { flex-basis: 96px; }
+  @media (min-width: 480px) and (max-width: 759px) { html:not(.flow) #q::placeholder { color: transparent; } } /* room for the magnifier only; the field keeps its spoken name */
+  html:not(.flow) #days button { padding: 0 9px; }
+}
 @media (max-height: 400px) {
-  #stage > :is(#zoom, #locate, #create), body > #bar { display: none; }
-  /* a phone on its side has 205 to 390px: one row, so the map gets the rest */
-  #tools { gap: 4px; }
-  #tools h1, #t-act { display: none; }
-  .search { flex-basis: 96px; }
-  @media (min-width: 480px) and (max-width: 759px) { #q::placeholder { color: transparent; } } /* room for the magnifier only; the field keeps its spoken name */
-  #days button { padding: 0 9px; }
-  #drop { max-height: calc(100dvh - 65px); overflow: auto; }
+  #drop { max-height: calc(100dvh - 84px); overflow: auto; }
   #stage > #toast { bottom: 12px; }
 }
 @media (max-height: 520px), (max-width: 379px) {
