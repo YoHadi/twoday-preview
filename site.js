@@ -115,7 +115,7 @@ if (map) {
   map.addEventListener('load', () => map.src && map.contentWindow.postMessage({ type: 'twoday:land' }, '*'));
   const go = () => { if (!map.src) map.src = map.dataset.src; };
   // a hidden page never finishes its opening, so there is a time limit; a page loaded ahead of a visit
-  // waits for the visit, so no Google map loads unseen
+  // waits for the visit
   const limit = () => setTimeout(go, 2500);
   if (document.prerendering) document.addEventListener('prerenderingchange', limit, { once: true }); else limit();
   // a frame later the head script has decided whether the opening plays
