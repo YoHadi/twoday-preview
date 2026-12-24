@@ -1,21 +1,11 @@
 #!/usr/bin/env python3
 """First-load weight of the map page: everything it requests before the visitor does anything.
 
-Serves the repo root on 127.0.0.1, opens try/ in headless Chrome with an empty cache, and listens on the DevTools pipe until
-the network has been quiet for 3 s (30 s at most). Prints requests and bytes by owner, and first contentful paint.
-
   tools/measure-load.py [--path /try/] [--width 390 --height 844 --dpr 3] [--pins FILE] [--list]
 
-The pins API answers yohadi.github.io only, so off localhost the map comes up with no pins and no tiles. --pins FILE plays a
-saved home-data answer back to the page instead (FILE is read from the API once if it is not there yet), so the tiles a first
-view needs are counted, and a before and an after run see the same pins. The row for it shows the file gzipped, which is what
-the API sends.
-
-Bytes are what Chrome received (headers and body). python's server does not compress, GitHub Pages does, so our own text
-files are also shown gzipped, which is close to what Pages sends. Third-party bytes are as received.
-Away from yohadi.github.io the page uses no Maps key, so Google serves its watermarked map: its script and tiles still load.
-First contentful paint here is off localhost, so it shows parse and render time, not a real network. Python 3 standard
-library only; needs Google Chrome (or CHROME=/path/to/chrome).
+The API answers the published site only, so off it the map has no pins. --pins FILE plays a saved answer back instead,
+and reads it from the API once if the file is missing: use the same file for a before and an after.
+Paint time is measured on this computer, not over a real network. Needs Google Chrome.
 """
 import argparse, base64, functools, gzip, http.server, json, os, shutil, subprocess, sys, tempfile, threading, time
 import urllib.request

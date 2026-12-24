@@ -1,8 +1,6 @@
 #!/bin/sh
-# Makes the map's WebP tiles from the app's 384 px PNGs, one set per drawn size (tools/sync-emoji3d.sh calls it).
-# A pin is drawn 64 to 100 px wide, so 1x screens take 128, 2x screens 192 (or 256 for the widest), and a 3x phone 256,
-# its median pin (80 px) times three. 384 is the full tile, kept for the details page, where one is drawn about 215 px wide,
-# and as the fallback when a smaller one fails. The 256 set stays at the top of the folder, where it has always been.
+# Makes the map's WebP tiles from the app's PNGs. sync-emoji3d.sh runs this.
+# Four sizes, so each screen loads the smallest sharp one. The 256 set is at the top of the folder; 384 is for the details page.
 #   tools/derive-tiles.sh <folder of PNG tiles> <tile folder>
 set -eu
 [ $# -eq 2 ] || { echo 'usage: tools/derive-tiles.sh <folder of PNG tiles> <tile folder>' >&2; exit 1; }

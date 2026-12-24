@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- preview only: remove this line at launch so the map can be found by search engines -->
+<!-- remove this line at launch, so search engines can find the map -->
 <meta name="robots" content="noindex, nofollow">
 <title>Try TwøDay</title>
 <link rel="icon" href="./assets/twoday_icon_favicon_favicon_32x32_1.png">
@@ -15,25 +15,25 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<!-- Inter never holds up the first paint: the page shows in the system face and swaps when the font is in -->
+<!-- the page shows in the system's own font until Inter is in, so text never waits -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap"></noscript>
 <link rel="preconnect" href="https://maps.googleapis.com">
 <link rel="preconnect" href="https://maps.gstatic.com" crossorigin>
 <script>
-  // full page, reached by a link from the site: the circle opens from the click point the site stored (embedded, the splash's own page change owns it)
+  // opened by a link on the site: the circle starts at the click the site stored
   if (window.self === window.top) addEventListener('pagereveal', function (e) {
     var p = null, w = innerWidth, h = innerHeight, d = document.documentElement;
-    try { p = sessionStorage.getItem('vt'); sessionStorage.removeItem('vt'); } catch (er) {} // storage blocked: open from the top centre
+    try { p = sessionStorage.getItem('vt'); sessionStorage.removeItem('vt'); } catch (er) {} // storage can be blocked: open from the top centre
     if (!e.viewTransition) return;
     var xy = p ? p.split(' ').map(Number) : [w / 2, 0];
     d.style.setProperty('--vt-x', xy[0] + 'px'); d.style.setProperty('--vt-y', xy[1] + 'px');
     d.style.setProperty('--vt-r', Math.hypot(Math.max(xy[0], w - xy[0]), Math.max(xy[1], h - xy[1])) + 'px');
   });
-  // a mangled link (#pin=100%) stops Google's script, which reads the address too: make its % signs plain text first
+  // Google's script reads the address too and stops on a broken % sign, so make those plain text first
   try { decodeURIComponent(location.hash); } catch (e) { history.replaceState(history.state, '', location.pathname + location.search + location.hash.replace(/%/g, '%25')); }
-  // the website's own browser key for Google's Maps JavaScript API, locked to yohadi.github.io in Google Cloud; never the app's iOS or Android key.
-  // Anywhere else Google refuses it and shows no map at all, so other hosts (localhost) go without a key and get the watermarked map, which ignores the map style.
+  // This browser key is public and works only on yohadi.github.io. Never put an app or server key here.
+  // Other hosts, localhost too, go without a key and get Google's watermarked map.
   var GOOGLE_MAPS_KEY = location.hostname === 'yohadi.github.io' ? 'AIzaSyBeDKxzZd-jqqGASwBWn6JZeMPyrkoDH1M' : '';
   var MAPS = new Promise(function (ok, no) {
     window.mapsReady = ok;
@@ -42,37 +42,37 @@
     s.src = 'https://maps.googleapis.com/maps/api/js?v=quarterly&loading=async&callback=mapsReady' + (GOOGLE_MAPS_KEY && '&key=' + GOOGLE_MAPS_KEY);
     document.head.append(s);
   });
-  // the app's 3D emoji tiles: where each one stands, and which place gets which (tools/sync-emoji3d.sh)
+  // copied from the app by tools/sync-emoji3d.sh
   var emoji3d = function (f) { return fetch('emoji3d/' + f).then(function (r) { if (!r.ok) throw r.status; return r.json(); }); };
   var TILES = emoji3d('manifest.json'), PLACES = emoji3d('places.json');
-  MAPS.catch(function () {}); TILES.catch(function () {}); PLACES.catch(function () {}); // reported where they are used
-  // the site says when its opening is done; that can come before the map below is listening
+  MAPS.catch(function () {}); TILES.catch(function () {}); PLACES.catch(function () {}); // errors are handled where these are used
+  // the site can say its opening is done before the map below is listening
   addEventListener('message', function (e) { if (e.source === parent && e.data && e.data.type === 'twoday:land') window.LANDED = true; });
-  // start the city fetch before the map library downloads (on the Wix page; standalone reads live once the map runs, in place())
+  // saves time: the city is read while the map library still downloads (only when built into Wix)
   var CITY0 = (new URLSearchParams(location.search).get('city') || '').toLowerCase();
   if (!/^(sanfrancisco|newyork|losangeles|miami|seattle|vancouver|toronto|london|calgary)$/.test(CITY0)) CITY0 = 'vancouver';
-  // On the Wix page (BRIDGE is set by the Wix build) the page code answers with live pins by city; standalone reads the live API (homeData).
+  // Built into Wix (BRIDGE is set) the page around the map answers with the pins. Here homeData reads them live.
   function loadCity(c) {
     return new Promise(function (ok, no) {
-      function ask() { parent.postMessage({ pins: c }, '*'); } // the page code may not be listening yet, so keep asking
+      function ask() { parent.postMessage({ pins: c }, '*'); } // the page around it may not be listening yet, so keep asking
       var again = setInterval(ask, 1500), giveUp = setTimeout(function () { done(); no('timeout'); }, 25000);
       function done() { clearInterval(again); clearTimeout(giveUp); removeEventListener('message', on); }
       function on(e) { var d = e.data; if (e.source !== parent || !d || d.pins !== c) return; done(); d.data ? ok(d.data) : no(d.error || 'empty'); }
       addEventListener('message', on); ask();
     });
   }
-  // the spot is sent to about 1 km: plenty for a 161 km read, and Locate me never sends a visitor's exact place
-  // the live read, web-contract.md "Reading pins": exactly these four fields, no filters (they are not in the server's cache key)
+  // rounded to about 1 km, so Locate me never sends a visitor's exact place
+  // exactly these four fields: any other would miss the server's stored answer
   var API = 'https://twodayadmin.app/api/v1/';
   function homeData(lat, lng) {
-    var ac = new AbortController(), limit = setTimeout(function () { ac.abort(); }, 15000); // an API that never answers lands in the failure note
+    var ac = new AbortController(), limit = setTimeout(function () { ac.abort(); }, 15000); // an API that never answers counts as a failure
     return fetch(API + 'home-data', { method: 'POST', signal: ac.signal, headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify({ type: 'user', latitude: +lat.toFixed(2), longitude: +lng.toFixed(2), distance: '161' }) }).then(function (r) { if (!r.ok) throw r.status; return r.json(); })
       .finally(function () { clearTimeout(limit); });
   }
-  var FIRST = window.BRIDGE && /^(vancouver|toronto|seattle|calgary)$/.test(CITY0) && !/(^#|&)map=[\d.]+\/-?[\d.]+\/-?[\d.]+/.test(location.hash) ? loadCity(CITY0) : null; // Wix page only: ask its page code before the map library downloads
-  if (FIRST) FIRST.catch(function () {}); // place() reports the failure; this only stops an early "uncaught" console error
-  // shortcut: standalone starts the live read only once the map library has loaded; start homeData for CITY0 here if first pins feel slow
+  var FIRST = window.BRIDGE && /^(vancouver|toronto|seattle|calgary)$/.test(CITY0) && !/(^#|&)map=[\d.]+\/-?[\d.]+\/-?[\d.]+/.test(location.hash) ? loadCity(CITY0) : null;
+  if (FIRST) FIRST.catch(function () {}); // stops an early "uncaught" error in the console; place() reports the failure
+  // shortcut: on this site the live read starts after the map library; start it here if the first pins feel slow
 </script>
 <noscript><style>#getapp { display: none; }</style></noscript>
 <style>
@@ -80,13 +80,11 @@
   --ink: #121212; --sky: #2CC1F2; --white: #FFFFFF; --cloud: #EAF8FE;
   --line: #D9DEE2; --edge: #8A9298; --soft: rgba(18, 18, 18, .7); --rec: #34C759; --hi: #8B5CF6; --gold: #FFD700;
   /* the one shadow, only for things floating over the map */
-  /* --edge outlines fields and toggles (3.2:1 on white, WCAG 1.4.11); --line stays for dividers */
+  /* --edge is dark enough to outline fields and toggles; --line is only for dividers */
   --float: 0 4px 18px rgba(18, 18, 18, .12);
   --r: 16px;
   --head: "Helvetica Neue", Helvetica, Arial, sans-serif;
-  /* motion moves like Val's pin, two verbs only, with the same curves as the site (deploy/site.css): drop and land (--ease-pin: falls under
-     gravity, touches down at 55% of its time, gives 2.7%, settles; --ease-spring for small moves), and open from the dot (--ease-open: a circle
-     from a point, slow at first so the dot is seen). Press, hover and small moves, panels and page change; the cubic-beziers are the fallback where linear() is not supported */
+  /* The same curves as in site.css. The cubic-bezier lines are the fallback for browsers without linear(). */
   --t1: 120ms; --t2: 240ms; --t3: 420ms; --d-rain: 760ms; --move: cubic-bezier(.32, .72, 0, 1); --ease-open: cubic-bezier(.33, 0, .15, 1);
   --ease-pin: cubic-bezier(.55, 0, .6, 1.3); --ease-spring: cubic-bezier(.34, 1.2, .64, 1);
 }
@@ -94,35 +92,34 @@
   --ease-pin: linear(0, 0.002 2.5%, 0.008 5%, 0.019 7.5%, 0.033 10%, 0.052 12.5%, 0.074 15%, 0.101 17.5%, 0.132 20%, 0.167 22.5%, 0.207 25%, 0.25 27.5%, 0.298 30%, 0.349 32.5%, 0.405 35%, 0.465 37.5%, 0.529 40%, 0.597 42.5%, 0.669 45%, 0.746 47.5%, 0.826 50%, 0.911 52.5%, 1 55%, 1.011 55.9%, 1.023 57.4%, 1.027 59.3%, 1.022 61.5%, 1.011 63.8%, 0.999 66.4%, 0.993 69.1%, 0.993 72.1%, 0.997 75.1%, 1.001 78.3%, 1.002 81.6%, 1.001 85.1%, 1 88.6%, 0.999 92.3%, 1 96.1%, 1);
   --ease-spring: linear(0, 0.007 1.5%, 0.026 3%, 0.06 4.8%, 0.104 6.5%, 0.212 10%, 0.447 16.8%, 0.555 20%, 0.652 23.2%, 0.738 26.5%, 0.805 29.5%, 0.866 32.8%, 0.914 36%, 0.952 39.2%, 0.982 42.8%, 1.005 46.8%, 1.02 51%, 1.027 55.8%, 1.027 63.7%, 1.009 84.2%, 1);
 } }
-/* arriving from the site, the map opens as a circle from the click over the site held still, as the site's own pages do (deploy/site.css) */
+/* opened from the site, the map opens as a circle like the site's own pages */
 @media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
 ::view-transition { pointer-events: none; }
 ::view-transition-old(root) { animation: none; }
 ::view-transition-new(root) { animation: vt-open 650ms var(--ease-open) both; mix-blend-mode: normal; }
 @keyframes vt-open { from { clip-path: circle(0 at var(--vt-x, 50%) var(--vt-y, 0%)); } to { clip-path: circle(var(--vt-r, 150vmax) at var(--vt-x, 50%) var(--vt-y, 0%)); } }
-/* anything you can press answers at once */
 button, .btn, .pill { transition: transform var(--t1) var(--move), background-color var(--t1) var(--move), color var(--t1) var(--move); }
 button:active, .btn:active, .pill:active { transform: scale(.96); }
-/* open from the dot: a circle from the element's --o point; the end radius (diagonal + 32px) covers the box and its --float shadow from any point inside, so the shadow never pops.
-   --o0 starts it at the box's nearest point when --o lies outside (the group card) */
+/* --o is where the circle starts. The end radius has 32px extra so the shadow is inside it and never pops in.
+   --o0 is the box's nearest point, for a start outside the box. */
 @keyframes open { from { clip-path: circle(var(--o0, 0px) at var(--o)); } to { clip-path: circle(var(--or, calc(142% + 32px)) at var(--o)); } }
 @keyframes fade { from { opacity: 0; } }
 * { box-sizing: border-box; }
-/* sky behind Safari's toolbars, as on the site's own pages (body background in site.css) */
+/* shows behind Safari's toolbars */
 html, body { height: 100%; margin: 0; overflow: hidden; background: var(--sky); color: var(--ink);
   font: 14px/1.45 Inter, system-ui, sans-serif; }
 body { display: flex; flex-direction: column; }
 button { font: inherit; color: inherit; cursor: pointer; }
-/* no double-tap page zoom (iPhone Safari): a quick second tap on + zoomed the page; Google still handles pinch on the map */
+/* stops a quick second tap on + from zooming the whole page on an iPhone */
 button, #stage, #bar { touch-action: manipulation; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-/* cloud from the first frame, so the cross fade from the site lands on the loading cover, never on white */
+/* the loading cover's colour, so the change from the site never flashes white */
 #stage { position: relative; flex: 1; min-height: 0; background: var(--cloud); }
 #map { position: absolute; inset: 0; z-index: 0; outline: none; }
-#map > div { background: var(--cloud) !important; } /* Google paints its own grey before the first tiles */
+#map > div { background: var(--cloud) !important; } /* covers Google's own grey before the first tiles */
 h1, h2, h3 { font-family: var(--head); text-transform: uppercase; font-weight: 700; letter-spacing: -0.01em; margin: 0; }
 
-/* controls: 44px touch targets at every width; selected is always ink with white text */
+/* controls are at least 44px for a finger; selected is always ink with white text */
 .pill, .seg button, .tog, .chev { min-height: 44px; border-radius: 999px; font-weight: 600; font-size: 13px; white-space: nowrap; }
 .pill { border: 1px solid var(--edge); background: var(--white); padding: 0 14px; }
 .pill[aria-pressed="true"], .seg button[aria-pressed="true"], .chev[aria-expanded="true"] { background: var(--ink); color: var(--white); border-color: var(--ink); }
@@ -135,17 +132,16 @@ h1, h2, h3 { font-family: var(--head); text-transform: uppercase; font-weight: 7
 .tr { display: flex; align-items: center; gap: 8px; max-width: 100%; }
 #tools h1 { display: flex; flex: none; margin: 0 8px 0 6px; }
 #logo { height: 22px; width: auto; }
-a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the logo link on the full page is a 44 px tap target */
+a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* a finger's room */
 .seg { display: flex; border: 1px solid var(--edge); border-radius: 999px; padding: 2px; min-width: 0; }
 .seg button { border: 0; background: none; padding: 0 14px; }
-/* one ink thumb slides between the options: thumb() lays a clone of the buttons in their pressed look over them, clipped to the pressed one.
-   Without the script the pressed option fills itself, as before */
+/* thumb() lays a copy of the pressed look over the buttons and slides it.
+   Without it the pressed button fills itself. */
 .slide { position: relative; }
 #tools .slide > [aria-pressed="true"] { background: none; color: var(--ink); border-color: var(--edge); }
 .thumb { position: absolute; inset: 0; display: flex; flex-wrap: inherit; gap: inherit; padding: inherit; pointer-events: none;
   transition: clip-path var(--t3) var(--ease-spring); }
 #tools .thumb > * { background: var(--ink); color: var(--white); border-color: var(--ink); }
-/* search reaches anywhere; an empty field offers eight cities */
 #where { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .search { position: relative; width: 300px; max-width: 100%; }
 #q { width: 100%; min-height: 44px; margin: 0; padding: 0 14px 0 38px; border: 1px solid var(--edge); border-radius: 999px; font: inherit;
@@ -161,7 +157,6 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
 #sugg li { display: flex; flex-direction: column; justify-content: center; min-height: 44px; padding: 6px 10px; border-radius: 10px; cursor: pointer;
   transition: background-color var(--t1) var(--move); }
 #sugg li:hover { background: var(--cloud); }
-/* the row the arrow keys picked reads at a glance */
 #sugg li[aria-selected="true"] { background: var(--ink); color: var(--white); }
 #sugg li[aria-selected="true"] .dt { color: inherit; }
 #sugg .nm { font-weight: 600; }
@@ -172,30 +167,27 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
 .sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 #qmsg:empty, #qhint:empty { display: none; }
 #qhint { margin: 4px 0 0; padding: 8px 10px 6px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--soft); }
-/* expand to the full page when embedded; back to the site when already full page */
 #full[hidden] { display: none; }
 #full { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; margin-left: auto; color: var(--ink); }
 #full svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
-/* the place change cover: hides the camera jump and the tiles filling in */
+/* hides the camera jump and the tiles filling in */
 #cover { position: absolute; inset: 0; z-index: 1; display: grid; place-content: center; justify-items: center; gap: 14px;
   background: var(--cloud); animation: fade var(--t2) var(--move); }
-/* lifting, a hole opens from the pin's dot (--dot, set by coverUp) as the pins rain out from the centre; without @property it simply goes */
+/* the hole starts at the pin's dot (--dot); without @property the cover simply goes */
 @property --hole { syntax: '<length>'; inherits: false; initial-value: 0px; }
 #cover.lift { pointer-events: none; --hole: 100vmax; transition: --hole 520ms var(--ease-open);
   -webkit-mask: radial-gradient(circle at var(--dot, 50% 50%), transparent var(--hole), #000 calc(var(--hole) + 1px));
   mask: radial-gradient(circle at var(--dot, 50% 50%), transparent var(--hole), #000 calc(var(--hole) + 1px)); }
-/* the pin stands still while the place loads: the line under it says what is happening */
 #cover svg { width: 72px; height: 72px; fill: var(--sky); }
 #cover i { width: 34px; height: 8px; margin-top: -8px; border-radius: 50%;
   background: radial-gradient(closest-side, rgba(18, 18, 18, .22), rgba(18, 18, 18, 0)); }
 #cover p { margin: 0; font: 700 15px/1.2 var(--head); text-transform: uppercase; letter-spacing: .02em; text-align: center; padding: 0 24px; }
-/* pins on their way with no cover up (Try again): one flat ring leaves the map centre, again and again, until they land or the note shows */
+/* pins are on their way and there is no cover to say so */
 #pulse { position: absolute; z-index: 1; left: 50%; top: 50%; width: 88px; height: 88px; margin: -44px; border: 2px solid var(--sky); border-radius: 50%;
   pointer-events: none; opacity: 0; }
 #stage.loading:has(#cover[hidden]) #pulse { animation: ring 1200ms var(--move) infinite, ring-fade 1200ms ease-in infinite; }
 
-/* zoom, stacked above Locate me */
 #zoom { position: absolute; right: 12px; bottom: 92px; z-index: 2; background: var(--white); border: 1px solid var(--line); border-radius: 999px; box-shadow: var(--float); overflow: hidden; }
 #zoom button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; }
 #zoom button + button { border-top: 1px solid var(--line); }
@@ -206,7 +198,7 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
 .tog[aria-pressed="true"] { color: var(--ink); }
 .chev { min-width: 44px; border: 0; background: none; padding: 0 12px; font-weight: 700; }
 .chev svg { display: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-/* key dot in the pin colour: filled when the layer is on, an empty ring when off */
+/* filled when the type is on, an empty ring when off */
 .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 2px var(--ink); }
 #t-live.on .dot { background: var(--sky); box-shadow: inset 0 0 0 1px var(--ink); }
 #t-rec.on .dot { background: var(--rec); box-shadow: inset 0 0 0 1px var(--ink); }
@@ -221,19 +213,18 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
   .tr { flex-wrap: wrap; width: 100%; }
   #tools h1 { margin: 0 4px 0 6px; }
   #logo { height: 18px; }
-  /* phone: logo, search and expand on one line, shortcuts and days full width under them */
+  /* phone: logo, search and expand on one line, the rest under them */
   #where { display: contents; }
   .search { flex: 1 1 0; width: auto; }
-  #q { font-size: 16px; } /* 16px stops iOS zooming into the field */
+  #q { font-size: 16px; } /* below 16px an iPhone zooms into the field */
   #full { order: 1; margin-left: 0; }
-  /* suggestions take the toolbar's full width under the first row */
   #tools { position: relative; }
   .search { position: static; }
   #drop { top: 48px; left: 6px; right: 6px; width: auto; }
   #days { order: 3; flex-basis: 100%; }
   #days button { flex: 1; }
   .type { flex: 1 1 auto; }
-  /* short labels and an icon for Filter keep all three types on one line down to 360px; narrower, User Activities wraps rather than hides */
+  /* short labels keep all three types on one line down to 360px */
   .lg { display: none; }
   .chev svg { display: block; }
   #tools .tr:nth-child(2) { gap: 4px; }
@@ -246,7 +237,7 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
   .tog { padding: 0 2px 0 6px; gap: 4px; font-size: 12px; }
   .chev { min-width: 32px; }
 }
-/* short screens (a phone held sideways, 200% zoom): logo, search, days and expand on one line, the types on the next */
+/* short screens: a phone held sideways, or 200% zoom */
 @media (max-height: 520px) {
   #tools { flex-direction: row; flex-wrap: wrap; align-items: center; }
   #tools .tr, #where { display: contents; }
@@ -256,21 +247,22 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
   #full { order: 2; margin-left: 0; }
   .type { order: 3; }
   #meta { order: 4; flex-basis: 100%; }
-  /* the zoom buttons lie down so they stay clear of the toolbar */
+  /* the zoom buttons lie side by side so they stay clear of the toolbar */
   #zoom { display: flex; }
   #zoom button + button { border-top: 0; border-left: 1px solid var(--line); }
   .lg { display: none; }
   .chev { padding: 0; }
   .chev svg { display: block; margin: auto; }
 }
-/* nowhere to put buttons without covering the toolbar (400% zoom): the map still zooms with + and -, touch and wheel */
+/* no room for buttons without covering the toolbar; keys, touch and wheel still zoom */
 @media (max-height: 300px) { #stage > :is(#zoom, #locate, #create) { display: none; } }
-/* a phone on its side has 205 to 390px: one row, so the map gets the rest. Never in the home page's map (.flow), which is this low on many laptops */
+/* A phone held sideways gets one row, so the map keeps the rest.
+   Not on the front page (.flow), whose map is this low on many laptops. */
 @media (max-height: 300px), (max-height: 400px) and (pointer: coarse) {
   html:not(.flow) :is(#zoom, #locate, #create, #bar, #t-act, #tools h1) { display: none; }
   html:not(.flow) #tools { gap: 4px; }
   html:not(.flow) .search { flex-basis: 96px; }
-  @media (min-width: 480px) and (max-width: 759px) { html:not(.flow) #q::placeholder { color: transparent; } } /* room for the magnifier only; the field keeps its spoken name */
+  @media (min-width: 480px) and (max-width: 759px) { html:not(.flow) #q::placeholder { color: transparent; } } /* room for the icon only; screen readers still get the field's name */
   html:not(.flow) #days button { padding: 0 9px; }
 }
 @media (max-height: 400px) {
@@ -279,7 +271,7 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
 }
 @media (max-height: 520px), (max-width: 379px) {
   #snap { display: none; }
-  /* the filter panel opens as a sheet over the stage, with its own Close */
+  /* the filter panel */
   #top:has(#panel:not([hidden])) { bottom: 8px; }
   #top #panel { position: absolute; inset: 0; z-index: 3; width: auto; }
   #panel .ph .px { display: grid; }
@@ -288,8 +280,8 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
 
 #panel { width: min(360px, 100%); flex: 0 1 auto !important; min-height: 0; overflow: auto; overscroll-behavior: contain;
   padding: 0 16px 12px; background: var(--white); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--float);
-  scrollbar-width: thin; scrollbar-color: var(--ink) transparent; animation: open var(--t3) var(--ease-open); } /* --o: the Filter button that opened it, set in showPanel */
-/* heading and bottom edge stay put, so a cut-off row reads as "scroll for more" */
+  scrollbar-width: thin; scrollbar-color: var(--ink) transparent; animation: open var(--t3) var(--ease-open); } /* --o: the Filter button that opened it */
+/* the heading stays put, so a cut-off row looks like something to scroll */
 #panel .ph { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; margin: 0 -16px 4px;
   padding: 14px 16px 10px; background: var(--white); border-bottom: 1px solid var(--line); }
 #panel h2 { font-size: 16px; }
@@ -298,7 +290,7 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
   background: var(--white); border-top: 1px solid var(--line); }
 #panel h3 { font-size: 13px; margin: 16px 0 4px; }
 #panel label { display: flex; flex: 1; gap: 12px; align-items: center; min-height: 44px; cursor: pointer; }
-/* a category with subcategories: its row opens them right under it, like the app's dropdown */
+/* a category opens its subcategories right under it, as in the app */
 .cat { display: flex; align-items: center; }
 .subtog { position: relative; display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; }
 .subtog svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform var(--t2) var(--move); }
@@ -317,17 +309,17 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
   min-height: 44px; padding: 0 16px 0 12px; font-weight: 700; box-shadow: var(--float); }
 #locate img { width: 18px; height: 18px; }
 #locate[aria-busy] { opacity: .6; }
-/* a guest's create opens the sign-in sheet, as in the app; it mirrors Locate me on the left */
+/* as in the app, a guest gets the sign-in sheet */
 #create { position: absolute; left: 12px; bottom: 40px; z-index: 2; display: flex; align-items: center; gap: 6px;
   min-height: 44px; padding: 0 16px 0 12px; font-weight: 700; box-shadow: var(--float); }
 #create svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
-/* above the details page and the first-tap prompt, so "Link copied" shows where Share was pressed */
+/* above the details page, so "Link copied" shows where Share was pressed */
 #toast { position: absolute; pointer-events: none; left: 12px; right: 12px; bottom: 96px; width: fit-content; margin: 0 auto; z-index: 8; background: var(--ink); box-shadow: var(--float);
-  color: var(--white); border-radius: 999px; padding: 10px 16px; font-weight: 600; text-align: center; --o: 50% 50%; --or: calc(71% + 32px); animation: open var(--t2) var(--ease-open); } /* from its centre, so half the diagonal reaches the corners */
+  color: var(--white); border-radius: 999px; padding: 10px 16px; font-weight: 600; text-align: center; --o: 50% 50%; --or: calc(71% + 32px); animation: open var(--t2) var(--ease-open); }
 #toast:empty { display: none; }
-/* an open filter panel reaches down to 96px, so its messages go to the bottom edge instead of over its rows */
+/* the filter panel reaches down here, so messages go to the bottom edge instead of over its rows */
 #stage:has(#panel:not([hidden])) #toast { bottom: 12px; }
-/* a black group's breakdown beside it: opens from the group's dot (--o, --o0, --or set by showCard) and never takes a tap */
+/* the list beside a group; it never takes a tap */
 #gcard { position: absolute; z-index: 5; width: 232px; padding: 10px 12px 8px; background: var(--white); border: 1px solid var(--line); border-radius: var(--r);
   box-shadow: var(--float); pointer-events: none; font-size: 12.5px; line-height: 1.3; animation: open var(--t2) var(--ease-open); }
 #gcard p { display: flex; align-items: center; gap: 8px; margin: 0; min-height: 22px; }
@@ -339,25 +331,24 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
 #gcard .e { display: grid; place-items: center; flex: none; width: 18px; }
 #gcard .gf { color: var(--soft); }
 
-/* the details page: full height over the map on phones, a tall side panel on wide screens so the map stays in view */
+/* the details page: over the map on phones, beside it on wide screens */
 #detail { position: absolute; z-index: 6; inset: 0; overflow: auto; overscroll-behavior: contain; background: var(--white);
   scrollbar-width: thin; scrollbar-color: var(--ink) transparent; }
-/* in a frame on a page that scrolls, a swipe past the sheet's end moves that page on */
+/* inside a page that scrolls, a swipe past the end moves that page on */
 .flow #detail { overscroll-behavior: auto; }
-/* the page opens as a circle from the pin's dot and closes back into it: --co, --c0 and --cr are set by aimPage() */
+/* --co, --c0 and --cr place the circle; aimPage() sets them */
 #detail:not([hidden]) { animation: pagein var(--t3) var(--ease-open); }
 @keyframes pagein { from { clip-path: circle(var(--c0) at var(--co)); } to { clip-path: circle(var(--cr) at var(--co)); } }
-/* closing runs faster, then closePage hides it */
 #detail.out { animation: pageout var(--t2) var(--move) forwards; pointer-events: none; }
 @keyframes pageout { from { clip-path: circle(var(--cr) at var(--co)); } to { clip-path: circle(var(--c0) at var(--co)); } }
-/* below 1000px the side panel would squeeze the toolbar, so the details page covers the map; what is under it leaves the tab order
-   once the circle has opened, so the map shows around it meanwhile */
+/* Below 1000px the page covers the map. The map leaves the Tab order only once the circle is open,
+   so it shows around the circle until then. */
 @media (max-width: 999px) {
   #stage:has(#detail:not([hidden], .out)) > :not(#detail, #toast, #signin, #ask) { visibility: hidden; transition: visibility 0s var(--t3); }
 }
 @media (min-width: 1000px) {
   #detail { left: auto; top: 12px; right: 12px; bottom: 12px; width: 400px; border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--float); }
-  /* keep the toolbar and the map buttons clear of the open panel; toolbar rows wrap instead of hiding behind it */
+  /* keeps the toolbar and buttons clear of the open panel */
   #stage:has(#detail:not([hidden])) #tools { max-width: calc(100% - 424px); }
   #stage:has(#detail:not([hidden])) #locate, #stage:has(#detail:not([hidden])) #zoom { right: 424px; }
 }
@@ -366,15 +357,14 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
   #tools .tr:first-child { align-items: flex-start; }
   #tools h1 { margin-top: 11px; }
 }
-/* the way back floats over the photo and stays put while the page scrolls */
 #detail .head { position: sticky; top: 0; z-index: 2; height: 0; }
 #detail .back { position: absolute; top: 12px; left: 12px; display: inline-flex; align-items: center; gap: 6px; min-height: 44px;
   padding: 0 16px 0 10px; font-weight: 700; box-shadow: var(--float); }
 #detail .back svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-/* the hero is a block in the pin's colour holding the 3D emoji; a photo, when it loads, covers it */
+/* the emoji on the pin's colour stays when there is no photo */
 .hero { position: relative; display: grid; place-items: center; aspect-ratio: 16 / 10; overflow: hidden; }
 .hero .mark { --fall: 40px; animation: land var(--d-rain) var(--ease-pin) 120ms backwards; }
-/* a loaded photo opens as a circle from the middle; 75% of the half diagonal reaches the farthest corner of a 16:10 hero */
+/* 75% reaches the corners of a 16:10 picture */
 .hero > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; clip-path: circle(0 at 50% 50%); transition: clip-path var(--t3) var(--ease-open); }
 .hero > img.ok { clip-path: circle(75% at 50% 50%); }
 .badge { position: absolute; left: 16px; bottom: 14px; z-index: 1; padding: 7px 12px; border-radius: 999px; background: var(--ink); color: var(--white);
@@ -385,7 +375,6 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
 .strip img { display: block; width: 100%; height: 100%; object-fit: cover; }
 #detail .body { padding: 18px 20px 24px; }
 #detail .body.pad { padding-top: 72px; }
-/* the type, keyed by the same dot as the toolbar pills */
 .kind { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 12.5px; font-weight: 600; color: var(--soft); }
 .kind::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px var(--ink); }
 #detail { overflow-wrap: anywhere; }
@@ -399,7 +388,7 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
 .textbtn { min-height: 44px; padding: 0; border: 0; background: none; color: var(--ink); font-weight: 700; text-decoration: underline; }
 .facts { display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; margin: 24px 0 0; padding-top: 16px; border-top: 1px solid var(--line); }
 .facts dt { color: var(--soft); font-size: 12.5px; line-height: 20px; }
-.facts a { display: inline-block; padding: 12px 0; margin: -12px 0; min-width: 44px; } /* a finger's room, same look */
+.facts a { display: inline-block; padding: 12px 0; margin: -12px 0; min-width: 44px; } /* a finger's room */
 .facts dd { margin: 0; overflow-wrap: anywhere; }
 .facts a, .dates a { color: var(--ink); font-weight: 600; }
 .dates { list-style: none; margin: 0; padding: 0; }
@@ -410,29 +399,26 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
 .tag.sub { border-color: var(--line); }
 .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
 .acts .btn.main { flex: 1 1 auto; }
-/* phone: the main action on its own row, the others share the row under it */
 @media (max-width: 719px) { .acts .btn { flex: 1 1 0; } .acts .btn.main { flex-basis: 100%; } }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 999px;
   font-weight: 700; text-decoration: none; border: 1.5px solid var(--ink); background: var(--white); color: var(--ink); }
 .btn.main { background: var(--ink); color: var(--white); }
 .btn img { width: 18px; height: 18px; }
-.btn.main img { display: none; } /* Val's icons come in ink and sky only, never recoloured */
+.btn.main img { display: none; }
 .list { list-style: none; margin: 4px 0 0; padding: 0; }
 .list li + li { border-top: 1px solid var(--line); }
 .list button { width: 100%; min-height: 48px; text-align: left; display: flex; gap: 12px; align-items: center; background: none;
   border: 0; padding: 10px 0; font-weight: 600; }
 .list .e { flex: none; width: 28px; }
 .list .dt { display: block; font-size: 12.5px; font-weight: 400; color: var(--soft); }
-/* what only the app does, said once in brand sky instead of a row of buttons that cannot work here */
 .inapp { margin-top: 28px; background: var(--sky); color: var(--ink); border-radius: var(--r); padding: 16px; }
 #detail .inapp p { margin: 0 0 12px; font-weight: 600; }
 .inapp .btn { background: var(--ink); color: var(--white); margin: 0 6px 6px 0; }
 
 #bar { position: relative; overflow: hidden; flex: none; display: flex; align-items: center; gap: 16px; min-height: 64px;
   padding: 10px 16px 10px 150px; background: var(--sky); color: var(--ink); }
-/* Val's pin, large and cropped off the left edge like her social kit */
 #barpin { position: absolute; left: -64px; top: -40px; width: 200px; height: 200px; fill: var(--white); }
-/* phone: the details page carries its own app card, so the bar steps aside instead of stacking a second sky block under it */
+/* the details page has its own app card, so the bar would only repeat it */
 @media (max-width: 999px) { body:has(#detail:not([hidden])) #bar { display: none; transition: display 0s var(--t3) allow-discrete; } }
 #bar p { position: relative; flex: 1; margin: 0; max-width: 62ch; font-size: 14px; font-weight: 600; }
 @media (max-width: 479px) {
@@ -440,7 +426,6 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
   #barpin { left: -50px; top: -22px; width: 130px; height: 130px; }
   #bar .more { display: none; }
 }
-/* at the right edge, under the app links it opens (#apps) and in line with Locate me */
 #getapp { position: relative; flex: none; margin-left: auto; min-height: 44px; padding: 0 20px; border: 0; border-radius: 999px;
   background: var(--ink); color: var(--white); font-weight: 700; white-space: nowrap; }
 #apps, #signin { position: absolute; right: 12px; bottom: 12px; z-index: 6; width: min(300px, calc(100% - 24px)); padding: 18px;
@@ -449,20 +434,19 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
 #apps p.more, #signin p { margin: 0 36px 14px 0; font: 400 13px/1.45 Inter, system-ui, sans-serif; text-transform: none; letter-spacing: 0; }
 #apps .btn, #signin .btn { display: flex; width: 100%; margin-top: 8px; background: var(--ink); color: var(--white); }
 #apps .x, #signin .x { position: absolute; top: 6px; right: 6px; width: 44px; height: 44px; border: 0; background: none; font-size: 22px; color: var(--ink); }
-/* one sign-in sheet for the first-tap prompt and for anything a guest cannot do; centred, since it can open from anywhere */
+/* centred, because it can open from anywhere */
 #signin { position: fixed; margin: 0; right: auto; bottom: auto; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(340px, calc(100% - 24px)); max-width: none; }
-#signin::backdrop { background: rgba(18, 18, 18, .4); animation: fade 420ms cubic-bezier(.32, .72, 0, 1); } /* older engines give ::backdrop no custom properties */
-/* it opens from the button that asked for it (--o, --o0, --or set by showSignIn), else from its centre */
+#signin::backdrop { background: rgba(18, 18, 18, .4); animation: fade 420ms cubic-bezier(.32, .72, 0, 1); } /* plain values, because older browsers give ::backdrop no custom properties */
+/* opens from the button that asked for it, else from its own centre */
 #signin { --o: 50% 50%; }
 #signin[open] { animation: open var(--t3) var(--ease-open); }
-/* the app links grow out of the Get the app button under them */
 #apps { --o: 100% 100%; animation: open var(--t3) var(--ease-open); }
-/* closing fades them out where the browser can keep them shown meanwhile (display allow-discrete); elsewhere they simply go */
+/* fades only where the browser can keep a closing element on screen */
 #apps, #signin, #ask { transition: opacity var(--t2) var(--move), display var(--t2) allow-discrete, overlay var(--t2) allow-discrete; }
-#signin::backdrop { transition: opacity 240ms cubic-bezier(.32, .72, 0, 1), display 240ms allow-discrete, overlay 240ms allow-discrete; } /* literal values, as above */
+#signin::backdrop { transition: opacity 240ms cubic-bezier(.32, .72, 0, 1), display 240ms allow-discrete, overlay 240ms allow-discrete; } /* plain values, as above */
 #apps[hidden], #ask[hidden], #signin:not([open]), #signin:not([open])::backdrop { opacity: 0; pointer-events: none; }
 #signin .textbtn { display: block; margin: 6px auto -6px; }
-/* the first-tap prompt: compact, never a wall, always just under the toolbar, so it never covers or moves the map buttons */
+/* always just under the toolbar, so it never covers the map buttons */
 #ask { position: absolute; z-index: 7; left: 12px; right: 12px; top: var(--top, 12px); padding: 14px 16px 10px; background: var(--white);
   border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--float); --o: 50% 0; animation: open var(--t3) var(--ease-open); }
 #ask p { margin: 0; }
@@ -470,91 +454,88 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* the 
 @media (min-width: 720px) { #ask { right: auto; width: 340px; } }
 #create, #locate, #zoom { transition: translate var(--t3) var(--ease-spring), transform var(--t1) var(--move), background-color var(--t1) var(--move), color var(--t1) var(--move); }
 #t-act .tog { text-decoration: none; }
-/* scripts off: one line and the store links cover the stage instead of a map that never loads */
+/* no JavaScript: a line and the store links instead of a map that never loads */
 #nojs, #nomap { position: absolute; inset: 0; z-index: 9; display: grid; place-content: center; justify-items: center; gap: 10px; padding: 24px;
   background: var(--cloud); text-align: center; }
 #nojs p, #nomap p { margin: 0 0 6px; font: 700 15px/1.3 var(--head); text-transform: uppercase; }
-/* Google's own failure notes never show: a map it only watermarks loses the box (a toast says so), one it refuses gives way to #nomap */
+/* Google's own error box never shows; the page says it in its own words */
 #map > div:has(.dismissButton), #stage:not(.dead, :has(.gm-err-container)) #nomap { display: none; }
 #stage:is(.dead, :has(.gm-err-container)) > :not(#nomap) { visibility: hidden; }
 body:has(#stage.dead) #bar { display: none; } /* the store links are already on the screen */
 [hidden] { display: none !important; }
 
-/* a pin is the app's 3D emoji standing on its spot (emoji3d_pins.dart): the box is the tile's visible part, --gx --gy the ground point in it.
-   Nothing here clips, so a pin is always whole */
+/* The box is the visible part of the tile; --gx and --gy are the point that stands on the map.
+   Nothing here clips, so a pin is always whole. */
 .pin { position: absolute; left: 0; top: 0; cursor: pointer; }
-#map.free, #map.free .pin { touch-action: none; } /* full page, a finger on a pin moves the map, as it does beside one */
+#map.free, #map.free .pin { touch-action: none; } /* a finger that starts on a pin can still move the map */
 .in { position: relative; width: 100%; height: 100%; transform-origin: var(--gx) var(--gy); transition: transform var(--t1) var(--move); }
-.in::after { content: ""; position: absolute; top: 50%; left: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); } /* slim or short emoji keep a finger's room to tap */
+.in::after { content: ""; position: absolute; top: 50%; left: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); } /* narrow emoji keep a finger's room */
 .art { position: absolute; inset: 0; transform-origin: inherit; }
 .art img { position: absolute; max-width: none; pointer-events: none; -webkit-user-drag: none; }
-/* a group's count: the app's thought bubble, on the right shoulder with two dots rising to it */
+/* a group's count, in the app's thought bubble */
 .chip { position: absolute; left: 0; top: 0; pointer-events: none; }
 .chip b { position: absolute; display: grid; place-items: center; transform: translate(-50%, -50%); border-radius: 999px; background: var(--white); color: #14202E;
   box-shadow: 0 2px 4px rgba(0, 0, 0, .2); font-family: Inter, system-ui, sans-serif; font-weight: 700; letter-spacing: -.3px; white-space: nowrap; }
 .chip i { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; background: var(--white); box-shadow: 0 1px 2px rgba(0, 0, 0, .17); }
-/* a pin under the pointer lifts from its ground point and comes above its neighbours (pins carry an inline z-index) */
+/* pins have an inline z-index */
 @media (hover: hover) and (pointer: fine) {
   .pin:hover .in { transform: translateY(-3px) scale(1.08); }
   .pin:hover { z-index: 9999999 !important; }
 }
 .pin:focus-visible .in { transform: translateY(-3px) scale(1.08); }
 .pin:focus-visible { z-index: 9999999 !important; }
-/* the open pin stays lifted while its page is open */
 .pin.open .in { transform: translateY(-6px) scale(1.2); transition: transform var(--t2) var(--ease-spring); }
-/* a highlighted pin, or the group it is in, hops as in the app: 28% and 1.8 s; the count rides along */
+/* a highlighted pin hops, as in the app */
 .hot .art { animation: hop 1.8s infinite; }
 .hot .chip { animation: ride 1.8s infinite; }
 @keyframes hop { 0%, 100% { scale: 1; animation-timing-function: cubic-bezier(.15, .6, .4, 1); } 50% { scale: 1.28; animation-timing-function: cubic-bezier(.6, 0, .85, .4); } }
 @keyframes ride { 0%, 100% { translate: 0 0; animation-timing-function: cubic-bezier(.15, .6, .4, 1); } 50% { translate: 0 calc(var(--gy) * -.28); animation-timing-function: cubic-bezier(.6, 0, .85, .4); } }
-/* the rain: pins fall from above and land when a place first shows (load, a city, the cover lifting), in a wave out from the centre (drop());
-   pins a filter brings back land the short way, and pins taken away lift off */
+/* Pins fall when a place first shows. Those a filter brings back land the short way; those taken away lift off. */
 .pin { --fall: 180px; }
 @media (max-width: 719px) { .pin { --fall: 110px; } }
 .drop .in { animation: land var(--d-rain) var(--ease-pin) var(--d, 0ms) backwards, squash var(--d-rain) linear var(--d, 0ms) backwards; }
 .pop .in { --fall: 14px; animation: land var(--t2) var(--ease-pin) backwards; }
-/* zooming: a group dissolves into pins that slide out from where it stood, and pins slide into the group that takes them (--dx --dy, set by render()) */
+/* --dx and --dy, set by render(), slide pins out of a group or into one */
 .split .in { animation: split var(--t3) var(--move) backwards; }
 .join .in { animation: split var(--t2) ease-in reverse forwards; }
 @keyframes split { from { transform: translate(var(--dx), var(--dy)) scale(.5); opacity: 0; } 50% { opacity: 1; } }
-/* PRESS from touch-down (pointerdown adds .press): squashed into the map from the ground point in 80ms, held, then springs back; after the landings so a tap during one still answers */
+/* after the landing rules, so a tap during a landing still answers */
 .press .in { animation: press 600ms var(--move); }
 .gone .in { animation: gone 200ms ease-in forwards; }
-/* waiting for its picture, or queued to drop: all but invisible, and already on its own layer */
+/* nearly invisible instead of hidden, so the browser already has it on its own layer */
 .wait .in { opacity: .01; will-change: transform, opacity; }
 @keyframes land { from { transform: translateY(calc(-1 * var(--fall))); opacity: 0; } 8% { opacity: 1; } }
 @keyframes gone { to { transform: translateY(-14px); opacity: 0; } }
-/* 53 to 78%: the touchdown at --ease-pin's 55% squashes once at the ground point */
+/* the squash starts at the touchdown, at 55% of the fall */
 @keyframes squash { 0%, 53% { scale: 1; } 58% { scale: 1.08 .88; } 68% { scale: .97 1.03; } 78%, 100% { scale: 1; } }
 @keyframes press { 13% { scale: 1.08 .88; } 30% { scale: 1.08 .88; animation-timing-function: var(--ease-spring); } }
-/* Val's pin marks only where the visitor is. Its shadow is drawn here; a tile carries its own */
+/* marks only where the visitor is; other pins carry their own shadow */
 .val { width: 48px; height: 48px; --gx: 50%; --gy: 95%; margin: -45.5px 0 0 -24px; }
 .val svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .val .art::before { content: ""; position: absolute; left: 50%; bottom: 2.5px; width: 22px; height: 7px; transform: translate(-50%, 50%);
   border-radius: 50%; background: radial-gradient(closest-side, rgba(18, 18, 18, .32), rgba(18, 18, 18, 0)); }
 .val.drop .art::before { animation: ground var(--d-rain) var(--ease-pin) var(--d, 0ms) backwards; }
-/* the same curve and timing as the pin, the other way, so the shadow waits on the ground and grows as the pin comes down */
+/* the pin's own timing in reverse, so the shadow grows as the pin comes down */
 @keyframes ground { from { transform: translate(-50%, calc(50% + var(--fall))) scale(.3); } }
-/* Locate me: the visitor's pin lands, then one flat ring opens from its tip */
 .me { pointer-events: none; }
 .ring { position: absolute; left: 50%; bottom: 2.5px; width: 120px; height: 120px; margin: 0 0 -60px -60px; border: 2px solid var(--sky);
   border-radius: 50%; opacity: 0; }
 .me.drop .ring { animation: ring 900ms var(--move) calc(var(--d, 0ms) + var(--d-rain) * .55), ring-fade 900ms ease-in calc(var(--d, 0ms) + var(--d-rain) * .55); }
-/* one ring for the site and the map: it spreads fast and fades late */
+/* also used by the site: spreads fast and fades late */
 @keyframes ring { from { transform: scale(.2); } }
 @keyframes ring-fade { from, 40% { opacity: 1; } to { opacity: 0; } }
-/* the same tile off the map (details page, lists, a group's card), centred in a box */
+/* the same tile in lists and on the details page */
 .t3 { display: block; position: relative; }
 .t3 img { position: absolute; max-width: none; }
 .n { position: absolute; min-width: 20px; height: 20px; border-radius: 999px; background: var(--ink); box-shadow: 0 0 0 2px #fff;
   color: #fff; font: 700 11px/20px Inter, system-ui, sans-serif; text-align: center; padding: 0 5px; }
-/* ?sheet=1 pin sheet, on the map's land grey */
+/* only for ?sheet=1 */
 #sheet { position: fixed; inset: 0; z-index: 10000; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
   gap: 8px; padding: 12px; background: var(--white); align-content: start; }
 #sheet figure { display: grid; justify-items: center; align-content: end; gap: 10px; min-height: 150px; margin: 0; padding: 30px 8px 8px; background: #F2F3F0; border-radius: var(--r); }
 #sheet .pin { position: relative; margin: 0 !important; }
 #sheet figcaption { font-size: 11px; overflow-wrap: anywhere; text-align: center; }
-/* ?debug=track only: what tracking would send, newest first; taps pass through it */
+/* only for ?debug=track; taps pass through it */
 #tracklog { position: fixed; left: 12px; bottom: 76px; z-index: 10; width: min(380px, calc(100% - 24px)); max-height: 148px; overflow: hidden; padding: 10px 12px;
   background: var(--white); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--float); pointer-events: none; font-size: 11.5px; line-height: 1.35; }
 #tracklog h2 { font-size: 12px; margin-bottom: 4px; }
@@ -578,7 +559,7 @@ body:has(#stage.dead) #bar { display: none; } /* the store links are already on 
     <button type="button" class="btn main" onclick="location.reload()">Try again</button>
     <a class="btn main" href="https://apps.apple.com/app/id6743925359">Download on the App Store</a>
     <a class="btn main" href="https://play.google.com/store/apps/details?id=twoday.app">Get it on Google Play</a></div>
-  <!-- search, filters and the map buttons come before the map so Tab reaches them before every pin -->
+  <!-- before the map, so Tab reaches these before every pin -->
   <div id="top">
     <div id="tools">
       <div class="tr">
@@ -607,7 +588,7 @@ body:has(#stage.dead) #bar { display: none; } /* the store links are already on 
           <button type="button" class="tog" aria-pressed="true" data-k="rec"><span class="dot"></span>Recreation</button>
           <button type="button" class="chev" data-k="rec" aria-expanded="false" aria-controls="panel" aria-label="Filter Recreation"><span class="lg">Filter</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
         </div>
-        <!-- guests never see user made pins (web-contract.md), so for them this opens the sign-in sheet -->
+        <!-- guests never see activities made by users, so this opens the sign-in sheet -->
         <div class="type" id="t-act">
           <button type="button" class="tog" aria-haspopup="dialog" data-k="act" aria-label="User Activities"><span class="dot"></span><span><span class="lg">User </span>Activities</span></button>
         </div>
@@ -632,7 +613,7 @@ body:has(#stage.dead) #bar { display: none; } /* the store links are already on 
     <p role="status"></p>
     <div class="acts"><button type="button" class="btn main" id="ask-in" aria-haspopup="dialog">Get the app</button><button type="button" class="btn" id="ask-out">Keep exploring</button></div>
   </section>
-  <!-- a native modal dialog: the page behind it is inert, Tab stays inside, Escape closes, ::backdrop dims the map -->
+  <!-- a native dialog keeps Tab inside and closes on Escape by itself -->
   <dialog id="signin" aria-labelledby="signin-h">
     <button type="button" class="x" aria-label="Close">&times;</button>
     <h2 id="signin-h"></h2>
@@ -655,18 +636,18 @@ const $ = s => document.querySelector(s);
 const CITIES = { sanfrancisco: ['San Francisco', 37.7749, -122.4194, 'America/Los_Angeles'], newyork: ['New York', 40.7400, -73.9900, 'America/New_York'], losangeles: ['Los Angeles', 34.0522, -118.2437, 'America/Los_Angeles'],
   miami: ['Miami', 25.7743, -80.1937, 'America/New_York'], seattle: ['Seattle', 47.6062, -122.3321, 'America/Los_Angeles'], vancouver: ['Vancouver', 49.2827, -123.1207, 'America/Vancouver'],
   toronto: ['Toronto', 43.6532, -79.3832, 'America/Toronto'], london: ['London', 51.5074, -0.1278, 'Europe/London'], calgary: ['Calgary', 51.0447, -114.0719, 'America/Edmonton'] };
-const SHORTCUTS = Object.keys(CITIES).filter(c => c !== 'calgary'); // what an empty search offers; Calgary stays for old ?city= links and the Wix page
-const WIX_CITIES = ['vancouver', 'toronto', 'seattle', 'calgary']; // the only names the Wix page code answers; everywhere else it reads by cell
+const SHORTCUTS = Object.keys(CITIES).filter(c => c !== 'calgary'); // Calgary stays only for old links
+const WIX_CITIES = ['vancouver', 'toronto', 'seattle', 'calgary']; // the only names the Wix page answers; everywhere else it reads by position
 const COL = { live: '#2CC1F2', rec: '#34C759', act: '#FF3B30', hi: '#8B5CF6' };
 const APPS = [['Download on the App Store', 'https://apps.apple.com/app/id6743925359'], ['Get it on Google Play', 'https://play.google.com/store/apps/details?id=twoday.app']];
-// empty on purpose: nothing is stored or sent until Lucas has checked tracking against the privacy policy and the store privacy answers (planned: https://twodayadmin.app/api/v1/web/events)
+// Empty on purpose: nothing is stored or sent until the privacy policy and the stores' privacy answers cover it.
 const TRACK_URL = '';
-const DEBUG_TRACK = new URLSearchParams(location.search).get('debug') === 'track'; // shows what would be sent, with an id that is never stored
-// Val's pin (twoday_icon_favicon_components_map_pin.svg): the two ring halves, then the centre dot
+const DEBUG_TRACK = new URLSearchParams(location.search).get('debug') === 'track'; // shows what would be sent, under an id that is never stored
+// the pin from the logo: two halves of the ring, then the dot
 const RING = 'M875.57,181.54c134.22,178.2,120.28,432.52-42.01,594.81-112.08,112.08-321.55,247.65-321.55,247.65l-273.19-205.65,155.81-156.55-2.16,33.62c-1.17,16.9,0,32.51,24.3,38.49,103.07,35.04,221.63,11.6,303.79-70.56,99.62-99.68,113.06-252.9,40.28-367.01l114.73-114.79ZM190.47,133.18C352.57-28.92,606.58-43.05,784.72,90.81l1.23-.43-155.56,156.3,2.1-32.26c1.11-16.9,2.96-29.11-24.24-38.43-103.26-35.59-222.37-12.21-304.77,70.2-99.68,99.68-113.06,252.9-40.28,367.01l-114.79,114.73C14.18,549.72,28.18,295.41,190.47,133.18Z';
 const DOT = 'M393.53,336.3c65.45-65.44,171.54-65.44,236.98,0,65.45,65.45,65.45,171.54,0,236.98-65.45,65.38-171.54,65.38-236.98,0-65.45-65.44-65.45-171.54,0-236.98Z';
 
-// the app's own lists, labels verbatim (lib/core/utilities/discover_piles.dart): [key, label, subcategories]. Music's subcategories are the genres.
+// The app's own lists, word for word: [key, label, subcategories]. Music's subcategories are its genres.
 const GENRES = [['edm', 'EDM / Electronic'], ['hiphop', 'Hip-Hop / Rap'], ['pop', 'Pop'], ['rock', 'Rock / Indie'], ['country', 'Country'],
   ['rnb', 'R&B / Soul'], ['jazz', 'Jazz / Blues'], ['latin', 'Latin'], ['classical', 'Classical'], ['metal', 'Metal / Punk'],
   ['folk', 'Folk / Acoustic'], ['world', 'Reggae / Afrobeats / World'], ['gospel', 'Gospel / Worship'], ['tribute', 'Tribute & Covers']];
@@ -713,32 +694,31 @@ const CATS = {
     ['climbing', 'Climbing', [['bouldering', 'Bouldering Gym'], ['ropes', 'Rope Climbing Gym'], ['outdoorcrag', 'Outdoor Climbing']]]]
 };
 
-// ---------- pure logic (covered by ?selftest=1) ----------
+// ---------- logic without the page (?selftest=1 checks it) ----------
 const proj = (lng, lat, S) => { const s = Math.sin(lat * Math.PI / 180); return [(lng + 180) / 360 * S, (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * S]; };
 const unproj = (x, y, S) => [x / S * 360 - 180, Math.atan(Math.sinh(Math.PI * (1 - 2 * y / S))) * 180 / Math.PI];
-// the server caches home-data per 0.1 degree cell, so the browser keys its cache the same way
+// the server keeps one answer per 0.1 degree, so this does too
 const cell = (lat, lng) => (Math.round(lat * 10) / 10).toFixed(1) + ',' + (Math.round(lng * 10) / 10).toFixed(1);
 const km = (a, b) => { const R = Math.PI / 180; return 12742 * Math.asin(Math.sqrt(Math.sin((b[0] - a[0]) * R / 2) ** 2 + Math.cos(a[0] * R) * Math.cos(b[0] * R) * Math.sin((b[1] - a[1]) * R / 2) ** 2)); };
 const nearestCity = (lat, lng, among = Object.keys(CITIES)) => among.map(c => [c, km([lat, lng], [CITIES[c][1], CITIES[c][2]])]).sort((a, b) => a[1] - b[1])[0];
-// guests see provider pins only (web-contract.md); user made pins are dropped before they reach the map
-const old = D => D && Date.now() - D.ref > 600e3; // an answer older than 10 minutes is read again, so ended events never stay on the map
-const markPast = (pins, now) => { let n = 0; for (const p of pins) if (!p.past && p.end < now) { p.past = true; n++; } return n; }; // ended events leave without a read
+// guests see listings from providers only, never activities made by users
+const old = D => D && Date.now() - D.ref > 600e3;
+const markPast = (pins, now) => { let n = 0; for (const p of pins) if (!p.past && p.end < now) { p.past = true; n++; } return n; };
 const PUBLIC = new Set(['recreation', 'ticketmaster', 'googleevents', 'seatgeek']);
-// what city_searched may send (web-contract.md): the city and country only, never a street, house number or venue
+// city and country only: never a street, house number or venue
 const placeArea = p => [p.city || ([p.type, p.osm_value].some(t => /^(city|town|village)$/.test(t)) ? p.name : p.state || p.country), p.countrycode || p.country]
   .filter((x, i, a) => x && a.indexOf(x) === i).map(String).join(', ');
-// tracking rows (web-contract.md): pin rows in the app's pin-engagement shape, with the listing's own id as text (prepare() may have swapped in a number)
+// text ids, because prepare() may have swapped in a number
 const pinRow = (p, type, url) => Object.assign({ pin_id: String(p.l.id), pin_type: String(p.l.type).trim().toLowerCase(), interaction_type: type,
   highlighted: p.tier === 'hi' || !!p.promo }, url ? { url } : {}, { timestamp: new Date().toISOString() });
 const evRow = (event_type, meta) => ({ event_type, meta, timestamp: new Date().toISOString() });
-const round1 = n => Math.round(n * 10) / 10; // 0.1 degree, about 11 km: the cell the server caches pins by
-const moveWait = (last, now) => Math.max(0, last + 5000 - now); // at most one map_move per 5 s
+const round1 = n => Math.round(n * 10) / 10; // about 11 km, the size the server keeps answers by
+const moveWait = (last, now) => Math.max(0, last + 5000 - now);
 const batches = rows => { const out = []; for (let i = 0; i < rows.length; i += 50) out.push(rows.slice(i, i + 50)); return out; };
 const batchBody = (guest_id, rows) => ({ guest_id, interactions: rows.filter(r => r.pin_id != null), events: rows.filter(r => r.event_type) });
-// one line of the ?debug=track log, field names as sent
 const rowText = r => (r.interaction_type || r.event_type) + ' ' + Object.entries(r.meta || r)
   .filter(([k]) => !/^(interaction_type|event_type|timestamp)$/.test(k)).map(([k, v]) => k + '=' + v).join(' ');
-// Photon GeoJSON to [{name, detail, lat, lng, area}], same place listed twice kept once
+// the same place listed twice is kept once
 const photonPlaces = j => {
   const seen = new Set();
   return (j.features || []).map(f => {
@@ -747,29 +727,30 @@ const photonPlaces = j => {
     return { name: String(name), detail: String(detail), lat: Number(c[1]), lng: Number(c[0]), area: placeArea(p) };
   }).filter(r => r.name && isFinite(r.lat) && isFinite(r.lng) && !seen.has(r.name + r.detail) && seen.add(r.name + r.detail));
 };
-// links sometimes arrive as text that looks like a Python list ("['https://...']"); only safe http(s) links come out
+// links sometimes arrive as text that looks like a Python list; only http(s) links come out
 const linkList = v => (Array.isArray(v) ? v : String(v || '').match(/https?:\/\/[^\s'",\]]+/g) || []).map(safeUrl).filter(Boolean);
-// outbound link kinds, web-contract.md names: ours are /t (tickets) and /g/ (guest lists); a listing's own website is website; any other event link is custom_link
+// the names tracking uses for each kind of link
 const linkKind = (u, site) => /^https:\/\/(www\.)?google\.com\/maps\/dir\//.test(u) ? 'directions'
   : /^https:\/\/twodayadmin\.app\/g\//.test(u) ? 'guest_list' : /^https:\/\/twodayadmin\.app\/t([/?]|$)/.test(u) ? 'tickets'
   : u === site ? 'website' : 'custom_link';
-const GUEST = /^https:\/\/twodayadmin\.app\/g\/[\w-]+\/?$/; // the app's FREE ENTRY test (guest_list_badge.dart)
-// Ticketmaster sends one photo in up to five crops: keep one per image id, and the huge _SOURCE file only when it is the only one
+const GUEST = /^https:\/\/twodayadmin\.app\/g\/[\w-]+\/?$/; // the app's own test for a free guest list
+// Ticketmaster sends one photo in up to five crops, and the _SOURCE file is huge
 const photoList = v => { const seen = new Set(); return linkList(v).sort((a, b) => /_SOURCE$/.test(a) - /_SOURCE$/.test(b))
   .filter(u => { const k = (u.match(/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/) || [u])[0]; return !seen.has(k) && seen.add(k); }); };
-// SeatGeek descriptions repeat the title and the venue and carry the lineup: keep the prose, hand the lineup to the facts
+// SeatGeek repeats the title and venue and lists the performers: keep only the prose
 const aboutParts = (l, name) => { let lineup = ''; const paras = String(l.description || '').split(/\n+/).map(s => s.trim()).filter(t => {
   const m = t.match(/^Featuring:\s*(.+)/i); if (m) { lineup = m[1]; return false; }
   return t && t !== name && !(l.venue_name && /^Venue:/i.test(t)); }); return { paras, lineup }; };
-// "$59 - $59" reads "$59"; "$8 - $14" reads "$8 to $14"
+// "$59 - $59" reads "$59"
 const priceText = r => { const s = String(r || '').trim(), m = s.match(/^(\S+)\s*-\s*(\S+)$/); return m ? (m[1] === m[2] ? m[1] : m[1] + ' to ' + m[2]) : s; };
-// the details page lives in the hash next to the map view: #map=zoom/lat/lng&pin=<listing id>
+// the open listing is in the address too: #map=zoom/lat/lng&pin=<listing id>
 const hashPin = h => { const m = h.match(/[#&]pin=([^&]*)/); if (!m) return null; try { return decodeURIComponent(m[1]); } catch (e) { return m[1]; } };
 const withPin = (h, id) => { const parts = h.replace(/^#/, '').split('&').filter(x => x && !x.startsWith('pin='));
   if (id != null) parts.push('pin=' + encodeURIComponent(id)); return parts.length ? '#' + parts.join('&') : ''; };
 const hashView = h => { const m = h.match(/[#&]map=([\d.]+)\/(-?[\d.]+)\/(-?[\d.]+)/); const v = m && { zoom: +m[1], lat: +m[2], lng: +m[3] }; return v && isFinite(v.zoom + v.lat + v.lng) ? v : null; };
 const withView = (h, v) => '#' + ['map=' + +v.zoom.toFixed(2) + '/' + v.lat.toFixed(5) + '/' + v.lng.toFixed(5), ...h.replace(/^#/, '').split('&').filter(x => x && !x.startsWith('map='))].join('&');
-// the app's rule (mobile-app.md 2.5): a type's first category on the full map hides the other type; clearing the last category brings it back. Returns the type it hid.
+// As in the app: with every type on, choosing a category in one hides the other, and clearing it brings it back.
+// Returns the type it hid.
 function autoTypes(st, k, had) {
   const o = k === 'live' ? 'rec' : 'live', n = st.cats[k].size;
   st.types[k] = true;
@@ -777,17 +758,18 @@ function autoTypes(st, k, had) {
   if (had && !n && !st.cats[o].size) st.types[o] = true;
   return null;
 }
-// ---------- pins and groups, the app's way (lib/core/services/emoji3d_pins.dart and _pieGroupsForZoomV2 in home_map_section.dart) ----------
-const PIN = 12 * 4 * 1.08;  // how big an emoji is drawn, before its tile's own correction
+// ---------- pins and groups, the app's way ----------
+const PIN = 12 * 4 * 1.08;  // before the tile's own correction
 const FOOT = PIN * 1.5;     // the room a pin takes on the map
-const ALIAS = { '1f5fc': 'lighthouse' }; // the server sends Tokyo tower for lighthouses
+const ALIAS = { '1f5fc': 'lighthouse' }; // the server sends Tokyo Tower for lighthouses
 const tileName = e => { const h = [...e].map(c => c.codePointAt(0)).filter(c => c !== 0xFE0F).map(c => c.toString(16)).join('_'); return 'emoji_' + (ALIAS[h] || 'u' + h); };
 const emojiOf = p => p.l.icon_override || p.l.emoji || '';
 const isHot = p => p.tier === 'hi' || p.promo;
-// 0 with the whole city in view, 1 at street level: zooming in, groups get smaller, tighter and split sooner
+// 0 with the whole city in view, 1 at street level; groups split sooner as people zoom in
 const tight = z => Math.min(1, Math.max(0, (z - 10) / 6.5));
 
-// one pass at one join distance (f footprints): each pin joins the nearest group in reach, groups that would touch merge, and one standing for too many is split
+// One pass at one distance (f): each pin joins the nearest group in reach, groups that would touch merge,
+// and a group standing for too many is split.
 function groupAt(pins, z, f) {
   const S = 256 * 2 ** z, t = tight(z), join = FOOT * f, span = Math.min(join * (1.6 - .7 * t), 2.2 * FOOT), cap = Math.round(90 - 82 * t);
   const grid = new Map(), fresh = () => ({ m: [], x: 0, y: 0, x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity });
@@ -822,19 +804,19 @@ function groupAt(pins, z, f) {
       if (g.m.length <= cap) return g;
       const c = Math.max(join * .2, Math.hypot(g.x1 - g.x0, g.y1 - g.y0) / 3), sub = new Map();
       for (const p of g.m) { const [x, y] = proj(p.lng, p.lat, S), k = Math.floor(x / c) + ',' + Math.floor(y / c); if (!sub.has(k)) sub.set(k, fresh()); add(sub.get(k), p, x, y); }
-      if (sub.size < 2) return g; // one place
+      if (sub.size < 2) return g;
       again = true;
       return [...sub.values()];
     });
   }
   return groups;
 }
-// how fun an emoji or a tile reads on a busy group, the app's table; unlisted is 1
+// How fun an emoji looks on a busy group, from the app. Anything not listed is 1.
 const APPEAL = { '📚': .08, '📖': .08, '📕': .08, '🎓': .2, '🔍': .25, '💼': .15, '🏢': .15, '📝': .15, '🗣️': .35, '🧠': .45, '⛪': .4, '🏫': .2, '🏟️': .5, '🧭': .5,
   '🎵': 1.8, '🎶': 1.8, '🎤': 1.8, '🎸': 1.7, '🎧': 1.8, '🎷': 1.4, '🥁': 1.4, '🎹': 1.4, '💃': 1.7, '🪩': 1.8, '🎉': 1.6, '🎭': 1.4, '🎪': 1.4, '😂': 1.4,
   '🍻': 1.4, '🍸': 1.4, '🏒': 1.3, '🏀': 1.3, '🏈': 1.3, '⚽': 1.3, '⚾': 1.3, emoji_dj: 1.8 };
-// each group gets a face, the member it is drawn as and stands on (a, at ax, ay): a highlighted one if it has one, else the emoji that is common in the group,
-// rare on the map and not already used nearby, on its member nearest the middle
+// A group is drawn as one of its members: a highlighted one if there is one, else an emoji that is
+// common in the group, rare on the map and not already used nearby.
 function faces(groups, pins, z) {
   const S = 256 * 2 ** z, all = {}, used = {}, placed = [];
   for (const p of pins) { const e = tileOf(p)[0]; all[e] = (all[e] || 0) + 1; }
@@ -843,7 +825,7 @@ function faces(groups, pins, z) {
     if (!from.length && g.m.length > 1) {
       const here = {}, fun = {};
       for (const p of g.m) { const e = tileOf(p)[0]; here[e] = (here[e] || 0) + 1; fun[e] = Math.max(fun[e] || 0, APPEAL[e] || APPEAL[emojiOf(p)] || 1); }
-      if (Object.keys(here).length > 1) delete here[SPARKLES]; // a real picture says more
+      if (Object.keys(here).length > 1) delete here[SPARKLES]; // a real picture says more than the sparkles
       let top = -1, face = '';
       for (const e in here) {
         let s = here[e] ** .6 * Math.log(1 + pins.length / all[e]) * fun[e] * .85 ** (used[e] || 0);
@@ -858,10 +840,10 @@ function faces(groups, pins, z) {
   }
   return groups;
 }
-// a pin stands up from its spot with its count above it, so two cover each other sooner one above the other than side by side
+// a pin stands up with its count above it, so pins above each other overlap sooner than pins side by side
 const covers = (a, b) => Math.abs(a.ax - b.ax) < 50 && Math.abs(a.ay - b.ay) < 76;
-// the tightest grouping that leaves nothing touching inside box (world px [x0, y0, x1, y1]); if none does, the one showing most for the least overlap.
-// memo keeps the tries for one zoom step. What still ends up on top of something else folds into it, so no pin is ever dropped or half hidden
+// Finds the tightest grouping where nothing touches inside box. memo keeps the tries for one zoom step.
+// Whatever still overlaps joins the pin it covers, so no pin is dropped or half hidden.
 function layout(pins, z, box, memo = {}) {
   const t = tight(z), lo = 1.3 - t, hi = 3.6 - 2.1 * t;
   let best = null;
@@ -983,24 +965,24 @@ function selftest() {
   console.log('selftest ok');
 }
 
-addEventListener('touchstart', () => {}, { passive: true }); // iPhone Safari shows :active press states only where a page listens for touches
+addEventListener('touchstart', () => {}, { passive: true }); // iPhone Safari shows pressed styles only on a page that listens for touches
 
 // ---------- state ----------
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const st = freshState();
-const cache = {};          // city -> { pins, byId, gen }, Wix page only
-let city = null, C = null, shown = [], ver = 0, openId = null /* the open listing's own id as text: p.id numbers change between datasets */, openPanel = null, lastFocus = null;
+const cache = {};          // only when built into Wix
+let city = null, C = null, shown = [], ver = 0, openId = null /* p.id numbers change between reads, so this keeps the listing's own id */, openPanel = null, lastFocus = null;
 let raf = 0;
-const markers = new Map(); // id of the listing a pin is drawn as -> { el, mk, a, m, tap }
-const expanded = new Set(); // filter categories whose subcategories are open, 'live:comedy'
+const markers = new Map(); // by the id of the listing a pin is drawn as
+const expanded = new Set();
 
 const localDay = ms => { const d = new Date(ms); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
-// event times are the city's own clock times, read as if they were the viewer's, so they are compared with the city's clock read the same way.
-// shortcut: only within 100 km of the nine cities; elsewhere the viewer's clock stands in, until home-data sends a timezone
+// Event times are the city's clock, read as if it were the viewer's, so now is read the same way.
+// shortcut: only within 100 km of the nine cities, until the API sends a time zone
 const zoneAt = (lat, lng) => { const [c, d] = nearestCity(lat, lng); return d <= 100 ? CITIES[c][3] : null; };
 function cityNow(zone, t = Date.now()) {
   if (!zone) return t;
-  const v = {}; // the city's wall clock at t
+  const v = {};
   for (const { type, value } of new Intl.DateTimeFormat('en', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' }).formatToParts(t)) v[type] = +value;
   return new Date(v.year, v.month - 1, v.day, v.hour, v.minute, v.second).getTime();
 }
@@ -1008,7 +990,7 @@ const at = (d, t) => new Date(d + 'T' + (t || '00:00:00')).getTime();
 const tbd = l => l.time_tbd || !l.start_time || l.start_time.startsWith('00:00');
 const safeUrl = u => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : null; } catch (e) { return null; } };
 const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-// the details page is a side panel only where it leaves the toolbar room (CSS min-width: 1000px)
+// the same 1000px as in the styles
 const SIDE = matchMedia('(min-width: 1000px)');
 
 function prepare(data, zone) {
@@ -1017,7 +999,7 @@ function prepare(data, zone) {
     const lat = parseFloat(l.latitude), lng = parseFloat(l.longitude);
     if (!isFinite(lat) || !isFinite(lng) || l.id == null || !PUBLIC.has(String(l.type).trim().toLowerCase())) continue;
     const kind = String(l.type).toLowerCase() === 'recreation' ? 'rec' : 'live';
-    // a few SeatGeek ids are text ("sg_123"); give them a unique number so sorts, keys and lookups keep working
+    // a few SeatGeek ids are text; a number of their own keeps sorting and lookups working
     const n = Number(l.id), id = isFinite(n) ? n : 1e12 + pins.length;
     const p = { id, l, lat, lng, kind, tier: l.is_highlighted ? 'hi' : kind, promo: !!l.promo };
     if (kind === 'live' && l.start_date) {
@@ -1029,7 +1011,7 @@ function prepare(data, zone) {
   }
   return { pins, byId: new Map(pins.map(p => [p.id, p])), gen: Date.parse(data.generated_at), ref: Date.now(), zone };
 }
-// the API stores time-TBD events and some late shows with an end at 00:00 of the start day
+// the API ends events without a time, and some late shows, at 00:00 on the day they start
 function endAt(l, start) {
   if (tbd(l)) return at(l.end_date || l.start_date, '23:59:59');
   const e = l.end_date ? at(l.end_date, l.end_time || '23:59:59') : start;
@@ -1037,23 +1019,23 @@ function endAt(l, start) {
 }
 
 // ---------- map ----------
-// embedded in the landing page's iframe, or opened directly as the full Map page
+// in a frame, or opened by itself
 const EMBED = window.self !== window.top;
-// embedded in the site's own Map page (map.html): a full page under the site header, so it moves and looks like the full page
+// in a frame on map.html it fills the screen, so it acts like the full page
 const PAGE = EMBED && (() => { try { return /\/map(\.html)?$/.test(top.location.pathname); } catch (e) { return false; } })();
 document.documentElement.classList.toggle('flow', EMBED && !PAGE);
-// the way back, the full page link and the app links work before the map is in, and without it
-// full screen: embedded on the splash, open the site's Map page at the same view; full page, the logo and this button go back to the site
+// these links work before the map is in, and without it
+// in the front page it opens the Map page at the same view; on the full page it goes back to the site
 {
   const full = $('#full'), icon = d => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>';
-  if (PAGE) { full.remove(); $('#logo').parentElement.remove(); } // the site header around it already has the logo and the way back
+  if (PAGE) { full.remove(); $('#logo').parentElement.remove(); } // the header around it already has the logo and the way back
   else if (EMBED) {
     full.innerHTML = icon('M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5');
     full.target = '_top';
     full.setAttribute('aria-label', 'Open the map full screen');
-    full.onclick = () => { full.href = '../map.html' + location.hash; }; // the hash holds the current view
+    full.onclick = () => { full.href = '../map.html' + location.hash; };
     full.href = '../map.html' + location.hash;
-    // shortcut: on Wix the embed has no page URL of its own to open, so there is no button there; add one once the map has its own Wix page
+    // shortcut: built into Wix the map has no page of its own to open, so this button is not there
     full.hidden = !!window.BRIDGE;
   } else {
     full.innerHTML = icon('M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5');
@@ -1077,27 +1059,27 @@ let map;
 try {
   await MAPS;
   map = new google.maps.Map($('#map'), {
-    // raster, since vector maps take no style here; fractional zoom keeps it smooth all the same
+    // not a vector map: those ignore the styles below
     renderingType: 'RASTER', isFractionalZoomEnabled: true, minZoom: 9.5, disableDefaultUI: true, clickableIcons: false,
-    gestureHandling: EMBED && !PAGE ? 'cooperative' : 'greedy', // embedded, the page scrolls past the map; full page, one finger and the wheel move it
-    // the app's whole map style (constants.dart hideBusinessPoisMapStyle): Google's own colours without the shops
+    gestureHandling: EMBED && !PAGE ? 'cooperative' : 'greedy', // in a frame the page has to scroll past the map
+    // the app's own map style: Google's colours without the shops
     styles: [{ featureType: 'poi.business', stylers: [{ visibility: 'off' }] }]
   });
-} catch (e) { $('#stage').classList.add('dead'); throw e; } // #nomap takes over
+} catch (e) { $('#stage').classList.add('dead'); throw e; } // the page's own message takes over
 $('#map').classList.toggle('free', !EMBED || PAGE);
 
-// the view is the middle of the map left visible under the toolbar, so a searched place or a group tap lands mid screen; Google's own centre is half the toolbar higher
+// the middle of the map left visible under the toolbar, so a searched place lands mid screen
 const lift = () => Math.max(0, $('#tools').getBoundingClientRect().bottom - $('#stage').getBoundingClientRect().top) / 2;
 const moveTo = (lng, lat, zoom) => { const S = 256 * 2 ** zoom, [x, y] = proj(lng, lat, S), [cx, cy] = unproj(x, y - lift(), S); map.moveCamera({ center: { lat: cy, lng: cx }, zoom }); };
-// screen px in the map's box from [lng, lat], and back
 function lens() {
   const c = map.getCenter(), S = 256 * 2 ** map.getZoom(), [cx, cy] = proj(c.lng(), c.lat(), S), b = $('#map'), W = b.clientWidth, H = b.clientHeight;
   return { W, H, S, cx, cy, to: ll => { const [x, y] = proj(ll[0], ll[1], S); return { x: x - cx + W / 2, y: y - cy + H / 2 }; }, from: (x, y) => unproj(x + cx - W / 2, y + cy - H / 2, S) };
 }
 const project = ll => lens().to(ll);
 const view = () => { const l = lens(), [lng, lat] = l.from(l.W / 2, l.H / 2 + lift()); return { lng, lat, zoom: map.getZoom() }; };
-// a flight in which the spot both views share stays still. by: 'tap' or 'zoom' marks a move a person asked for, for map_move
-let flight = 0, flyBy = null, landZ = null; // landZ: the zoom a flight is heading for
+// Flies so that a spot seen in both views stays still. by says a person asked ('tap' or 'zoom').
+// landZ is the zoom it is heading for.
+let flight = 0, flyBy = null, landZ = null;
 function go({ center, zoom }, by, ms = 650) {
   cancelAnimationFrame(flight);
   flyBy = by || null;
@@ -1116,13 +1098,13 @@ function go({ center, zoom }, by, ms = 650) {
 const stopFlight = () => { cancelAnimationFrame(flight); landZ = null; };
 for (const t of ['pointerdown', 'wheel']) $('#map').addEventListener(t, stopFlight, { capture: true, passive: true }); // a hand on the map takes over
 $('#zoom').onclick = e => { const b = e.target.closest('button'); if (!b) return;
-  const z = landZ ?? map.getZoom(); // a second tap mid flight counts from where the first one lands
+  const z = landZ ?? map.getZoom(); // a second tap during a flight counts from where the first one lands
   go({ zoom: b === $('#zoom button') ? Math.floor(z + .01) + 1 : Math.ceil(z - .01) - 1 }, 'zoom', 300); };
 {
-  const v = hashView(location.hash) || { lat: CITIES[CITY0][1], lng: CITIES[CITY0][2], zoom: 13.5 }; // the hash carries the view (and the open pin) to the full page and to shared links
+  const v = hashView(location.hash) || { lat: CITIES[CITY0][1], lng: CITIES[CITY0][2], zoom: 13.5 }; // keeps the view in the address, for the full page and shared links
   moveTo(v.lng, v.lat, Math.min(Math.max(v.zoom, 9.5), 21));
 }
-// runs f once the tiles are in; a jump whose tiles are all at hand may fire no event of its own, so a settled map counts too
+// a jump whose tiles are all at hand may fire no event, so a settled map counts too
 let tilesIn = false;
 google.maps.event.addListenerOnce(map, 'tilesloaded', () => tilesIn = true);
 function whenTiles(f) {
@@ -1131,7 +1113,7 @@ function whenTiles(f) {
   google.maps.event.addListenerOnce(map, 'tilesloaded', once);
   google.maps.event.addListenerOnce(map, 'idle', () => setTimeout(once, 1500));
 }
-// pins are plain elements in Google's own overlay pane, so they stay on their spot in every frame of a pan or zoom
+// in Google's own layer, so pins stay on their spot in every frame of a move
 const layer = new google.maps.OverlayView(), onMap = new Set();
 layer.draw = () => { for (const m of onMap) m.put(); };
 layer.onRemove = () => {};
@@ -1142,18 +1124,18 @@ function mark(el, ll) {
   const m = { ll, put() { const q = layer.getProjection().fromLatLngToDivPixel(new google.maps.LatLng(ll[1], ll[0])); el.style.transform = 'translate(' + q.x + 'px,' + q.y + 'px)'; },
     remove() { el.remove(); onMap.delete(m); } };
   m.put(); onMap.add(m);
-  google.maps.OverlayView.preventMapHitsFrom(el); // a tap on a pin is not a tap on the map; a drag that starts on one still moves it
+  google.maps.OverlayView.preventMapHitsFrom(el); // a tap on a pin is not a tap on the map, but a drag that starts on one still moves it
   layer.getPanes().overlayMouseTarget.append(el);
   return m;
 }
-// which tile a listing gets: the app's table (places.json) in the app's order (lib/core/services/place_tiles.dart), never the system's own glyph
+// The app's table in the app's order, so a listing looks the same here as in the app.
 const SPARKLES = 'emoji_u2728';
-const TILE = await TILES.then(j => j.pins, () => ({ [SPARKLES + '.png']: { y: .8128, L: .6276, n: .8535, vx: .1797, vX: .8281, vy: .1849, vY: .9271 } })); // no manifest: sparkles for all
+const TILE = await TILES.then(j => j.pins, () => ({ [SPARKLES + '.png']: { y: .8128, L: .6276, n: .8535, vx: .1797, vX: .8281, vy: .1849, vY: .9271 } }));
 const PLACE = await PLACES.catch(() => ({ events: {}, recreation: {}, emoji: {}, keywords: {}, finer: {}, generic: [], weak: [] })); // no table: the listing's own emoji decides
-// keywords by their first word, longest first, so "music bingo" wins over "bingo"
+// longest first, so "music bingo" wins over "bingo"
 const FIRST_WORD = new Map();
 for (const k of Object.keys(PLACE.keywords).sort((a, b) => b.length - a.length)) { const w = k.match(/\w+/)[0]; FIRST_WORD.has(w) ? FIRST_WORD.get(w).push(k) : FIRST_WORD.set(w, [k]); }
-// the keywords in a name, as whole words ("$5K" is not a run)
+// whole words only, so "$5K" is not a run
 function keywordsIn(name) {
   const text = String(name || '').toLowerCase().replaceAll('’', "'"), found = [];
   let end = 0;
@@ -1164,32 +1146,31 @@ function keywordsIn(name) {
   }
   return found;
 }
-// the tile of the longest of these keywords, the first one on a tie
+// the first one wins a tie
 const longest = words => words.length ? PLACE.keywords[words.reduce((a, b) => b.length > a.length ? b : a)] : null;
-// an emoji's tile: its own, else without its skin tone, else without its ZWJ tail
+// its own tile, else the one without a skin tone, else the first emoji of a joined one
 const plainest = e => { const plain = e.replace(/[\u{1F3FB}-\u{1F3FF}]/gu, ''); return [e, plain, plain.split('\u200D')[0]].find(x => TILE[tileName(x) + '.png']); };
 const emojiTile = e => { const x = plainest(e); return x && tileName(x) + '.png'; };
-// the emoji set on a highlight that is still running
 function promoEmoji(l) {
   const e = String(l.promo?.emoji ?? '').trim();
   return /^#?[0-9a-f]{6}$/i.test(l.promo?.color) && !(Date.parse(l.promo.until) <= Date.now()) && e.length <= 16 && !/[A-Za-z0-9<>{}]/.test(e) ? e : '';
 }
-// PlaceTiles.pick and _sub in the app; the self test below runs the app's own cases against it
+// the self test below runs the app's own cases against this
 function tileFor(p) {
   const l = p.l, promo = promoEmoji(l), list = v => Array.isArray(v) ? v : [], rec = p.kind !== 'live', table = PLACE[rec ? 'recreation' : 'events'];
   if (promo) return emojiTile(promo) || SPARKLES + '.png';
   const e = emojiOf(p), drawn = e === '__TWODAY_LOGO__' ? '' : e;
-  const shrug = !l.icon_override && ['🧭', '🎵', '📍'].includes(drawn); // what gets sent for a place nobody recognised; its category says more
+  const shrug = !l.icon_override && ['🧭', '🎵', '📍'].includes(drawn); // sent for a place nobody recognised, so its category says more
   const icon = shrug || !drawn ? '' : (plainest(drawn) || drawn).replace(/\uFE0F/g, ''), iconTile = icon && (PLACE.emoji[icon] || emojiTile(icon));
   const subcats = l.subcats && !Array.isArray(l.subcats) ? l.subcats : {};
   const cats = [...new Set([...list(l.piles), ...Object.keys(subcats)])].filter(c => Object.hasOwn(table, c)).sort((a, b) => (a === 'free') - (b === 'free')); // free says what a place costs, not what it is
-  // the subcategory's tile. One that lumps activities together ("any other sport") gives way to the listing's own icon, then to a sharper subcategory
+  // a subcategory that covers many activities gives way to the listing's own icon
   const sub = () => {
     const isGeneric = PLACE.generic.includes(icon);
     let vague = null;
     for (const c of cats) {
       const { subs, yields = {} } = table[c], keys = [...list(subcats[c]), ...(c === 'music' ? list(l.genres) : [])];
-      for (const k of keys.length ? keys : ['']) { // '' in the table: the category with no subcategory
+      for (const k of keys.length ? keys : ['']) { // '' in the table is a category without a subcategory
         if (!Object.hasOwn(subs, k)) continue;
         const y = yields[k], any = y === true || !!y?.['*'];
         if (!y) return subs[k];
@@ -1211,7 +1192,7 @@ function tileFor(p) {
 function tileOf(p) { const f = p.tile ||= tileFor(p); return [f.slice(0, -4), TILE[f]]; }
 if (new URLSearchParams(location.search).get('selftest') === '1') {
   const is = (kind, l, f) => { const t = tileFor({ kind, l }); if (t !== f) throw new Error('selftest failed: ' + JSON.stringify(l) + ' got ' + t + ', not ' + f); };
-  // the app's own cases (test/place_tiles_test.dart, by tools/place-cases.py): one fails here when a rule changed in the app and not in tileFor
+  // the app's own cases: one failing means a rule changed in the app but not in tileFor
   const cases = await fetch('emoji3d/cases.json').then(r => r.json());
   for (const c of cases) is(c.rec ? 'rec' : 'live', { name: c.name, emoji: c.emoji, icon_override: c.server, piles: c.piles, subcats: c.subs, genres: c.genres }, c.want.endsWith('.png') ? c.want : tileName(c.want) + '.png');
   is('live', { name: 'Music Bingo', promo: { color: '#ff0000', emoji: '🎳' } }, 'emoji_u1f3b3.png');
@@ -1225,19 +1206,19 @@ function pinColor(p) {
   return typeof c === 'string' && /^#[0-9a-f]{3,8}$/i.test(c) ? c : COL[p.tier];
 }
 
-// the app's renderer: every object drawn the same size whatever its tile (n and L), standing with its base (y) on the spot
+// draws every object the same size whatever its tile, standing with its base on the spot
 function pinEl(p) {
   const el = make('div', 'pin'), inn = make('div', 'in'), art = make('div', 'art'), [name, t] = tileOf(p);
   el.append(inn); inn.append(art);
   const px = PIN * t.n / t.L, gx = (.5 - t.vx) * px, gy = (t.y - t.vy) * px, img = tileImg(name, px);
   el.style.cssText = 'width:' + (t.vX - t.vx) * px + 'px;height:' + (t.vY - t.vy) * px + 'px;margin:' + -gy + 'px 0 0 ' + -gx + 'px;--gx:' + gx + 'px;--gy:' + gy + 'px';
-  img.sizes = px * 1.2 + 'px'; // an open pin is drawn 1.2x (.pin.open .in), so pick the set that is sharp at that size
+  img.sizes = px * 1.2 + 'px'; // an open pin is drawn 1.2 times larger, so pick a picture sharp at that size
   img.style.left = -t.vx * px + 'px'; img.style.top = -t.vy * px + 'px';
   art.append(img);
   return el;
 }
-// the browser takes the smallest set that is sharp at this size (tools/derive-tiles.sh). Pins stop at 256, a 3x phone's median pin;
-// only the details page's big tile takes the full 384. A set that fails falls back to the full tile, then to sparkles
+// The browser takes the smallest sharp picture. Pins stop at 256; only the details page needs 384.
+// If one fails, the full tile is tried, then sparkles.
 function tileImg(name, px, lazy) {
   const i = make('img'), at = (s, n = name) => 'emoji3d/' + (s === 256 ? '' : s + '/') + n + '.webp', next = [at(384), at(256, SPARKLES)];
   i.alt = ''; i.width = i.height = px;
@@ -1248,7 +1229,7 @@ function tileImg(name, px, lazy) {
   i.onerror = () => { if (!next.length) return i.onerror = null; i.removeAttribute('srcset'); i.src = next.shift(); };
   return i;
 }
-// "+n" for the others in the group. Same numbers as generateStackMarker: all off the tile's size, measured from its visible top and right edge
+// placed from the tile's visible edge, as in the app
 function setCount(el, p, n) {
   el.querySelector('.chip')?.remove();
   if (n < 2) return;
@@ -1264,7 +1245,7 @@ function setCount(el, p, n) {
   c.append(b);
   el.firstChild.append(c);
 }
-// the pin's tile centred in a box of px, for the details page, lists and a group's card; a long list loads its tiles as they scroll in
+// a long list loads its pictures as they scroll in
 function markEl(p, px, lazy) {
   const s = make('span', 'e'), [name, t] = tileOf(p), d = px * .86 / t.L, box = make('span', 't3'), img = tileImg(name, d, lazy);
   box.style.width = box.style.height = px + 'px';
@@ -1273,10 +1254,10 @@ function markEl(p, px, lazy) {
   return s;
 }
 
-// the groups for what is shown at this half zoom step. A settled map checks again, since how tight they can be depends on what is in view
+// checked again once the map settles, because it depends on what is in view
 let G = { k: '', f: -1, list: [], holder: new Map(), memo: {} };
 function regroup(settled) {
-  const z = Math.floor((landZ ?? map.getZoom()) * 2 + .001) / 2, k = ver + '|' + z; // a flight groups once, for where it lands
+  const z = Math.floor((landZ ?? map.getZoom()) * 2 + .001) / 2, k = ver + '|' + z; // once per flight, for where it lands
   if (G.k === k && !settled) return;
   const memo = G.k === k ? G.memo : {}, l = lens(), s = 2 ** (z - map.getZoom()), w = l.W * .75 * s, h = l.H * .75 * s;
   const { f, list } = layout(shown, z, [l.cx * s - w, l.cy * s - h, l.cx * s + w, l.cy * s + h], memo);
@@ -1287,41 +1268,41 @@ function regroup(settled) {
 }
 const imageIn = el => { const i = el.querySelector('img'); return i ? i.decode().catch(() => {}) : Promise.resolve(); };
 
-let drawn = null; // the grouping on screen
+let drawn = null;
 function render(settled) {
   raf = 0;
   regroup(settled === true);
   const l = lens(), want = new Map(), changed = drawn !== G;
   drawn = G;
   for (const g of G.list) { const q = l.to([g.a.lng, g.a.lat]); if (q.x > -80 && q.y > -40 && q.x < l.W + 80 && q.y < l.H + 110) want.set(g.a.id, { g, q }); }
-  // Tab reaches only pins a person can see: inside the map and not under the toolbar
+  // Tab reaches only pins that are in view and not under the toolbar
   const tb = $('#tools').getBoundingClientRect(), mb = $('#map').getBoundingClientRect();
   const clear = q => q.x >= 0 && q.y >= 0 && q.x <= l.W && q.y <= l.H && !(q.x + mb.left >= tb.left && q.x + mb.left <= tb.right && q.y + mb.top >= tb.top && q.y + mb.top <= tb.bottom);
-  // where each listing was drawn until now, so the pins of a group that dissolves start from it
+  // so pins of a group that dissolves start from where it stood
   const was = new Map();
   if (changed && !RM && !dropQ) for (const r of markers.values()) for (const p of r.m) was.set(p.id, r);
   const slide = (el, a, b) => { el.style.setProperty('--dx', a.x - b.x + 'px'); el.style.setProperty('--dy', a.y - b.y + 'px'); };
-  let lost = null; // a listing whose pin had the keyboard and is about to go
+  let lost = null;
   for (const [id, r] of markers) if (!want.has(id)) {
     markers.delete(id);
     if (r.el === document.activeElement) lost = id;
     const into = G.holder.get(id);
     if (!into || RM) leave(r);
-    else if (into.a.id === id) r.mk.remove(); // only out of view
+    else if (into.a.id === id) r.mk.remove();
     else { slide(r.el, l.to([into.a.lng, into.a.lat]), l.to(r.mk.ll)); leave(r, 'join', 240); }
   }
   for (const [id, { g, q }] of want) {
     const n = g.m.length, p = g.a;
     let r = markers.get(id);
-    if (r && r.a !== p) { r.mk.remove(); r = null; } // the same listing from a newer read
+    if (r && r.a !== p) { r.mk.remove(); r = null; }
     if (!r) {
       const el = pinEl(p);
       r = { el, mk: mark(el, [p.lng, p.lat]), a: p, n: 0 };
-      if (RM) {} else if (dropQ) { dropQ.push(r); el.classList.add('wait'); } // motion only on creation: queued to drop while a place is first filling in
+      if (RM) {} else if (dropQ) { dropQ.push(r); el.classList.add('wait'); }
       else {
         const from = was.get(id), cls = from ? 'split' : changed ? 'pop' : '';
         if (from) slide(el, l.to(from.mk.ll), q);
-        el.classList.add('wait'); // never an empty pin: it comes in with its picture
+        el.classList.add('wait'); // comes in with its picture, never empty
         imageIn(el).then(() => { el.classList.remove('wait'); if (cls) el.classList.add(cls); });
       }
       wire(el, r);
@@ -1334,7 +1315,7 @@ function render(settled) {
     r.el.classList.toggle('hot', g.m.some(isHot));
     r.el.classList.toggle('open', n === 1 && String(p.l.id) === openId);
   }
-  // the keyboard follows the listing to the pin that now stands for it, else stays on the map
+  // the keyboard follows the listing to the pin that now stands for it
   if (lost != null) (markers.get(G.holder.get(lost)?.a.id)?.el || $('#map')).focus({ preventScroll: true });
 }
 function wire(el, r) {
@@ -1343,12 +1324,12 @@ function wire(el, r) {
       if (e.target !== el.firstChild || e.pseudoElement) return;
       if (e.animationName === 'press') el.classList.remove('press'); else if (e.animationName !== 'squash') el.classList.remove('drop', 'pop', 'split');
     });
-    el.addEventListener('pointerdown', () => el.classList.add('press')); // every pin answers the touch-down with a press, before the tap
+    el.addEventListener('pointerdown', () => el.classList.add('press'));
   }
-  // a group waits for its press before the camera moves
+  // a group shows its press before the camera moves
   const fire = () => { if (RM || r.n <= 10) return r.tap(); setTimeout(() => r.tap(), 120); };
   cardOn(el, r);
-  // the pin moves along under a drag, so letting go still makes a click: only a press that stayed put counts
+  // the pin moves with a drag, so letting go still makes a click: count only a press that stayed put
   let at = null;
   el.addEventListener('pointerdown', e => at = [e.clientX, e.clientY]);
   el.addEventListener('click', e => { e.stopPropagation(); if (!at || !e.detail || Math.hypot(e.clientX - at[0], e.clientY - at[1]) < 8) fire(); });
@@ -1356,30 +1337,30 @@ function wire(el, r) {
   el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); if (!RM) el.classList.add('press'); fire(); } });
 }
 
-// a group's closer breakdown so people need not zoom in: hover, keyboard focus, or a touch held 450 ms (a quick tap still opens it)
+// What is in a group, without zooming: on hover, on keyboard focus, or after a touch held for 450 ms.
 const TIERS = [['live', 'Live events'], ['rec', 'Recreation'], ['act', 'Activities'], ['hi', 'Highlighted']];
 let cardHold = 0, cardHeld = false;
 function cardOn(el, rec) {
   const show = () => { if (rec.n > 1) showCard(el, rec.m); };
   el.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') show(); });
-  el.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') hideCard(); }); // a held card stays to be read, until the next press
+  el.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') hideCard(); });
   el.addEventListener('focus', () => { if (el.matches(':focus-visible')) show(); });
   el.addEventListener('blur', hideCard);
   el.addEventListener('pointerdown', e => { cardHeld = false; if (e.pointerType === 'touch' && rec.n > 1) cardHold = setTimeout(() => { cardHeld = true; show(); }, 450); });
-  for (const t of ['pointerup', 'pointercancel']) el.addEventListener(t, () => clearTimeout(cardHold)); // a quick tap never pops the card later
-  // a held touch only reads the card: its release is not a tap, and no long-press menu
+  for (const t of ['pointerup', 'pointercancel']) el.addEventListener(t, () => clearTimeout(cardHold)); // a quick tap must not open the card later
+  // a held touch only reads the card, so letting go is not a tap
   el.addEventListener('click', e => { if (cardHeld) { cardHeld = false; e.stopImmediatePropagation(); } }, true);
   el.addEventListener('contextmenu', e => { if (cardHeld) e.preventDefault(); });
 }
-// only the pin showing the card points to it, so a screen reader never reads one group's breakdown on another
+// only this pin points to the card, so a screen reader never reads it on another
 function hideCard() { clearTimeout(cardHold); $('#gcard').hidden = true; const d = document.querySelector('[aria-describedby="gcard"]'); if (d) d.removeAttribute('aria-describedby'); }
-document.addEventListener('pointerdown', hideCard, true); // capture: before a group's own press starts a fresh hold
+document.addEventListener('pointerdown', hideCard, true); // runs first, before a group's own press starts a new hold
 function showCard(el, ms) {
   const card = $('#gcard'), row = (cls, ...xs) => { const r = make('p', cls); r.append(...xs); return r; }, sec = rows => { const d = make('div', 'sec'); d.append(...rows); return d; };
   const parts = [row('gt', ms.length + ' things here')];
   parts.push(sec(TIERS.map(([t, label]) => [t, label, ms.filter(p => p.tier === t).length]).filter(x => x[2]).map(([t, label, n]) => {
     const sw = make('span', 'sw'); sw.style.background = COL[t]; return row(null, sw, make('span', null, label), make('b', null, String(n))); })));
-  // categories: each pin's first one in the filter lists, with the icon of a pin that has it
+  // the icon comes from a pin that has the category
   const cats = new Map();
   for (const p of ms) {
     const c = (Array.isArray(p.l.piles) ? p.l.piles : []).find(c => c !== 'free' && CATS[p.kind].some(x => x[0] === c));
@@ -1394,7 +1375,7 @@ function showCard(el, ms) {
   card.replaceChildren(...parts);
   card.hidden = false;
   el.setAttribute('aria-describedby', 'gcard');
-  // beside the pin, flipped near the edge; where neither side fits (phones), above it or else below, always inside the map and under the toolbar
+  // beside the pin, or above or below it where neither side fits, always inside the map and under the toolbar
   const s = $('#stage').getBoundingClientRect(), r = el.getBoundingClientRect(), W = card.offsetWidth, H = card.offsetHeight;
   const top0 = $('#tools').getBoundingClientRect().bottom - s.top + 8, dx = r.left + r.width / 2 - s.left, dy = r.top + r.height * .444 - s.top;
   let x = r.right - s.left + 8, y = Math.min(Math.max(dy - 28, top0), s.height - H - 8);
@@ -1403,17 +1384,17 @@ function showCard(el, ms) {
   const ox = dx - x, oy = dy - y;
   card.style.cssText = 'left:' + x + 'px;top:' + y + 'px;' + openAt(ox, oy, W, H);
 }
-// the open circle's centre (ox, oy, from the box's corner, may lie outside it), its start at the box's nearest point and its end past the farthest corner
+// where the circle starts, and how far it must open to pass the farthest corner
 const openAt = (ox, oy, W, H) => '--o:' + ox + 'px ' + oy + 'px;--o0:' + Math.hypot(Math.max(0, -ox, ox - W), Math.max(0, -oy, oy - H)) +
   'px;--or:' + (Math.hypot(Math.max(Math.abs(ox), Math.abs(W - ox)), Math.max(Math.abs(oy), Math.abs(H - oy))) + 32) + 'px';
 
-// a pin taken away lifts off instead of vanishing; inert meanwhile so it cannot be tapped or tabbed to
+// cannot be tapped or tabbed to while it lifts off
 const leave = (r, cls = 'gone', ms = 200) => { if (RM) return r.mk.remove(); r.el.classList.remove('drop', 'pop', 'split', 'press'); r.el.classList.add(cls); r.el.inert = true; setTimeout(() => r.mk.remove(), ms); };
 
-// markers made while a place first fills in (page load, or behind the cover); null once they have dropped
+// null once the first pins have dropped
 let dropQ = RM ? null : [];
-// embedded, the first rain waits until the visitor can see it: half the map on screen, and the site's opening done (it posts twoday:land)
-// or the map half in view for 1.5 s, whichever comes first
+// In a frame the first pins wait until half the map is on screen and the site's opening is done.
+// After 1.5 s in view they drop anyway.
 let held = EMBED && !RM, heldDrop = false;
 if (held) {
   let seen = false, told = !!window.LANDED, t = 0;
@@ -1423,27 +1404,27 @@ if (held) {
   if (window.IntersectionObserver) new IntersectionObserver(es => look(es[0].intersectionRatio >= .5), { threshold: .5 }).observe(document.body);
   else look(true);
 }
-// the rain: they land in a wave out from the map centre, --d-rain (760 ms) each, the farthest starting at 800 ms, so all are down by 1560 ms
+// They land in a wave out from the middle, and all are down after 1560 ms.
 function drop() {
   if (held) return void (heldDrop = true);
   const q = dropQ;
   dropQ = null;
   if (!q) return;
-  // the wave waits for its pictures, at most 1.5 s, so no pin falls empty
+  // waits for the pictures, at most 1.5 s, so no pin falls empty
   Promise.race([Promise.all(q.map(r => imageIn(r.el))), sleep(1500)]).then(() => {
     const l = lens(), live = q.filter(r => r.el.isConnected);
     const ds = live.map(r => { const p = l.to(r.mk.ll); return Math.hypot(p.x - l.W / 2, p.y - l.H / 2 - lift()); }), far = Math.max(1, ...ds);
     live.forEach((r, i) => { r.el.style.setProperty('--d', Math.round(ds[i] / far * 800) + 'ms'); r.el.classList.replace('wait', 'drop'); });
   });
 }
-// pins shown with no cover over them (a short hop that cleared nothing): the drop waits for the base map to settle, at most 1.2 s
+// no cover to hide the map settling, so the drop waits for it, at most 1.2 s
 const dropWhenReady = () => { if (!dropQ) return; if (!moving) return drop(); google.maps.event.addListenerOnce(map, 'idle', drop); setTimeout(drop, 1200); };
 
-// focus goes back to what opened something, or to the map once that is gone or hidden
+// focus goes back to what opened something, or to the map if that is gone
 const refocus = el => (el && el !== document.body && el.getClientRects().length ? el : $('#map')).focus({ preventScroll: true });
 const extent = ms => { const a = ms.map(p => p.lat), o = ms.map(p => p.lng); return [Math.min(...o), Math.min(...a), Math.max(...o), Math.max(...a)]; };
 const sameSpot = ms => { const [w, s, e, n] = extent(ms); return e - w < .0005 && n - s < .0005; }; // no zoom will part them
-// a group too big for a list: zoom to what it stands for, always at least one step closer
+// too many for a list: zoom in, always at least one step
 function fitTo(ms) {
   const [w, s, e, n] = extent(ms), [x0, y1] = proj(w, s, 256), [x1, y0] = proj(e, n, 256), l = lens(), z = map.getZoom();
   const fit = Math.log2(Math.min((l.W - 120) / (x1 - x0), (l.H - 2 * lift() - 160) / (y1 - y0)));
@@ -1460,14 +1441,14 @@ function refresh() {
   $('#stage').classList.toggle('loading', !C);
   if (!C) {
     cnt.textContent = 'Loading pins';
-    if (!RM && !dropQ) dropQ = []; // the pins of a fresh read rain (Try again has no cover to queue them)
+    if (!RM && !dropQ) dropQ = []; // Try again has no cover, so its pins still need to be queued
     $('#pulse').style.marginTop = lift() - 44 + 'px';
   }
   else if (C.note) {
     cnt.textContent = C.note;
     if (C.retry) { const b = make('button', null, 'Try again'); b.type = 'button'; b.onclick = () => place(here, 'retry'); cnt.append(b); }
   }
-  else if (n) cnt.textContent = [ev && some(ev, 'event') + ' ' + when, n > ev && some(n - ev, 'place') + ' to go'].filter(Boolean).join(', '); // places have no date, so only events carry the day
+  else if (n) cnt.textContent = [ev && some(ev, 'event') + ' ' + when, n > ev && some(n - ev, 'place') + ' to go'].filter(Boolean).join(', '); // places have no date
   else if (!C.pins.some(p => !p.past && matches(p, Object.assign(freshState(), { T: st.T, T1: st.T1, until: st.until })))) cnt.textContent = 'Nothing on the map near here yet.';
   else {
     cnt.textContent = 'Nothing matches that yet.';
@@ -1489,7 +1470,7 @@ function syncControls() {
   for (const b of document.querySelectorAll('#days button')) b.setAttribute('aria-pressed', b.dataset.d === st.day);
   slides.forEach(f => f());
 }
-// the sliding thumb for a group of pressed buttons (CSS .slide, .thumb); returns the function that moves it to the pressed one
+// returns the function that slides the thumb to the pressed button
 const slides = [];
 function thumb(g) {
   const t = make('div', 'thumb');
@@ -1507,15 +1488,15 @@ function thumb(g) {
     t.style.clipPath = 'inset(' + y + 'px ' + (g.clientWidth - x - w) + 'px ' + (g.clientHeight - y - h) + 'px ' + x + 'px round 999px)';
     if (snap) { t.offsetWidth; t.style.transition = ''; }
   };
-  // a new width (fonts arriving, a resize, a wrap) moves it without sliding
+  // a new width moves it without sliding
   new ResizeObserver(() => put(true)).observe(g);
   slides.push(() => put());
 }
 
 for (const b of document.querySelectorAll('.tog')) b.onclick = () => {
   const k = b.dataset.k, other = k === 'live' ? 'rec' : 'live';
-  if (k === 'act') return showSignIn(true, b); // a guest gets the sign-in sheet, never a dead toggle
-  if (st.types[k] && !st.types[other]) return; // at least one type stays on
+  if (k === 'act') return showSignIn(true, b); // a guest gets the sign-in sheet, never a button that does nothing
+  if (st.types[k] && !st.types[other]) return;
   st.types[k] = !st.types[k];
   syncControls(); refresh();
 };
@@ -1528,7 +1509,7 @@ function showPanel(k) {
   for (const b of document.querySelectorAll('.chev')) b.setAttribute('aria-expanded', b.dataset.k === k);
   const panel = $('#panel'), from = document.querySelector('.chev[data-k="' + k + '"]').getBoundingClientRect();
   panel.hidden = false;
-  panel.style.setProperty('--o', (from.left + from.width / 2 - panel.getBoundingClientRect().left) + 'px 0'); // opens from its Filter button
+  panel.style.setProperty('--o', (from.left + from.width / 2 - panel.getBoundingClientRect().left) + 'px 0');
   renderPanel();
   $('#panel input').focus();
 }
@@ -1545,7 +1526,7 @@ function renderPanel() {
   const k = openPanel, panel = $('#panel'), focusId = document.activeElement && panel.contains(document.activeElement) ? document.activeElement.id : null;
   const cats = st.cats[k], label = k === 'live' ? 'Live Events' : 'Recreation';
   const head = make('div', 'ph'), x = make('button', 'px', '\u00d7');
-  x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.onclick = () => closePanel(true); // shown only where the panel is a sheet
+  x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.onclick = () => closePanel(true); // only where the panel is a sheet
   head.append(make('h2', null, 'Categories'), x);
   panel.replaceChildren(head);
   panel.setAttribute('aria-label', label + ' categories');
@@ -1555,7 +1536,7 @@ function renderPanel() {
     lab.append(inp, document.createTextNode(text));
     return lab;
   };
-  // had: whether this type had any category before the change, which is what decides the app's type switch
+  // had: whether this type had a category before the change, which decides if the other type is hidden
   const changed = had => {
     const hid = autoTypes(st, k, had);
     if (hid) toast('Showing ' + label + ' only. Tap ' + (hid === 'rec' ? 'Recreation' : 'Live Events') + ' to bring it back.');
@@ -1573,7 +1554,7 @@ function renderPanel() {
       changed(had);
     });
     if (!subs) { panel.append(lab); continue; }
-    // music's subcategories are matched against the pin's genres, every other one against subcats (mobile-app.md 2.2)
+    // music's subcategories are genres, which the API keeps in a field of their own
     const music = k === 'live' && c === 'music', set = () => music ? st.genres : st.subs[k][c] || (st.subs[k][c] = new Set());
     const open = expanded.has(key), n = (music ? st.genres : st.subs[k][c] || new Set()).size, row = make('div', 'cat'), more = make('button', 'subtog');
     more.type = 'button'; more.id = 'f-m-' + k + '-' + c;
@@ -1601,7 +1582,7 @@ function renderPanel() {
 }
 
 // ---------- details page ----------
-// category and subcategory names for the tags, in the app's labels
+// the app's names for the tags
 function catLabels(p) {
   const l = p.l, out = [], subcats = l.subcats && !Array.isArray(l.subcats) ? l.subcats : {};
   for (const c of Array.isArray(l.piles) ? l.piles : []) {
@@ -1612,8 +1593,8 @@ function catLabels(p) {
   }
   return out;
 }
-// Google sourced rating and count, kept in this one place. On for the preview because Lucas asked to see reviews;
-// set false before public launch unless he clears it (Google's terms on showing Places content off a Google map, licensing.md)
+// Google's rating and count. Check Google's terms on showing these beside other content
+// before the public launch, and set this to false if they do not allow it.
 const SHOW_RATINGS = true;
 function ratingText(p) {
   const l = p.l, n = Number(l.user_ratings_total ?? l.reviews);
@@ -1625,7 +1606,7 @@ const whenText = l => {
   const day = d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
   return tbd(l) ? day + ', time to be announced' : day + ' at ' + new Date(at(l.start_date, l.start_time)).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 };
-// every outbound pin link says what kind it is, for tracking (builder 3 reads data-link)
+// tracking reads the kind of link from data-link
 const tagLink = (a, site) => { a.dataset.link = linkKind(a.href, site); return a; };
 function linkBtn(text, href, main, icon) {
   const a = make('a', 'btn' + (main ? ' main' : ''));
@@ -1634,7 +1615,7 @@ function linkBtn(text, href, main, icon) {
   return a;
 }
 function storeLinks(box) { for (const [name, url] of APPS) box.append(linkBtn(name, url)); }
-// a photo that removes itself (or its button) when it fails or is a 1px placeholder, so a broken image icon never shows
+// removes itself when it fails or is a 1px stand-in, so no broken picture shows
 function photo(src, lazy, gone) {
   const i = make('img');
   i.alt = ''; i.decoding = 'async'; i.referrerPolicy = 'no-referrer';
@@ -1645,7 +1626,7 @@ function photo(src, lazy, gone) {
   return i;
 }
 
-// history: each step the page adds (a list, a pin) is one browser history entry, so Back undoes it; state.td counts the steps
+// Each step (a list, a pin) is one browser history entry, so Back undoes it. state.td counts the steps.
 let lastList = null, keepView = null;
 const steps = () => (history.state && history.state.td) || 0;
 const nav = (push, hash, state) => { try { history[push ? 'pushState' : 'replaceState'](state, '', hash || location.pathname + location.search); } catch (e) {} };
@@ -1655,7 +1636,7 @@ function showPage(label, toList, build, ll) {
   const pg = $('#detail'), b = make('button', 'pill back'), was = pageOpen();
   if (!was) lastFocus = document.activeElement;
   hideAsk();
-  pg.classList.remove('out'); pg.inert = false; // reopened while it was still closing
+  pg.classList.remove('out'); pg.inert = false; // opened again while it was still closing
   b.type = 'button';
   b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
   b.append(toList ? 'Back to list' : 'Back to map');
@@ -1670,17 +1651,17 @@ function showPage(label, toList, build, ll) {
   pg.scrollTop = 0;
   b.focus({ preventScroll: true });
 }
-// the circle's centre is the pin's dot (about 24px above its tip), even outside the side panel; it starts at the panel's nearest point and ends at its farthest corner
+// the circle starts at the pin's dot, or at the panel's nearest point when the dot is outside it
 let pageLL = null;
 function aimPage() {
   const pg = $('#detail'), r = pg.getBoundingClientRect(), m = $('#map').getBoundingClientRect(), q = project(pageLL);
   const x = q.x + m.left - r.left, y = q.y + m.top - 24 - r.top;
   pg.style.setProperty('--co', x + 'px ' + y + 'px');
   const c0 = Math.hypot(Math.max(0, -x, x - r.width), Math.max(0, -y, y - r.height));
-  pg.style.setProperty('--c0', (c0 && c0 + 24) + 'px'); // 0 when the dot is inside, as on phones; outside (the side panel) a 24px bud shows on the first frame
+  pg.style.setProperty('--c0', (c0 && c0 + 24) + 'px'); // 0 when the dot is inside; outside, a small circle shows on the first frame
   pg.style.setProperty('--cr', Math.hypot(Math.max(x, r.width - x), Math.max(y, r.height - y)) + 'px');
 }
-// a person closing the page walks history back to where they opened it; the map stays where they left it
+// walks history back to where the page was opened; the map stays where it is
 const pageOpen = () => !$('#detail').hidden && !$('#detail').classList.contains('out');
 function closeAll() {
   if (!pageOpen()) return;
@@ -1689,55 +1670,56 @@ function closeAll() {
   keepView = true;
   history.go(-n); // popstate closes the page
 }
-// closes without walking history (a filter or a new place took the pin away, or history already moved)
+// for when a filter or a new place took the pin away, or history has already moved
 function closePage() {
   const pg = $('#detail');
   if (!pageOpen()) return;
   if (hashPin(location.hash) != null || steps()) nav(false, withPin(location.hash, null), null);
   const had = pg.contains(document.activeElement);
   openId = null; render();
-  // the open played backwards in 240 ms, then hidden; inert meanwhile, so focus and taps go to the map
+  // focus and taps go to the map while it closes
   if (RM) hidePage(); else { aimPage(); pg.classList.add('out'); pg.inert = true; setTimeout(() => { if (pg.classList.contains('out')) hidePage(); }, 240); }
   if (had) refocus(lastFocus);
 }
 function hidePage() {
   const pg = $('#detail');
   pg.classList.remove('out'); pg.inert = false; pg.hidden = true;
-  if (askHeld) { askHeld = false; showAsk(); } // the first tap prompt waited for the page to close
+  if (askHeld) { askHeld = false; showAsk(); } // the sign-in prompt waited for the page to close
 }
 addEventListener('popstate', () => {
   const id = hashPin(location.hash), p = id != null && shown.find(x => String(x.l.id) === id);
   if (p) openDetail(p, 'restore');
   else if (history.state && history.state.list && lastList) openList(lastList, 'restore');
   else closePage();
-  // a list shares the map entry's URL, so walking back from it fires no hashchange; drop keepView after any that does fire
+  // a list has the map's address, so leaving it fires no hashchange
   if (keepView) setTimeout(() => keepView = null);
 });
-// an older entry holds an older view: the browser's Back goes to it, closing the page leaves the map where the person left it
+// Back returns to the older view, but closing the page leaves the map where it is
 addEventListener('hashchange', () => {
   const v = hashView(location.hash);
   if (keepView) { keepView = null; saveView(); } else if (v) { stopFlight(); moveTo(v.lng, v.lat, v.zoom); }
 });
 const saveView = () => nav(false, withView(location.hash, view()), history.state);
 
-// the one entry point for "a pin's details opened" (tracking hooks in here). how: undefined from the map, 'list' from a list, 'restore' when the URL already says it
+// Every details page opens through here. how is undefined from the map, 'list' from a list,
+// and 'restore' when the address already names the pin.
 function openDetail(p, how) {
   const l = p.l, name = l.display_name || l.name || 'Untitled', open = pageOpen();
   const toList = how === 'list' || (how === 'restore' && steps() > 1 && !!lastList);
   if (how !== 'restore') { const push = how === 'list' || !open; nav(push, withPin(location.hash, l.id), { td: push ? steps() + 1 : steps() || 1 }); }
   openId = String(l.id);
-  if (how !== 'restore') track(pinRow(p, 'tap')); // a tap on one pin, or picking it from a list; a stack or group tap is not a pin tap
+  if (how !== 'restore') track(pinRow(p, 'tap')); // one pin or a pick from a list; a tap on a group is not counted
   track(pinRow(p, 'details'));
   const links = linkList(l.links), site = safeUrl(l.website), pics = photoList(l.images), col = pinColor(p);
   const main = p.kind === 'live' ? links[0] || safeUrl(l.ticket_url) || site : site, guest = !!main && GUEST.test(main);
   showPage(name, toList, pg => {
-    // hero: a block in the pin's colour with the 3D emoji, which is what stays when there is no photo or it fails
+    // the emoji on the pin's colour is what stays when there is no photo
     const hero = make('div', 'hero');
     hero.style.background = col;
     const mark = make('div', 'mark');
     mark.append(markEl(p, 140));
     hero.append(mark);
-    // the app's badges: FREE ENTRY for one of our guest lists, else TOP PICK for a promoted pin
+    // the app's badges: ours is a free guest list, the other a promoted listing
     if (guest || p.promo) hero.append(make('span', 'badge', guest ? 'Free entry' : 'Top pick'));
     const show = (src, lazy) => hero.insertBefore(photo(src, lazy), hero.querySelector('.badge'));
     if (pics[0]) show(pics[0]);
@@ -1772,12 +1754,12 @@ function openDetail(p, how) {
     for (const [t, sub] of catLabels(p)) tags.append(make('span', sub ? 'tag sub' : 'tag', t));
     if (tags.childElementCount) body.append(tags);
 
-    // one main action, the app's rule (mobile-app.md 1.3 and 1.4), then Directions
+    // the app shows one main action, then Directions
     const acts = make('div', 'acts');
     if (main) acts.append(tagLink(linkBtn(p.kind === 'rec' ? 'Visit Website' : guest ? 'Guest List' : l.is_free === true ? 'More Info' : 'Find Tickets',
       main, true, p.kind === 'live' ? './assets/icon-03.svg' : null), site));
     acts.append(tagLink(linkBtn('Directions', 'https://www.google.com/maps/dir/?api=1&destination=' + parseFloat(l.latitude) + ',' + parseFloat(l.longitude), !main, './assets/icon-07.svg'), site));
-    // shortcut: on Wix the embed has no page URL of its own to share, so no Share there (same as the full screen button); add it once the map has its own Wix page
+    // shortcut: built into Wix the map has no page of its own to share, so there is no Share there
     if (!window.BRIDGE) { const sh = make('button', 'btn', 'Share'); sh.type = 'button'; sh.onclick = () => sharePin(p, name); acts.append(sh); }
     body.append(acts);
 
@@ -1819,7 +1801,7 @@ function openDetail(p, how) {
     body.append(app);
     pg.append(body);
   }, [p.lng, p.lat]);
-  // long descriptions start clamped; the control appears only when something is actually cut off
+  // the button appears only when something is cut off
   const about = $('#about');
   if (about && about.scrollHeight > about.clientHeight + 2) {
     const b = make('button', 'textbtn', 'Read more');
@@ -1827,14 +1809,14 @@ function openDetail(p, how) {
     b.onclick = () => { const cut = about.classList.toggle('clamp'); b.textContent = cut ? 'Read more' : 'Show less'; b.setAttribute('aria-expanded', !cut); };
     about.after(b);
   } else if (about) about.classList.remove('clamp');
-  // wide screens: a pin the side panel would cover slides into the map left beside it, so its open state stays in view
+  // on wide screens the panel can cover the pin, so the map slides until it shows
   const { W, H, to, from } = lens(), { x } = to([p.lng, p.lat]);
   if (SIDE.matches && x > W - 440) go({ center: from(W / 2 + x - (W - 424) / 2, H / 2 + lift()) }, null, 420);
   render();
 }
 
-// a friend opens the shared link in any browser, no account: this page's own address (embedded or not, never the landing page around it)
-// with the pin and a view centred on it in the hash, so the same details open; never the sharer's own view, which after Locate me is where they are
+// The link opens the pin with the view centred on it, never the sharer's own view:
+// after Locate me that is where they are.
 function sharePin(p, name) {
   const url = location.origin + location.pathname + location.search + withPin(withView('', { zoom: Math.max(map.getZoom(), 14), lat: p.lat, lng: p.lng }), p.l.id);
   track(pinRow(p, 'share'));
@@ -1844,7 +1826,7 @@ function sharePin(p, name) {
   else copy();
 }
 
-// a stack of pins at one spot opens as a list in the same page; picking one goes to its details, with a way back to the list
+// pins on one spot open as a list, with a way back to it from each
 function openList(members, how) {
   const open = pageOpen();
   lastList = members; openId = null;
@@ -1866,11 +1848,12 @@ function openList(members, how) {
   render();
 }
 
-// ---------- places: reading pins anywhere, search, the cover, locate ----------
-const cells = {};          // 0.1 degree cell -> live answer, so panning back costs nothing
-const warmed = new Set();  // cells already asked to warm up once
+// ---------- places: reading pins, search, the cover, Locate me ----------
+const cells = {};          // so moving back to an area costs nothing
+const warmed = new Set();
 let here = null, seq = 0, liveOff = 0;
-// a tab left open re-reads an answer past 10 minutes in the background, never while a page is open, offline or another read runs; a failure keeps the map
+// A tab left open reads again after 10 minutes, but never while a page is open, offline or another read runs.
+// If it fails, the map stays as it is.
 let settled = 0, rechecking = false;
 async function recheck() {
   if (!here || !C || C.retry || pageOpen()) return;
@@ -1881,31 +1864,33 @@ async function recheck() {
   try {
     const D = prepare(await (byCity ? loadCity(c) : readLive(t.lat, t.lng, () => my === seq, true, true)), zoneAt(t.lat, t.lng));
     if (byCity) cache[c] = D; else { D.src = 'live'; cells[k] = D; }
-    if (my === seq && !pageOpen()) show(D); // a page opened meanwhile: the answer is stored and the next check reads again
+    if (my === seq && !pageOpen()) show(D); // a page opened meanwhile: the answer is kept and the next check reads again
   } catch (e) {} finally { rechecking = false; }
 }
 document.addEventListener('visibilitychange', recheck);
 setInterval(recheck, 60e3);
-addEventListener('online', () => C && C.retry && here ? place(here, 'retry') : recheck()); // back online: a failed map asks again, a good one rechecks
+addEventListener('online', () => C && C.retry && here ? place(here, 'retry') : recheck()); // back online: a failed map asks again, a good one checks its age
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-// home-data per web-contract.md: retry "Refreshing nearby data" at 2, 4 and 8 s; a network or CORS failure is never retried in a loop
+// "Refreshing nearby data" means the server is still working, so ask again after 2, 4 and 8 s.
+// A network failure is never retried in a loop.
 async function readLive(lat, lng, alive, force, bg) {
-  // on Wix the map runs on Wix's own embed host, which the API will never allow, so the page code answers instead:
-  // near the four cities by city (place() asks), anywhere else by the 0.1 degree cell, which the Wix backend reads server side
+  // The API refuses Wix's address, so there the page around the map answers:
+  // by city for the four it knows, by position anywhere else.
   if (window.BRIDGE) { if (nearestCity(lat, lng, WIX_CITIES)[1] <= 100) throw 'off'; return loadCity(cell(lat, lng)); }
-  if (!force && Date.now() < liveOff) throw 'off'; // a pan waits out a network failure; a tap, search or Try again asks again
+  if (!force && Date.now() < liveOff) throw 'off'; // moving the map waits after a network failure; a tap, a search or Try again asks at once
   for (const wait of [2000, 4000, 8000, 0]) {
     let j;
-    try { j = await homeData(lat, lng); } catch (e) { if (e instanceof TypeError && !bg) liveOff = Date.now() + 300e3; throw e; } // a background read never pauses pans
-    if (j && j.status !== false && j.data && Array.isArray(j.data.listings)) { liveOff = 0; return { listings: j.data.listings, generated_at: j.generated_at }; } // reachable again: pans read live again
+    try { j = await homeData(lat, lng); } catch (e) { if (e instanceof TypeError && !bg) liveOff = Date.now() + 300e3; throw e; } // a background read never stops the map from reading as it moves
+    if (j && j.status !== false && j.data && Array.isArray(j.data.listings)) { liveOff = 0; return { listings: j.data.listings, generated_at: j.generated_at }; }
     if (!(j && /refreshing/i.test(j.message)) || !wait) throw j && /refreshing/i.test(j.message) ? 'refreshing' : 'bad';
     await sleep(wait);
     if (!alive()) throw 'left';
   }
 }
 
-// t: { lat, lng, name (a real place name or none), city (a shortcut key or none) }; how: 'start', 'jump', 'pan' or 'retry'
+// t is { lat, lng, name, city }: name only for a real place, city only for a shortcut.
+// how is 'start', 'jump', 'pan' or 'retry'.
 async function place(t, how, zoom) {
   const my = ++seq, k = cell(t.lat, t.lng), alive = () => my === seq;
   if (old(cells[k])) delete cells[k];
@@ -1914,16 +1899,16 @@ async function place(t, how, zoom) {
   if (how === 'jump' && pendingPin != null) { pendingPin = null; nav(false, withPin(location.hash, null), null); } // a shared pin that never loaded goes quietly
   if (how !== 'pan') closePage();
   const arrived = how === 'jump' ? travel(t, zoom) : how === 'start' ? firstCover(t) : () => {};
-  if (!cells[k] && (how === 'retry' || !$('#cover').hidden)) { C = null; $('#snap').textContent = ''; refresh(); } // far moves and Try again only: a short hop keeps its pins until the new ones land
+  if (!cells[k] && (how === 'retry' || !$('#cover').hidden)) { C = null; $('#snap').textContent = ''; refresh(); } // a short hop keeps its pins until the new ones land
   let D = cells[k], why = null;
   if (!D) try { D = cells[k] = prepare(await readLive(t.lat, t.lng, alive, how !== 'pan'), zoneAt(t.lat, t.lng)); D.src = 'live'; } catch (e) { why = e; }
   if (!alive()) return;
-  if (!D && window.BRIDGE) { // on the Wix page, near the four cities the page code reads by city name
+  if (!D && window.BRIDGE) {
     const [c, d] = nearestCity(t.lat, t.lng, WIX_CITIES);
     if (d <= 100) try {
       if (!cache[c] || old(cache[c])) { const early = c === CITY0 && FIRST; FIRST = null; cache[c] = prepare(await (early || loadCity(c)), CITIES[c][3]); } // the early answer is used once
       D = cache[c];
-    } catch (e) {} // a failed read is asked fresh next time
+    } catch (e) {} // a failed read is asked again next time
     if (!alive()) return;
   }
   if (!D) { // never old pins: an empty map that says why, with a way to ask again
@@ -1936,7 +1921,8 @@ async function place(t, how, zoom) {
   settled = my;
   show(D);
   arrived();
-  // a thin area gets one warm-up and one re-read a minute later (web-contract.md); only with a real place name, never coordinates
+  // Few listings: ask the server to collect more, then read again a minute later.
+  // Only with a real place name, never a position.
   if (D.src === 'live' && t.name && !warmed.has(k) && D.pins.filter(p => p.kind === 'live').length < 10) {
     warmed.add(k);
     fetch(API + 'warm-city', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
@@ -1950,13 +1936,13 @@ async function place(t, how, zoom) {
 function show(D) {
   if (D === C) return;
   C = D;
-  const ref = cityNow(C.zone, C.ref); // today is the city's today
+  const ref = cityNow(C.zone, C.ref); // the city's today, not the viewer's
   st.T = localDay(ref); st.T1 = localDay(new Date(ref).setDate(new Date(ref).getDate() + 1)); st.until = ref + 48 * 3600e3;
   const when = isFinite(C.gen) ? new Date(C.gen).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
   $('#snap').textContent = when && 'Updated ' + when;
   refresh();
   if ($('#cover').hidden) dropWhenReady(); // behind the cover they wait for it to lift
-  // a reload or a shared link reopens the pin its URL names, once its pins are in
+  // opens the pin named in the address once its pins are in
   if (pendingPin != null && !D.retry) { // a failed read keeps it, so Try again can still open it
     const p = shown.find(x => String(x.l.id) === pendingPin);
     pendingPin = null;
@@ -1965,7 +1951,7 @@ function show(D) {
   }
 }
 
-// the cover lifts once the map has settled with its tiles (settled) and the pins are shown (arrived); the pins queued behind it drop as it goes
+// lifts once the map has its tiles (settled) and the pins are in (arrived)
 let coverSeq = 0;
 function coverUp(text) {
   const cov = $('#cover'), my = ++coverSeq;
@@ -1983,19 +1969,19 @@ function coverUp(text) {
   setTimeout(open, 8000); // never let the cover stick
   return { my, settled: () => { idle = true; if (pins) open(); }, arrived: () => { pins = true; if (idle) open(); } };
 }
-// first load: the cover is up from the first frame (not hidden in the markup) until tiles and pins are in
+// the cover is up from the first frame
 function firstCover(t) {
   const c = coverUp(t.name ? 'Heading to ' + t.name : 'Loading the map');
   tilesIn ? c.settled() : whenTiles(c.settled);
   return c.arrived;
 }
-// far moves get the cover and a jump (a long flight is what loads the tiles as squares); hops inside the view just fly
+// far moves jump under the cover, because a long flight loads the tiles in squares
 function travel(t, zoom) {
   const to = [t.lng, t.lat], l = lens(), q = l.to(to);
   stopFlight();
   if (q.x > 0 && q.y > 0 && q.x < l.W && q.y < l.H) {
     ++coverSeq; $('#cover').hidden = true;
-    // an earlier far move may have cleared the pins and left the queue open: they drop once they are in, never pop
+    // a far move before this may have left the queue open, so its pins still drop
     go({ center: to, zoom }); return dropWhenReady;
   }
   const c = coverUp('Heading to ' + (t.name || 'your location'));
@@ -2010,8 +1996,8 @@ $('#cover svg').innerHTML = '<path d="' + RING + DOT + '"/>';
 
 thumb($('#days'));
 
-// shortcut: Photon is a free public service with no uptime promise and throttles heavy use; move to a keyed geocoder (research recommends Stadia Starter) before public launch.
-// it fails as 'timeout' (no answer in 6 s), 'busy' (throttled), 'offline' or 'down'; one a newer search or a pick cut short fails as 'stale' and says nothing
+// shortcut: Photon is a free public service with no promise to stay up. Move to a paid one before the public launch.
+// Fails as 'timeout', 'busy', 'offline' or 'down'. 'stale' means a newer search replaced it, and says nothing.
 let geoAbort = null;
 async function geocode(text) {
   if (geoAbort) geoAbort.abort();
@@ -2029,10 +2015,10 @@ async function geocode(text) {
 const SEARCH_FAIL = { timeout: 'Search is taking too long to answer.', busy: 'Search is busy right now.', down: 'Search is not answering right now.',
   offline: 'You are offline, so search cannot look up new places.' };
 
-// the search combobox: type 2+ letters, arrows move, Enter picks, Escape closes
+// Search
 const q = $('#q'), sugg = $('#sugg');
-if (innerWidth < 380) q.placeholder = innerWidth < 360 ? 'Search' : 'Search a city'; // narrow phones and the embed: the whole line fits beside the logo
-let results = [], active = -1, qT = 0, picked = null, goFirst = false, failed = null; // goFirst: Enter came before the answer did; failed: the text whose search failed
+if (innerWidth < 380) q.placeholder = innerWidth < 360 ? 'Search' : 'Search a city'; // fits beside the logo on narrow phones
+let results = [], active = -1, qT = 0, picked = null, goFirst = false, failed = null; // goFirst: Enter came before the answer. failed: the text whose search failed.
 function showDrop(list, msg, hint) {
   results = list; active = -1;
   sugg.replaceChildren(...list.map((r, i) => {
@@ -2040,13 +2026,13 @@ function showDrop(list, msg, hint) {
     li.id = 'opt' + i; li.setAttribute('role', 'option'); li.setAttribute('aria-selected', 'false');
     li.append(make('span', 'nm', r.name));
     if (r.detail) li.append(make('span', 'dt', r.detail));
-    li.onpointerdown = e => e.preventDefault(); // keep focus in the field
+    li.onpointerdown = e => e.preventDefault(); // keeps focus in the field
     li.onclick = () => pick(r);
     return li;
   }));
   $('#qmsg').textContent = msg || '';
   $('#qhint').textContent = hint || '';
-  // the field itself says the list opened; what came back is said politely
+  // the field already says that the list opened
   $('#qlive').textContent = msg || (list.length && !list[0].city ? list.length + (list.length === 1 ? ' place' : ' places') + '. Use the arrow keys to choose.' : '');
   sugg.classList.toggle('cities', !!list[0]?.city);
   $('#drop').hidden = !list.length && !msg;
@@ -2059,13 +2045,13 @@ function setActive(i) {
   q.setAttribute('aria-activedescendant', 'opt' + i);
   sugg.children[i].scrollIntoView({ block: 'nearest' });
 }
-// stops a search answer still on its way, so it cannot reopen the list or be picked later
+// so a late answer cannot open the list again
 const stopSearch = () => { clearTimeout(qT); if (geoAbort) geoAbort.abort(); };
 function pick(r) {
   stopSearch(); failed = null;
   q.value = picked = r.name;
   showDrop([]);
-  if (matchMedia('(pointer: coarse)').matches) q.blur(); // lets the phone keyboard drop so the map shows
+  if (matchMedia('(pointer: coarse)').matches) q.blur(); // puts the phone's keyboard away so the map shows
   if (r.area) track(evRow('city_searched', { place: r.area }));
   place({ lat: r.lat, lng: r.lng, name: r.name, city: r.city }, 'jump', r.city ? 13.5 : 12);
 }
@@ -2078,7 +2064,7 @@ if (new URLSearchParams(location.search).get('selftest') === '1') {
   if (got !== 'San Francisco,New York,Los Angeles,Miami,Seattle,Vancouver,Toronto,London / or search any city') throw new Error('selftest failed: an empty search offers ' + got);
   console.log('search list ok');
 }
-// an empty field, or one still naming the last place, offers the cities again
+// a field that still names the last place offers the cities again
 q.onfocus = q.onclick = () => { hideAsk(); if ($('#drop').hidden && (!q.value.trim() || q.value === picked)) { q.select(); showShortcuts(); } };
 q.oninput = () => {
   clearTimeout(qT);
@@ -2087,14 +2073,14 @@ q.oninput = () => {
   if (text.length < 3) { if (geoAbort) geoAbort.abort(); return text ? showDrop([], 'Type at least 3 letters.') : showShortcuts(); }
   qT = setTimeout(() => search(text), 300);
 };
-// no answer, or none yet: the line says so where the answer will be, and the eight cities stay to pick
+// no answer yet: the line says so and the eight cities stay to pick
 async function search(text) {
   const now = () => q.value.trim() === text && document.activeElement === q;
   const slow = setTimeout(() => { if (now()) { $('#qmsg').textContent = $('#qlive').textContent = 'Searching for "' + text + '"'; $('#qhint').textContent = ''; $('#drop').hidden = false; } }, 800);
   try {
     const list = await geocode(text);
     if (!now()) return;
-    failed = null; // it answered, so Enter picks again instead of retrying
+    failed = null; // it answered, so Enter picks again
     if (goFirst && list.length) return pick(list[0]);
     if (list.length) showDrop(list, '', 'Places © OpenStreetMap contributors');
     else showDrop(cityList(), 'No places match "' + text + '". Check the spelling, or pick a city.');
@@ -2107,7 +2093,7 @@ async function search(text) {
 }
 const again = make('button', 'textbtn', 'Try again');
 again.type = 'button';
-again.onpointerdown = e => e.preventDefault(); // keep focus in the field
+again.onpointerdown = e => e.preventDefault(); // keeps focus in the field
 again.onclick = () => { q.focus(); search(failed); };
 again.onblur = e => { if (e.relatedTarget !== q) showDrop([]); };
 q.onkeydown = e => {
@@ -2122,7 +2108,7 @@ q.onblur = e => { if (e.relatedTarget === again) return; stopSearch(); showDrop(
 
 let toastT = 0;
 function toast(text) { $('#toast').textContent = text; clearTimeout(toastT); toastT = setTimeout(() => $('#toast').textContent = '', 4500); }
-// Google's failure box, hidden in the styles; its gm_authFailure hook stays silent for a map that is only watermarked
+// the hook stays silent for a map that is only watermarked, so look for Google's hidden error box too
 const boxed = () => { if ($('#map .dismissButton')) { boxWatch.disconnect(); toast('The map background is not loading properly.'); } };
 const boxWatch = new MutationObserver(boxed);
 boxWatch.observe($('#map'), { childList: true }); boxed();
@@ -2137,10 +2123,10 @@ $('#locate').onclick = () => {
     done('');
     q.value = '';
     place({ lat: pos.coords.latitude, lng: pos.coords.longitude }, 'jump', 14);
-    meAt([pos.coords.longitude, pos.coords.latitude]); // after place(), so behind a cover it joins the rain
+    meAt([pos.coords.longitude, pos.coords.latitude]); // after place(), so behind a cover it drops with the others
   }, e => done(e.code === 1 ? 'Location is off for this page. Search a city instead.' : 'We could not get your location. Search a city instead.'), { timeout: 10000 });
 };
-// the visitor's own pin, in ink: it lands like the others, then one ring opens from its tip (CSS .me, .ring)
+// the visitor's own pin
 let me = null;
 function meAt(ll) {
   if (me) me.remove();
@@ -2153,12 +2139,13 @@ function meAt(ll) {
   if (dropQ) { dropQ.push({ el, mk: me }); el.classList.add('wait'); } else el.classList.add('drop');
 }
 
-// ---------- tracking: web-contract.md "Events sent to our own API (tracking)" ----------
-// off (no queue, no storage, no network) unless TRACK_URL is set or ?debug=track; tracking never breaks the map or shows an error
+// ---------- tracking ----------
+// Off (nothing queued, stored or sent) unless TRACK_URL is set or ?debug=track.
+// It must never break the map or show an error.
 let tq = null, gid = null, tlog = null;
 try {
   if (TRACK_URL) { gid = localStorage.getItem('td_guest'); if (!gid) localStorage.setItem('td_guest', gid = crypto.randomUUID()); }
-  else if (DEBUG_TRACK) gid = crypto.randomUUID(); // throwaway, never stored
+  else if (DEBUG_TRACK) gid = crypto.randomUUID(); // never stored
 } catch (e) { gid = null; } // storage blocked: send nothing rather than count one visitor as many
 if (gid) {
   tq = [];
@@ -2190,13 +2177,13 @@ function flushTrack() {
     if (TRACK_URL) try { fetch(TRACK_URL, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => {}); } catch (e) {}
   }
 }
-// every outbound pin link on the details page carries data-link; click covers mouse, touch and Enter, auxclick the middle button
+// auxclick is the middle button
 for (const t of ['click', 'auxclick']) $('#detail').addEventListener(t, e => {
   const a = e.target.closest('a[data-link]'), p = a && shown.find(x => String(x.l.id) === openId);
   if (p && (t === 'click' || e.button === 1)) track(pinRow(p, a.dataset.link, a.href));
 });
-// a move starts with the first change after a rest and ends when the map settles. by: 'hand' (a drag, the wheel, a pinch, the keys), 'tap' on a group, 'zoom' buttons,
-// or null for a search, a place jump or the page resizing. Only a person's own are counted, at most one per 5 s, the last resting place of each wins.
+// by is 'hand', 'tap' or 'zoom' for a person's own move, and null for a search or a resize.
+// Only a person's moves count, one per 5 s at most.
 let moving = false, by = null, handAt = -1e9, moveLast = 0, moveT = 0, moveRow = null, moveZ = 0;
 const hand = () => handAt = performance.now();
 map.addListener('dragstart', hand);
@@ -2208,7 +2195,7 @@ map.addListener('bounds_changed', () => {
     by = performance.now() - handAt < 600 ? 'hand' : flyBy;
     flyBy = null;
     hideCard();
-    if (by === 'hand' || by === 'tap') hideAsk(); // the prompt steps aside as soon as the person moves on; zooming with the buttons is still looking around the same spot
+    if (by === 'hand' || by === 'tap') hideAsk(); // the prompt goes once the person moves on; zooming is still the same spot
   }
   if (!raf) raf = requestAnimationFrame(render);
 });
@@ -2217,7 +2204,7 @@ map.addListener('idle', () => {
   render(true);
   saveView();
   const v = view();
-  // a pan far enough from the loaded place reads the new area quietly
+  // far enough from the loaded place, the new area is read quietly
   if (here && $('#cover').hidden && km([v.lat, v.lng], [here.lat, here.lng]) > 30) place({ lat: v.lat, lng: v.lng }, 'pan');
   if (!tq || !by) return;
   moveRow = evRow('map_move', { zoom: round1(v.zoom), lat: round1(v.lat), lng: round1(v.lng), kind: Math.abs(v.zoom - moveZ) > .01 ? 'zoom' : 'pan' });
@@ -2225,8 +2212,8 @@ map.addListener('idle', () => {
 });
 map.addListener('click', closeAll);
 
-// ---------- guests: one sign-in sheet, and a one-time prompt on the first map tap ----------
-// web accounts do not exist yet (backend-api.md section 3), so the sheet sends people to the app, where their account works
+// ---------- guests: the sign-in sheet and the prompt on the first tap ----------
+// there are no web accounts yet, so the sheet sends people to the app
 let signFrom = null;
 function showSignIn(why, from) {
   signFrom = from || document.activeElement;
@@ -2250,16 +2237,16 @@ function closeSignIn() {
   stay.type = 'button'; stay.onclick = closeSignIn;
   s.append(stay);
   $('#signin .x').onclick = closeSignIn;
-  s.addEventListener('cancel', e => { e.preventDefault(); closeSignIn(); }); // Escape: close the same way, so focus goes back
-  // a tap on the dimmed map outside the sheet closes it
+  s.addEventListener('cancel', e => { e.preventDefault(); closeSignIn(); }); // Escape closes it the same way, so focus goes back
+  // a tap outside the sheet
   s.addEventListener('pointerdown', e => { const r = s.getBoundingClientRect(); if (e.target === s && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) closeSignIn(); });
 }
 $('#create').onclick = e => showSignIn(true, e.currentTarget);
 const hideAsk = () => { $('#ask').hidden = true; };
-let askHeld = false; // the prompt waits for the details page the tap opened to close
+let askHeld = false; // waits for the details page that the tap opened
 function showAsk() {
-  if (openPanel) return; // someone filtering is busy: let it go
-  if (pageOpen() || !$('#drop').hidden) { askHeld = true; return; } // never on top of what the tap just opened, or of the city list
+  if (openPanel) return; // someone filtering is busy
+  if (pageOpen() || !$('#drop').hidden) { askHeld = true; return; } // never on top of what the tap just opened
   const ask = $('#ask'), s = $('#stage').getBoundingClientRect();
   ask.querySelector('p').replaceChildren(make('strong', null, 'Got a TwøDay account?'), ' It works in the app. Here you can keep exploring as a guest.');
   ask.hidden = false;
@@ -2270,11 +2257,11 @@ function showAsk() {
 $('#ask-in').onclick = () => { hideAsk(); track(evRow('signin_prompt', { action: 'signin' })); showSignIn(false); };
 $('#ask-out').onclick = () => { hideAsk(); track(evRow('signin_prompt', { action: 'guest' })); };
 {
-  // asked once per page while tracking is off (web-contract.md: nothing stored until TRACK_URL is set); once per browser session after that.
-  // storage can be blocked in embeds, so it fails quiet
+  // Once per page while tracking is off, because nothing may be stored; after that once per session.
+  // Storage can be blocked in a frame.
   let asked = false;
   if (TRACK_URL) { asked = true; try { asked = !!sessionStorage.getItem('td_asked'); } catch (e) {} }
-  // capture phase and no preventDefault: the tap still opens the pin or moves the map; the prompt comes after it has done its job
+  // never stops the tap: it still opens the pin or moves the map
   if (!asked) $('#map').addEventListener('click', () => {
     if (asked) return;
     asked = true;
@@ -2292,16 +2279,16 @@ document.addEventListener('keydown', e => {
   else if (!$('#ask').hidden && $('#ask').contains(document.activeElement)) { hideAsk(); $('#map').focus(); }
   else closeAll();
 });
-// off the map this waits for the click: Safari drops a tap that changes the page on touch-down, so the first tap on Search only closed the filter
+// waits for the click: Safari drops a tap that changes the page on touch-down
 let pressed;
 for (const t of ['pointerdown', 'click']) document.addEventListener(t, e => {
   if (t === 'pointerdown') { pressed = e.target; if (!pressed.closest('#map')) return; }
-  const at = e.detail && pressed || e.target; // where the press began, so a drag out of the panel keeps it; a key press has no such point
+  const at = e.detail && pressed || e.target; // a drag out of the panel keeps it open; a key press has no starting point
   if (openPanel && !at.closest('#panel, .type')) closePanel();
   if (!$('#apps').hidden && !at.closest('#apps, #getapp')) setApps(false);
 }, true);
 
-// ?sheet=1: every tile as a pin, then as a group, drawn by the same code as the map, for looking over a new set of tiles
+// ?sheet=1 shows every tile alone and as a group, for looking over a new set
 if (new URLSearchParams(location.search).get('sheet') === '1') {
   const sheet = make('div');
   sheet.id = 'sheet';
@@ -2316,8 +2303,8 @@ if (new URLSearchParams(location.search).get('sheet') === '1') {
   document.body.append(sheet);
 }
 
-// start where the map opened (a city, or the view a shared link carried in its hash); near a city its shortcut lights up
-// steps saved before a reload belong to the old page, so they are dropped and closing simply clears the pin
+// near a city its shortcut lights up
+// steps saved before a reload belong to the old page
 let pendingPin = hashPin(location.hash);
 if (steps()) nav(false, location.hash, null);
 const c0 = view(), [c1, d1] = nearestCity(c0.lat, c0.lng);
