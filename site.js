@@ -119,7 +119,10 @@ if (window.IntersectionObserver && motion) {
 const map = document.querySelector('.map[data-src]');
 if (map) {
   map.addEventListener('load', () => map.src && map.contentWindow.postMessage({ type: 'twoday:land' }, '*'));
-  const go = () => { map.src = map.dataset.src; };
+  const go = () => { if (!map.src) map.src = map.dataset.src; };
+  // a hidden page runs no frames and no animations, so the map never waits longer than this; a page only preloaded waits for the visit
+  const limit = () => setTimeout(go, 2500);
+  if (document.prerendering) document.addEventListener('prerenderingchange', limit, { once: true }); else limit();
   // a frame in, the head script has decided whether the opening plays (.enter)
   requestAnimationFrame(() => Promise.all(map.getAnimations().map(a => a.finished)).then(go, go));
 }
