@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Try TwøDay: the live 48 hour map">
-<meta property="og:description" content="Events, activities and recreation near you in the next 48 hours. No download needed.">
+<meta property="og:description" content="Events and places near you in the next 48 hours. No download needed.">
 <meta property="og:image" content="https://www.twoday.live/img/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -67,7 +67,7 @@
   var FIRST = window.BRIDGE && /^(vancouver|toronto|seattle|calgary)$/.test(CITY0) && !/(^#|&)map=[\d.]+\/-?[\d.]+\/-?[\d.]+/.test(location.hash) ? loadCity(CITY0) : null;
   if (FIRST) FIRST.catch(function () {}); // stops an early "uncaught" error in the console; place() reports the failure
 </script>
-<link rel="stylesheet" href="../pin-colours.css">
+<link rel="stylesheet" href="../pin-colours.css?v=b670d2b5">
 <noscript><style>#getapp { display: none; }</style></noscript>
 <style>
 :root {
@@ -98,7 +98,9 @@ button:active, .btn:active, .pill:active { transform: scale(.96); }
 /* shows behind Safari's toolbars */
 html, body { height: 100%; margin: 0; overflow: hidden; background: var(--sky); color: var(--ink); }
 /* the size sits on body, so rem keeps following the text size set in the browser */
-body { display: flex; flex-direction: column; font: 14px/1.45 Inter, system-ui, sans-serif; }
+/* the controls over the map follow the browser's text size too, up to what the window holds, so they never cover the map */
+body { --t: clamp(13px, .8125rem, max(13px, min(5vw, 3.5vh)));
+  display: flex; flex-direction: column; font: 14px/1.45 Inter, system-ui, sans-serif; }
 button { font: inherit; color: inherit; cursor: pointer; }
 /* stops a quick second tap on + from zooming the whole page on an iPhone */
 button, #stage, #bar { touch-action: manipulation; }
@@ -111,7 +113,7 @@ button, #stage, #bar { touch-action: manipulation; }
 h1, h2, h3 { font-family: var(--head); text-transform: uppercase; font-weight: 700; letter-spacing: -0.01em; margin: 0; }
 
 /* controls are at least 44px for a finger; selected is always ink with white text */
-.pill, .seg button, .tog, .chev { min-height: 44px; border-radius: 999px; font-weight: 600; font-size: 13px; white-space: nowrap; }
+.pill, .seg button, .tog, .chev { min-height: 44px; border-radius: 999px; font-weight: 600; font-size: var(--t); white-space: nowrap; }
 .pill { border: 1px solid var(--edge); background: var(--white); padding: 0 14px; }
 .pill[aria-pressed="true"], .seg button[aria-pressed="true"], .chev[aria-expanded="true"] { background: var(--ink); color: var(--white); border-color: var(--ink); }
 
@@ -135,7 +137,7 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* a fi
 #tools .thumb > * { background: var(--ink); color: var(--white); border-color: var(--ink); }
 #where { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .search { position: relative; width: 300px; max-width: 100%; }
-#q { width: 100%; min-height: 44px; margin: 0; padding: 0 14px 0 38px; border: 1px solid var(--edge); border-radius: 999px; font: inherit;
+#q { width: 100%; min-height: 44px; margin: 0; padding: 0 14px 0 38px; border: 1px solid var(--edge); border-radius: 999px; font: inherit; font-size: calc(var(--t) * 14 / 13);
   color: var(--ink); background: var(--white) 14px 50% / 16px no-repeat;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='7' cy='7' r='5.25' fill='none' stroke='%23121212' stroke-width='1.8'/%3E%3Cpath d='M11 11l3.5 3.5' stroke='%23121212' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E"); }
 #q::placeholder { color: var(--soft); }
@@ -158,7 +160,7 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* a fi
 #qmsg:has(+ #sugg li) { border-bottom: 1px solid var(--line); margin-bottom: 4px; }
 .sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 #qmsg:empty, #qhint:empty { display: none; }
-#qhint { margin: 4px 0 0; padding: 8px 10px 6px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--soft); }
+#qhint { margin: 4px 0 0; padding: 8px 10px 6px; border-top: 1px solid var(--line); font-size: .78125rem; color: var(--soft); }
 #full[hidden] { display: none; }
 #full { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; margin-left: auto; color: var(--ink); }
 #full svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -195,7 +197,7 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* a fi
 #t-live.on .dot { background: var(--pin-live); box-shadow: inset 0 0 0 1px var(--ink); }
 #t-rec.on .dot { background: var(--pin-rec); box-shadow: inset 0 0 0 1px var(--ink); }
 .tog[aria-pressed="false"] { text-decoration: line-through; }
-#meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; padding: 0 6px; font-size: 12.5px; color: var(--soft); }
+#meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; padding: 0 6px; font-size: calc(var(--t) * 12.5 / 13); color: var(--soft); }
 #count { color: var(--ink); font-weight: 600; }
 #count button { min-height: 44px; background: none; border: 0; color: var(--ink); font-weight: 700; text-decoration: underline; padding: 0 0 0 6px; }
 #snap:empty { display: none; }
@@ -208,7 +210,7 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* a fi
   /* phone: logo, search and expand on one line, the rest under them */
   #where { display: contents; }
   .search { flex: 1 1 0; width: auto; }
-  #q { font-size: 16px; } /* below 16px an iPhone zooms into the field */
+  #q { font-size: calc(var(--t) * 16 / 13); } /* below 16px an iPhone zooms into the field */
   #full { order: 1; margin-left: 0; }
   #tools { position: relative; }
   .search { position: static; }
@@ -222,16 +224,17 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* a fi
   #tools .tr:nth-child(2) { gap: 4px; }
   #tools { gap: 6px; padding: 6px; }
   .type { padding: 0; }
-  .tog { flex: 1; padding: 0 4px 0 8px; gap: 5px; font-size: 12.5px; }
-  .chev { padding: 0; font-size: 12.5px; }
+  .tog { flex: 1; padding: 0 4px 0 8px; gap: 5px; font-size: calc(var(--t) * 12.5 / 13); }
+  .chev { padding: 0; font-size: calc(var(--t) * 12.5 / 13); }
 }
 /* no room for three types in a row; Create activity opens the same sheet as Activities */
-@media (max-width: 349px) { #t-act { display: none; } }
+@media (max-width: 349px), (max-width: 719px) and (max-width: 21em) { #t-act { display: none; } } /* em: also when the browser's text is large */
+@media (max-width: 349px) { #stage > :is(#create, #locate) { padding: 0 10px 0 8px; } }
 /* or a page zoomed in on a phone: the three days share the row */
 @media (max-width: 299px) { #days { flex: 1 1 100%; } #days button { flex: 1 1 auto; padding: 0 4px !important; } }
 @media (max-width: 239px) { #days button { font-size: 11px; letter-spacing: -.02em; } }
 @media (max-width: 379px) {
-  .tog { padding: 0 2px 0 6px; gap: 4px; font-size: 12px; }
+  .tog { padding: 0 2px 0 6px; gap: 4px; font-size: calc(var(--t) * 12 / 13); }
   .chev { min-width: 32px; }
 }
 /* short screens: a phone held sideways, or 200% zoom */
@@ -265,9 +268,11 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* a fi
    Not on the front page (.flow), whose map is this low on many laptops. */
 @media (max-height: 300px), (max-height: 400px) and (pointer: coarse) {
   html:not(.flow) :is(#zoom, #locate, #create, #bar, #t-act, #tools h1) { display: none; }
-  html:not(.flow) #tools { gap: 4px; }
+  html:not(.flow) #tools { gap: 4px; padding: 4px; }
+  /* the count floats at the bottom instead of taking a second row; a message with a button stays on top */
+  @media (min-width: 480px) { html:not(.flow) #meta:not(:has(button)) { position: fixed; bottom: 20px; left: 50%; translate: -50%; padding: 4px 12px; background: var(--white); border-radius: 999px; box-shadow: var(--float); white-space: nowrap; } }
   html:not(.flow) .search { flex-basis: 96px; }
-  @media (min-width: 480px) and (max-width: 759px) { html:not(.flow) #q::placeholder { color: transparent; } } /* room for the icon only; screen readers still get the field's name */
+  @media (min-width: 480px) and (max-width: 719px) { html:not(.flow) #q::placeholder { color: transparent; } } /* room for the icon only; screen readers still get the field's name */
   html:not(.flow) #days button { padding: 0 9px; }
 }
 /* a very small phone held upright: finding yourself stays, and the days fill the row */
@@ -313,7 +318,7 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* a fi
   border: 2px solid var(--ink); border-radius: 5px; background: var(--white) center / 14px no-repeat; }
 #panel input:checked { background-color: var(--ink);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M2.5 7.5l3 3 6-7' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
-.cap { margin: 10px 0 6px; color: var(--soft); font-size: 12.5px; }
+.cap { margin: 10px 0 6px; color: var(--soft); font-size: .78125rem; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chips .pill { padding: 0 12px; font-size: .78125rem; }
 
@@ -327,18 +332,18 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* a fi
 #create svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
 /* above the details page, so "Link copied" shows where Share was pressed */
 #toast { position: absolute; pointer-events: none; left: 12px; right: 12px; bottom: 96px; width: fit-content; margin: 0 auto; z-index: 8; background: var(--ink); box-shadow: var(--float);
-  color: var(--white); border-radius: 999px; padding: 10px 16px; font-weight: 600; text-align: center; --o: 50% 50%; --or: calc(71% + 32px); animation: open var(--t2) var(--ease-open); }
+  color: var(--white); border-radius: 999px; padding: 10px 16px; font-weight: 600; font-size: calc(var(--t) * 14 / 13); text-align: center; --o: 50% 50%; --or: calc(71% + 32px); animation: open var(--t2) var(--ease-open); }
 #toast:empty { display: none; }
 @media (max-width: 719px) { #stage > #toast { right: 66px; } } /* clear of the zoom buttons */
 /* the filter panel reaches down here, so messages go to the bottom edge instead of over its rows */
 #stage:has(#panel:not([hidden])) #toast { bottom: 12px; }
 /* the list beside a group; it never takes a tap */
-#gcard { position: absolute; z-index: 5; width: 232px; padding: 10px 12px 8px; background: var(--white); border: 1px solid var(--line); border-radius: var(--r);
-  box-shadow: var(--float); pointer-events: none; font-size: 12.5px; line-height: 1.3; animation: open var(--t2) var(--ease-open); }
+#gcard { position: absolute; z-index: 5; width: min(14.5rem, calc(100% - 16px)); padding: 10px 12px 8px; background: var(--white); border: 1px solid var(--line); border-radius: var(--r);
+  box-shadow: var(--float); pointer-events: none; font-size: .78125rem; line-height: 1.3; animation: open var(--t2) var(--ease-open); }
 #gcard p { display: flex; align-items: center; gap: 8px; margin: 0; min-height: 22px; }
 #gcard p span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #gcard b { margin-left: auto; flex: none; }
-#gcard .gt { font: 700 13px/1.2 var(--head); text-transform: uppercase; margin-bottom: 2px; }
+#gcard .gt { font: 700 .8125rem/1.2 var(--head); text-transform: uppercase; margin-bottom: 2px; }
 #gcard .sec { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 6px; }
 #gcard .sw { width: 10px; height: 10px; border-radius: 50%; flex: none; }
 #gcard .e { display: grid; place-items: center; flex: none; width: 18px; }
@@ -389,7 +394,7 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* a fi
 .kind { display: flex; align-items: center; gap: 8px; margin: 0; font-size: .78125rem; font-weight: 600; color: var(--soft); }
 .kind::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px var(--ink); }
 #detail { overflow-wrap: anywhere; }
-/* what people read follows the browser's text size; the toolbar does not, or it would cover the map */
+/* what people read follows the browser's text size; the toolbar does up to a limit (--t) */
 #detail, #panel, #drop, #apps, #signin, #ask { font-size: .875rem; }
 #detail h2 { font-size: 1.5rem; line-height: 1.1; margin: 8px 0 10px; overflow-wrap: break-word; text-wrap: balance; }
 #detail h3 { font-size: .8125rem; margin: 24px 0 6px; }
@@ -439,14 +444,15 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* a fi
 #barpin { position: absolute; left: -64px; top: -40px; width: 200px; height: 200px; fill: var(--white); }
 /* the details page has its own app card, so the bar would only repeat it */
 @media (max-width: 999px) { body:has(#detail:not([hidden])) #bar { display: none; transition: display 0s var(--t3) allow-discrete; } }
-#bar p { position: relative; flex: 1; margin: 0; max-width: 62ch; font-size: 14px; font-weight: 600; }
+#bar p { position: relative; flex: 1; margin: 0; max-width: 62ch; font-size: calc(var(--t) * 14 / 13); font-weight: 600; }
 @media (max-width: 479px) {
   #bar { padding-left: 92px; }
   #barpin { left: -50px; top: -22px; width: 130px; height: 130px; }
   #bar .more { display: none; }
 }
+@media (max-width: 29.9em) { #bar .more { display: none; } } /* em: also when large text would make the bar tall */
 #getapp { position: relative; flex: none; margin-left: auto; min-height: 44px; padding: 0 20px; border: 0; border-radius: 999px;
-  background: var(--ink); color: var(--white); font-weight: 700; white-space: nowrap; }
+  background: var(--ink); color: var(--white); font-weight: 700; font-size: calc(var(--t) * 14 / 13); white-space: nowrap; }
 #apps, #signin { position: absolute; right: 12px; bottom: 12px; z-index: 6; width: min(300px, calc(100% - 24px)); padding: 18px;
   background: var(--white); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--float); }
 #apps p, #signin h2 { margin: 0 0 8px; font: 700 1rem/1.2 var(--head); text-transform: uppercase; letter-spacing: -0.01em; }
@@ -644,12 +650,12 @@ body:has(#stage.dead) #bar { display: none; } /* the store links are already on 
   <div id="apps" role="dialog" aria-label="Get the app" hidden>
     <button type="button" class="x" aria-label="Close">&times;</button>
     <p>Get TwøDay</p>
-    <p class="more">In the app you can create your own activities and match with groups.</p>
+    <p class="more">In the app you can post your own activities and join groups.</p>
   </div>
 </main>
 <footer id="bar">
   <svg id="barpin" viewBox="0 0 1024 1024" aria-hidden="true"></svg>
-  <p>A taste of the app.<span class="more"> In the app you can create your own activities and match with groups.</span></p>
+  <p>A taste of the app.<span class="more"> In the app you can post your own activities and join groups.</span></p>
   <button type="button" id="getapp" aria-expanded="false" aria-controls="apps">Get the app</button>
 </footer>
 
@@ -2070,7 +2076,8 @@ const SEARCH_FAIL = { timeout: 'Search is taking too long to answer.', busy: 'Se
 
 // Search
 const q = $('#q'), sugg = $('#sugg');
-if (innerWidth < 220 || innerWidth < 380 && $('#logo')) q.placeholder = innerWidth < 360 ? 'Search' : 'Search a city'; // fits beside the logo on narrow phones
+const ems = innerWidth / parseFloat(getComputedStyle(q).fontSize); // how wide the window is in letters, so large text shortens the hint too
+if (innerWidth < 720 && (ems < 15 || ems < 23.7 && $('#logo'))) q.placeholder = ems < 22.5 ? 'Search' : 'Search a city'; // fits beside the logo on narrow phones
 let results = [], active = -1, qT = 0, picked = null, goFirst = false, failed = null; // goFirst: Enter came before the answer. failed: the text whose search failed.
 function showDrop(list, msg, hint) {
   results = list; active = -1;

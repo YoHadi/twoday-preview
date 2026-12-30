@@ -264,7 +264,7 @@ main a:not(.btn) { text-decoration-thickness: 1px; }
 .skip--map { top: 8px; }
 .skip--map:not(:focus) { clip-path: inset(50%); }
 .duo { display: grid; gap: clamp(32px, 4vw, 56px); align-items: start; }
-.map { display: block; width: 100%; height: min(80vh, 780px); min-height: 560px; border: 10px solid var(--ink); border-radius: 32px; background: var(--sky) url(img/twoday_icon_2.svg) center / 72px no-repeat; /* until the map paints */ }
+.map { display: block; width: 100%; height: min(80vh, 780px); min-height: 560px; border: 10px solid var(--ink); border-radius: 32px; background: var(--cloud) url(img/map_loading.svg) 50% calc(50% - 32px) no-repeat; /* until the map paints: the same picture as the map's own cover */ }
 .phone { margin: 0 auto; width: min(280px, 72vw); }
 .phone video { width: 100%; aspect-ratio: 9 / 16; object-fit: cover; background: var(--ink); border: 10px solid var(--ink); border-radius: 32px; }
 .cap { font-size: var(--t-small); text-align: center; margin-top: 14px; }
@@ -283,7 +283,7 @@ main a:not(.btn) { text-decoration-thickness: 1px; }
 .map-page main { flex: 1; min-height: 0; }
 .map-page .map { height: 100%; min-height: 0; border: 0; border-radius: 0; }
 /* a phone on its side or a high zoom: the page scrolls past the header instead of squeezing the map */
-@media (max-height: 30em) { .map-page { height: auto; overflow: visible; } .map-page .site-header { position: relative; } .map-page .map { height: max(88vh, 300px); height: max(88dvh, 300px); } }
+@media (max-height: 30em) { .map-page { height: auto; overflow: visible; } .map-page .site-header { position: relative; } .map-page .site-header .wrap { min-height: 0; padding-block: 4px; } .map-page .site-header .btn { display: inline-flex; align-items: center; min-height: 44px; padding-block: 0; } .map-page .note { padding-block: 4px; } .map-page .map { height: max(88vh, 300px); height: max(88dvh, 300px); } }
 
 /* Contact block on the front page */
 .contact { display: grid; gap: 32px; margin-top: 40px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13.75rem), 1fr)); }
@@ -494,9 +494,11 @@ main a:not(.btn) { text-decoration-thickness: 1px; }
 .screens p { font-size: 0.9375rem; line-height: 1.45; }
 .screens:focus-visible { outline-offset: 6px; }
 @media (min-width: 35em) and (max-width: 56.1875em) { .screens { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; } .screens h3 { font-size: min(var(--t-h3), 3.4vw); } }
-@media (min-width: 35em) and (max-width: 56.1875em) { .screens--four { grid-template-columns: repeat(2, minmax(0, 1fr)); } .screens--four .shot { aspect-ratio: 4 / 5; } .screens--four .shot > span { width: 50%; } }
 .screens-note { font-size: var(--t-small); margin-top: 20px; }
-@media (min-width: 68.75em) { .screens--four { grid-auto-columns: minmax(0, 1fr); } .screens--four .shot { aspect-ratio: 4 / 5; } .screens--four .shot > span { width: 50%; } }
+/* front page: larger phones, cut off at the bottom, so the part that matters can be read */
+.screens--large { grid-auto-columns: minmax(min(17rem, 80vw), 1fr); }
+.screens--large .shot { aspect-ratio: 4 / 5; place-items: start center; padding-top: 8%; }
+.screens--large .shot > span { width: 82%; }
 .screens--one { display: block; margin: 0; padding: 0; overflow: visible; }
 .screens--one .shot { margin: 0; }
 
