@@ -652,6 +652,16 @@ body:has(#stage.dead) #bar { display: none; } /* the store links are already on 
           <button type="button" class="tog" aria-pressed="true" data-k="rec"><span class="dot"></span>Recreation</button>
           <button type="button" class="chev" data-k="rec" aria-expanded="false" aria-controls="panel" aria-label="Filter Recreation"><span class="lg">Filter</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
         </div>
+        <script>
+          // the remembered day and kinds are right from the first paint; the rest of the script comes much later
+          try {
+            var kept = !window.BRIDGE && JSON.parse(sessionStorage.getItem('td_map'));
+            if (kept && kept.cats) {
+              document.querySelectorAll('#days button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.d === kept.day); });
+              ['live', 'rec'].forEach(function (k) { var t = document.getElementById('t-' + k); t.classList.toggle('on', kept.types[k]); t.firstElementChild.setAttribute('aria-pressed', kept.types[k]); });
+            }
+          } catch (e) {}
+        </script>
         <!-- guests never see activities made by users, so this opens the sign-in sheet -->
         <div class="type" id="t-act">
           <button type="button" class="tog" aria-haspopup="dialog" data-k="act" aria-label="User Activities"><span class="dot"></span><span><span class="lg">User </span>Activities</span></button>
@@ -1664,19 +1674,25 @@ function thumb(g) {
   t.setAttribute('aria-hidden', 'true'); t.inert = true;
   for (const b of g.children) row.append(b.cloneNode(true));
   t.append(row); g.append(t); g.classList.add('slide');
-  const put = snap => {
+  let at = null, box = ''; // the button it stands on, and where that was
+  const put = () => {
     const b = g.querySelector(':scope > [aria-pressed="true"]'), first = g.firstElementChild;
     if (!b) return;
+    const w = b.offsetWidth, snap = !at || !t.offsetWidth || at === b; // only a new choice slides; its first place and a new size do not
+    if (at === b && box === [w, b.offsetHeight, b.offsetLeft, b.offsetTop].join()) return;
+    at = b; box = [w, b.offsetHeight, b.offsetLeft, b.offsetTop].join();
     if (snap) t.style.transition = row.style.transition = 'none';
-    t.style.width = b.offsetWidth + 'px'; t.style.height = b.offsetHeight + 'px';
+    t.style.width = w + 'px'; t.style.height = b.offsetHeight + 'px';
     [...row.children].forEach((x, i) => { x.style.width = g.children[i].offsetWidth + 'px'; x.style.flex = 'none'; });
     t.style.translate = b.offsetLeft + 'px ' + b.offsetTop + 'px';
     row.style.translate = first.offsetLeft - b.offsetLeft + 'px';
     if (snap) { t.offsetWidth; t.style.transition = row.style.transition = ''; }
   };
-  // a new width moves it without sliding
-  new ResizeObserver(() => put(true)).observe(g);
-  slides.push(() => put());
+  const sizes = new ResizeObserver(put); // of the buttons too: a font that arrives late makes them wider
+  for (const b of g.querySelectorAll(':scope > button')) sizes.observe(b);
+  sizes.observe(g);
+  put();
+  slides.push(put);
 }
 
 for (const b of document.querySelectorAll('.tog')) b.onclick = () => {
