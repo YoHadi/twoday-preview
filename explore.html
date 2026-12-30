@@ -6,16 +6,19 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Explore recreation near you | TwøDay</title>
 <meta name="description" content="Find parks, trails, sports courts, nature reserves and outdoor recreation near you with TwøDay, all on one real-time map.">
+<meta name="apple-itunes-app" content="app-id=6743925359">
+<link rel="canonical" href="https://www.twoday.live/explore">
 <link rel="icon" type="image/png" href="img/twoday_icon_favicon_favicon_32x32_1.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="TwøDay">
 <meta property="og:title" content="Explore recreation near you | TwøDay">
 <meta property="og:description" content="Find parks, trails, sports courts, nature reserves and outdoor recreation near you with TwøDay, all on one real-time map.">
-<meta property="og:image" content="https://yohadi.github.io/twoday-preview/img/share.jpg">
+<meta property="og:image" content="https://www.twoday.live/img/share.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The white TwøDay wordmark on sky blue">
-<meta property="og:url" content="https://yohadi.github.io/twoday-preview/explore.html">
+<meta property="og:url" content="https://www.twoday.live/explore">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -23,18 +26,10 @@
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap"></noscript>
 <link rel="stylesheet" href="site.css">
 <script src="site.js" defer></script>
-<script>{ /* the opening waits until the page is really shown; a page reached by a link opens as a circle instead */
-  const d = document.documentElement, go = () => d.classList.add('enter');
+<script>{ /* the opening waits until the page is really shown; a page reached by a link fades in instead */
+  const go = () => document.documentElement.classList.add('enter');
   if (!('onpagereveal' in window)) document.prerendering ? addEventListener('prerenderingchange', go, { once: true }) : go();
-  addEventListener('pagereveal', e => {
-    const w = innerWidth, h = innerHeight;
-    // storage can be blocked: the circle then opens from the top centre
-    let p = null; try { p = sessionStorage.getItem('vt'); sessionStorage.removeItem('vt'); } catch {}
-    if (!e.viewTransition) return go();
-    const [x, y] = p ? p.split(' ').map(Number) : [w / 2, 0];
-    d.style.setProperty('--vt-x', x + 'px'); d.style.setProperty('--vt-y', y + 'px');
-    d.style.setProperty('--vt-r', Math.hypot(Math.max(x, w - x), Math.max(y, h - y)) + 'px');
-  });
+  addEventListener('pagereveal', e => { if (!e.viewTransition) go(); });
 }</script>
 <script type="speculationrules">{"prerender": [{"where": {"and": [{"href_matches": "/*"}, {"not": {"href_matches": ["/try", "/try/*", "/*/try", "/*/try/*", "/map", "/map.html", "/*/map", "/*/map.html"]}}, {"not": {"selector_matches": "a[href^='index.html']"}}]}, "eagerness": "moderate"}]}</script>
 <noscript><style>@media (max-width: 67.4375em) { .site-header { position: relative; } .menu-btn { display: none; } .site-header .wrap { flex-wrap: wrap; } .nav { position: static; clip-path: none; visibility: visible; flex-basis: 100%; max-height: none; background: none; border: 0; } .nav ul { padding: 0 0 16px; } .nav a { border-color: rgb(18 18 18 / .15); } }</style></noscript>
@@ -49,12 +44,12 @@
     <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
     <nav class="nav" id="nav" aria-label="Main">
       <ul>
-        <li><a href="home.html">HØME</a></li>
+        <li><a href="index.html" aria-label="Home">HØME</a></li>
         <li><a href="map.html">MAP</a></li>
-        <li><a href="download.html">DØWNLOAD</a></li>
-        <li><a href="discover.html">DISCØVER</a></li>
-        <li><a href="connect.html">CØNNECT</a></li>
-        <li><a href="explore.html" aria-current="page">EXPLØRE</a></li>
+        <li><a href="discover.html" aria-label="Discover">DISCØVER</a></li>
+        <li><a href="connect.html" aria-label="Connect">CØNNECT</a></li>
+        <li><a href="explore.html" aria-current="page" aria-label="Explore">EXPLØRE</a></li>
+        <li><a href="home.html">ABOUT</a></li>
         <li><a href="faqs.html">FAQS</a></li>
       </ul>
     </nav>
@@ -63,40 +58,45 @@
 </header>
 
 <main id="main">
-  <section class="sky title">
+  <section class="sky title title--photo">
     <div class="wrap">
-      <h1>Explore</h1>
-      <p class="lead">TwøDay™ Recreation. Points of Interest &amp; Public Activity.</p>
+      <div>
+        <h1>Explore places to go</h1>
+        <p class="lead">Courts, parks, climbing, skate parks and ski hills near you.</p>
+        <div class="btns"><a class="btn" href="map.html">Find a place near you</a></div>
+      </div>
+    </div>
+    <img class="title__photo" fetchpriority="high" src="media/twoday-street-soccer-cup-1200.webp" srcset="media/twoday-street-soccer-cup-640.webp 640w, media/twoday-street-soccer-cup-1200.webp 1200w" sizes="(min-width: 56.25em) 66vw, 100vw" alt="Players going for the ball at the TwøDay Street Soccer Cup while a man in a TwøDay tank top watches" width="1200" height="849" style="object-position: 60% 50%">
+  </section>
+
+  <section class="band" aria-labelledby="kinds">
+    <div class="wrap">
+      <h2 id="kinds">Always on the map</h2>
+      <p class="lead">These places have no date, so they stay on the map. Check opening times before you go.</p>
+      <ul class="kinds">
+        <li><img src="try/emoji3d/192/emoji_crag.webp" srcset="try/emoji3d/192/emoji_crag.webp 192w, try/emoji3d/384/emoji_crag.webp 384w" sizes="200px" alt="" width="200" height="200" loading="lazy">Rock climbing</li>
+        <li><img src="try/emoji3d/192/emoji_u1f333.webp" srcset="try/emoji3d/192/emoji_u1f333.webp 192w, try/emoji3d/384/emoji_u1f333.webp 384w" sizes="200px" alt="" width="200" height="200" loading="lazy">Parks</li>
+        <li><img src="try/emoji3d/192/emoji_u1f6f9.webp" srcset="try/emoji3d/192/emoji_u1f6f9.webp 192w, try/emoji3d/384/emoji_u1f6f9.webp 384w" sizes="200px" alt="" width="200" height="200" loading="lazy">Skate parks</li>
+        <li><img src="try/emoji3d/192/emoji_u1f3c0.webp" srcset="try/emoji3d/192/emoji_u1f3c0.webp 192w, try/emoji3d/384/emoji_u1f3c0.webp 384w" sizes="200px" alt="" width="200" height="200" loading="lazy">Public courts</li>
+        <li><img src="try/emoji3d/192/emoji_u1f3c2.webp" srcset="try/emoji3d/192/emoji_u1f3c2.webp 192w, try/emoji3d/384/emoji_u1f3c2.webp 384w" sizes="200px" alt="" width="200" height="200" loading="lazy">Ski and snowboard</li>
+        <li><img src="try/emoji3d/192/emoji_u1f3de.webp" srcset="try/emoji3d/192/emoji_u1f3de.webp 192w, try/emoji3d/384/emoji_u1f3de.webp 384w" sizes="200px" alt="" width="200" height="200" loading="lazy">Nature reserves</li>
+        <li><img src="try/emoji3d/192/emoji_viewpoint.webp" srcset="try/emoji3d/192/emoji_viewpoint.webp 192w, try/emoji3d/384/emoji_viewpoint.webp 384w" sizes="200px" alt="" width="200" height="200" loading="lazy">Points of interest</li>
+        <li><img src="try/emoji3d/192/emoji_u1f3b3.webp" srcset="try/emoji3d/192/emoji_u1f3b3.webp 192w, try/emoji3d/384/emoji_u1f3b3.webp 384w" sizes="200px" alt="" width="200" height="200" loading="lazy">Indoor recreation</li>
+        <li><img src="try/emoji3d/192/emoji_zipline.webp" srcset="try/emoji3d/192/emoji_zipline.webp 192w, try/emoji3d/384/emoji_zipline.webp 384w" sizes="200px" alt="" width="200" height="200" loading="lazy">Action and adrenaline</li>
+        <li><img src="try/emoji3d/192/emoji_u1f579.webp" srcset="try/emoji3d/192/emoji_u1f579.webp 192w, try/emoji3d/384/emoji_u1f579.webp 384w" sizes="200px" alt="" width="200" height="200" loading="lazy">Games</li>
+        <li><img src="try/emoji3d/192/emoji_u1f510.webp" srcset="try/emoji3d/192/emoji_u1f510.webp 192w, try/emoji3d/384/emoji_u1f510.webp 384w" sizes="200px" alt="" width="200" height="200" loading="lazy">Group challenges</li>
+        <li><img src="try/emoji3d/192/emoji_reccentre.webp" srcset="try/emoji3d/192/emoji_reccentre.webp 192w, try/emoji3d/384/emoji_reccentre.webp 384w" sizes="200px" alt="" width="200" height="200" loading="lazy">Community recreation</li>
+      </ul>
     </div>
   </section>
 
-  <section class="band" aria-label="Points of interest">
+  <section class="band band--ink photo-band photo-band--flip" aria-labelledby="made">
+    <img class="photo-band__img" src="media/twoday-snowboarder.webp" alt="Snowboarder in a TwøDay hoodie at a snowy mountain event" width="800" height="600" loading="lazy">
     <div class="wrap">
-      <ul class="biglist biglist--pins">
-        <li><img src="try/emoji3d/128/emoji_u1f579.webp" alt="" width="56" height="56" loading="lazy">Games &amp; Interactive Fun</li>
-        <li><img src="try/emoji3d/128/emoji_zipline.webp" alt="" width="56" height="56" loading="lazy">Action &amp; Adrenaline</li>
-        <li><img src="try/emoji3d/128/emoji_u1f510.webp" alt="" width="56" height="56" loading="lazy">Group Challenges &amp; Experiences</li>
-        <li><img src="try/emoji3d/128/emoji_u1f3b3.webp" alt="" width="56" height="56" loading="lazy">Indoor Recreation</li>
-        <li><img src="try/emoji3d/128/emoji_crag.webp" alt="" width="56" height="56" loading="lazy">Rock Climbing</li>
-        <li><img src="try/emoji3d/128/emoji_u1f333.webp" alt="" width="56" height="56" loading="lazy">Parks</li>
-        <li><img src="try/emoji3d/128/emoji_u1f3c2.webp" alt="" width="56" height="56" loading="lazy">Ski &amp; Snowboard</li>
-        <li><img src="try/emoji3d/128/emoji_u1f6f9.webp" alt="" width="56" height="56" loading="lazy">Skate Parks</li>
-        <li><img src="try/emoji3d/128/emoji_u1f3de.webp" alt="" width="56" height="56" loading="lazy">Nature Reserves</li>
-        <li><img src="try/emoji3d/128/emoji_reccentre.webp" alt="" width="56" height="56" loading="lazy">Community Recreation</li>
-        <li><img src="try/emoji3d/128/emoji_u1f6b2.webp" alt="" width="56" height="56" loading="lazy">Outdoor Activity</li>
-        <li><img src="try/emoji3d/128/emoji_u2728.webp" alt="" width="56" height="56" loading="lazy">&amp; More…</li>
-      </ul>
-      <div class="split split--top after-list">
-        <p class="lead">Uncover a new way to explore the world around you. Our unique recreation map plots the natural &amp; man-made wonders that surround us. Find exciting points of interest, and interesting local landmarks.</p>
-        <div class="text">
-          <p>Made for adventure-seekers by adventure-seekers… TwøDay™ displays everything from local beach volleyball courts to world-renowned rock climbing lines. What are you doing TwøDay?</p>
-          <div class="btns"><a class="btn" href="index.html#try">Explore more</a></div>
-          <p class="after"><a href="index.html#mission">Read our mission</a></p>
-        </div>
-      </div>
-      <div class="pair">
-        <img src="media/twoday-street-soccer-cup.jpg" alt="Players going for the ball at the TwøDay Street Soccer Cup while a man in a TwøDay tank top watches" width="1176" height="882" loading="lazy">
-        <img src="https://static.wixstatic.com/media/b91517_81228b7c06ad4f8690e0462a3d347fe8~mv2.png/v1/fill/w_800,h_600,al_c,q_80,enc_auto/explore-2.png" alt="Snowboarder in a TwøDay hoodie at a snowy mountain event" width="800" height="600" loading="lazy">
+      <div>
+        <h2 id="made">Made by adventure-seekers</h2>
+        <p class="lead">The map plots the natural and man-made wonders around you, from famous climbing lines to local landmarks.</p>
+        <div class="btns"><a class="btn btn--light" href="connect.html">Find people to go with</a></div>
       </div>
     </div>
   </section>
@@ -104,10 +104,11 @@
   <section class="band download" aria-labelledby="get">
     <img class="pin" src="img/twoday_icon_2.svg" alt="" width="460" height="518" loading="lazy">
     <div class="wrap">
-      <h2 id="get">Download now</h2>
+      <h2 id="get">Find your next spot</h2>
+      <p class="lead">Free on iPhone and Android.</p>
       <div class="btns">
-        <a class="btn" href="https://apps.apple.com/app/id6743925359" target="_blank" rel="noopener noreferrer">Download on the App Store</a>
-        <a class="btn" href="https://play.google.com/store/apps/details?id=twoday.app" target="_blank" rel="noopener noreferrer">Get it on Google Play</a>
+        <a class="btn" href="https://apps.apple.com/app/id6743925359" target="_blank" rel="noopener noreferrer"><span class="long">Download on the </span>App Store</a>
+        <a class="btn" href="https://play.google.com/store/apps/details?id=twoday.app" target="_blank" rel="noopener noreferrer"><span class="long">Get it on </span>Google Play</a>
         <a class="btn btn--light" href="index.html#try">Try the live map</a>
       </div>
     </div>
@@ -120,17 +121,29 @@
       <a class="brand" href="index.html"><img src="img/twoday_logo_3.svg" alt="TwøDay home" width="144" height="32"></a>
       <p>48 hours near you.</p>
     </div>
-    <ul aria-label="Legal">
-      <li><a href="https://twodayadmin.app/page/privacy-policy">Privacy Policy</a></li>
-      <li><a href="https://twodayadmin.app/page/terms-and-condition">Terms &amp; Conditions</a></li>
+    <ul aria-label="Pages">
+      <li><a href="map.html">Live map</a></li>
+      <li><a href="discover.html">Discover</a></li>
+      <li><a href="connect.html">Connect</a></li>
+      <li><a href="explore.html">Explore</a></li>
+      <li><a href="home.html">About</a></li>
     </ul>
-    <ul aria-label="Help and download">
-      <li><a href="faqs.html">FAQs</a></li>
-      <li><a href="mailto:help@twoday.live">help@twoday.live</a></li>
+    <ul aria-label="The app">
+      <li><a href="download.html">What the app does</a></li>
       <li><a href="https://apps.apple.com/app/id6743925359">App Store</a></li>
       <li><a href="https://play.google.com/store/apps/details?id=twoday.app">Google Play</a></li>
     </ul>
-    <p class="foot-legal">© 2026 TwøDay™. Social Maps Inc.</p>
+    <ul aria-label="Help">
+      <li><a href="faqs.html">FAQs</a></li>
+      <li><a href="safety.html">Safety</a></li>
+      <li><a href="mailto:help@twoday.live">help@twoday.live</a></li>
+      <li><a href="index.html#business">For businesses</a></li>
+    </ul>
+    <ul aria-label="Follow us">
+      <li><a href="https://www.instagram.com/twoday.live/">Instagram</a></li>
+      <li><a href="https://www.tiktok.com/@twoday.live">TikTok</a></li>
+    </ul>
+    <p class="foot-legal">© 2026 TwøDay™. Social Maps Inc.<br><a href="https://twodayadmin.app/page/privacy-policy">Privacy Policy</a> <a href="https://twodayadmin.app/page/terms-and-condition">Terms &amp; Conditions</a></p>
   </div>
 </footer>
 </body>

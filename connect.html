@@ -5,17 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Connect with groups near you | TwøDay</title>
-<meta name="description" content="Connect with like-minded people near you on TwøDay. Match with local groups, join live activities on the map, and create your own.">
+<meta name="description" content="Nobody has to show up alone. Post an activity on TwøDay for today or tomorrow, or match with a group near you.">
+<meta name="apple-itunes-app" content="app-id=6743925359">
+<link rel="canonical" href="https://www.twoday.live/connect">
 <link rel="icon" type="image/png" href="img/twoday_icon_favicon_favicon_32x32_1.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="TwøDay">
 <meta property="og:title" content="Connect with groups near you | TwøDay">
-<meta property="og:description" content="Connect with like-minded people near you on TwøDay. Match with local groups, join live activities on the map, and create your own.">
-<meta property="og:image" content="https://yohadi.github.io/twoday-preview/img/share.jpg">
+<meta property="og:description" content="Nobody has to show up alone. Post an activity on TwøDay for today or tomorrow, or match with a group near you.">
+<meta property="og:image" content="https://www.twoday.live/img/share.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The white TwøDay wordmark on sky blue">
-<meta property="og:url" content="https://yohadi.github.io/twoday-preview/connect.html">
+<meta property="og:url" content="https://www.twoday.live/connect">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -23,18 +26,10 @@
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap"></noscript>
 <link rel="stylesheet" href="site.css">
 <script src="site.js" defer></script>
-<script>{ /* the opening waits until the page is really shown; a page reached by a link opens as a circle instead */
-  const d = document.documentElement, go = () => d.classList.add('enter');
+<script>{ /* the opening waits until the page is really shown; a page reached by a link fades in instead */
+  const go = () => document.documentElement.classList.add('enter');
   if (!('onpagereveal' in window)) document.prerendering ? addEventListener('prerenderingchange', go, { once: true }) : go();
-  addEventListener('pagereveal', e => {
-    const w = innerWidth, h = innerHeight;
-    // storage can be blocked: the circle then opens from the top centre
-    let p = null; try { p = sessionStorage.getItem('vt'); sessionStorage.removeItem('vt'); } catch {}
-    if (!e.viewTransition) return go();
-    const [x, y] = p ? p.split(' ').map(Number) : [w / 2, 0];
-    d.style.setProperty('--vt-x', x + 'px'); d.style.setProperty('--vt-y', y + 'px');
-    d.style.setProperty('--vt-r', Math.hypot(Math.max(x, w - x), Math.max(y, h - y)) + 'px');
-  });
+  addEventListener('pagereveal', e => { if (!e.viewTransition) go(); });
 }</script>
 <script type="speculationrules">{"prerender": [{"where": {"and": [{"href_matches": "/*"}, {"not": {"href_matches": ["/try", "/try/*", "/*/try", "/*/try/*", "/map", "/map.html", "/*/map", "/*/map.html"]}}, {"not": {"selector_matches": "a[href^='index.html']"}}]}, "eagerness": "moderate"}]}</script>
 <noscript><style>@media (max-width: 67.4375em) { .site-header { position: relative; } .menu-btn { display: none; } .site-header .wrap { flex-wrap: wrap; } .nav { position: static; clip-path: none; visibility: visible; flex-basis: 100%; max-height: none; background: none; border: 0; } .nav ul { padding: 0 0 16px; } .nav a { border-color: rgb(18 18 18 / .15); } }</style></noscript>
@@ -49,12 +44,12 @@
     <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
     <nav class="nav" id="nav" aria-label="Main">
       <ul>
-        <li><a href="home.html">HØME</a></li>
+        <li><a href="index.html" aria-label="Home">HØME</a></li>
         <li><a href="map.html">MAP</a></li>
-        <li><a href="download.html">DØWNLOAD</a></li>
-        <li><a href="discover.html">DISCØVER</a></li>
-        <li><a href="connect.html" aria-current="page">CØNNECT</a></li>
-        <li><a href="explore.html">EXPLØRE</a></li>
+        <li><a href="discover.html" aria-label="Discover">DISCØVER</a></li>
+        <li><a href="connect.html" aria-current="page" aria-label="Connect">CØNNECT</a></li>
+        <li><a href="explore.html" aria-label="Explore">EXPLØRE</a></li>
+        <li><a href="home.html">ABOUT</a></li>
         <li><a href="faqs.html">FAQS</a></li>
       </ul>
     </nav>
@@ -63,45 +58,48 @@
 </header>
 
 <main id="main">
-  <section class="sky title">
+  <section class="sky title title--photo">
     <div class="wrap">
-      <h1>Connect</h1>
-      <p class="lead">TwøDay™ Group Activity. Matching with groups: follow the steps to connect.</p>
+      <div>
+        <h1>Connect with a group</h1>
+        <p class="lead">Nobody has to show up alone. Post an activity, or match with a group near you.</p>
+        <div class="btns btns--pair">
+        <a class="btn" href="https://apps.apple.com/app/id6743925359" target="_blank" rel="noopener noreferrer"><span class="long">Download on the </span>App Store</a>
+        <a class="btn" href="https://play.google.com/store/apps/details?id=twoday.app" target="_blank" rel="noopener noreferrer"><span class="long">Get it on </span>Google Play</a>
+      </div>
+      </div>
+    </div>
+    <picture>
+      <source media="(max-width: 56.1875em)" srcset="media/twoday-crew-at-a-festival-phone.webp" width="1080" height="864">
+      <img class="title__photo" fetchpriority="high" src="media/twoday-crew-at-a-festival-1200.webp" srcset="media/twoday-crew-at-a-festival-800.webp 800w, media/twoday-crew-at-a-festival-1200.webp 1200w" sizes="(min-width: 56.25em) 50vw, 100vw" alt="Five friends on a big green hammock at a festival, two of them in TwøDay tank tops" width="1200" height="1600" style="object-position: 50% 45%">
+    </picture>
+  </section>
+
+  <section class="band" aria-labelledby="how">
+    <div class="wrap split split--steps">
+      <div>
+        <h2 id="how">How it works</h2>
+        <h3>Post your own</h3>
+        <ol class="steps">
+          <li>Post an activity for today or tomorrow</li>
+          <li>Put it on the map, or keep it private</li>
+          <li>Invite your friends or people nearby</li>
+        </ol>
+        <h3>Or join one</h3>
+        <p>Swipe through groups near you and match with one.</p>
+        <p class="after">A private activity has no pin on the map. People can still come across it in the app and ask to join, and the host answers those requests. Members can also invite people straight in.</p>
+      </div>
+      <div class="screens screens--one"><span class="shot"><span><img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/64/83/3e/64833e98-c393-b0a5-d9e2-2a76bce58c0b/6.png/460x1000bb.jpg" srcset="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/64/83/3e/64833e98-c393-b0a5-d9e2-2a76bce58c0b/6.png/460x1000bb.jpg 460w, https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/64/83/3e/64833e98-c393-b0a5-d9e2-2a76bce58c0b/6.png/920x2000bb.jpg 920w" sizes="(min-width: 56.25em) 362px, 274px" alt="The IceBreaker screen in the app: a group activity card to swipe right on to join and chat" width="460" height="1000" loading="lazy"></span></span></div>
     </div>
   </section>
 
-  <section class="band" aria-label="How group matching works">
-    <div class="wrap split split--top">
-      <ol class="steps">
-        <li>Create an Activity!</li>
-        <li>Invite your friends or people nearby</li>
-        <li>Match with groups in your area!</li>
-        <li>Keep activity private, or create your own “Live-Activity Pin”</li>
-        <li>Invite your surrounding community!</li>
-      </ol>
-      <div class="text">
-        <p>Our TwøDay™ interface is designed to facilitate social connection around the globe. Users can create activities, happening today or tomorrow, and match with other like-minded users in a group setting, then join forces for the ultimate user experience.</p>
-        <p>TwøDay™ is built around groups, so nobody has to show up alone. Post your group’s live-activity on the map, or swipe through groups to discover like-minded users in your proximity.</p>
-        <p>A private activity has no pin on the map. People can still come across it in the app and ask to join, and the host answers those requests. Members can also invite people straight in.</p>
-        <div class="btns"><a class="btn" href="explore.html">Explore</a></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="band band--cloud" aria-labelledby="special">
-    <div class="wrap split split--flip">
-      <div class="text">
-        <h2 id="special">What makes us special?</h2>
-        <h3>User interaction</h3>
-        <p class="lead">48 HOUR window promotes REAL-TIME “User Generated Activity”.</p>
-        <div class="btns">
-          <a class="btn" href="https://apps.apple.com/app/id6743925359" target="_blank" rel="noopener noreferrer">Download on the App Store</a>
-          <a class="btn" href="https://play.google.com/store/apps/details?id=twoday.app" target="_blank" rel="noopener noreferrer">Get it on Google Play</a>
-        </div>
-      </div>
-      <div class="split__media pair pair--tight">
-        <img src="media/twoday-crew-at-a-festival.jpg" alt="Five friends on a big green hammock at a festival, two of them in TwøDay tank tops" width="720" height="960" loading="lazy">
-        <img src="media/twoday-friends-at-a-festival.jpg" alt="Two women in TwøDay tank tops raising their drinks together at a festival" width="720" height="960" loading="lazy">
+  <section class="band band--ink photo-band" aria-labelledby="safe">
+    <img class="photo-band__img" src="media/twoday-friends-in-hoodies.webp" alt="Two smiling men in blue TwøDay hoodies, outdoors in a public place" width="1100" height="1100" loading="lazy" style="object-position: 50% 35%">
+    <div class="wrap">
+      <div>
+        <h2 id="safe">Meet up safely</h2>
+        <p class="lead">Meet in public, go with friends, and leave if something feels wrong. Keep an activity private so people have to ask before they join, unless a member invites them. You can block or report a person from their profile.</p>
+        <div class="btns"><a class="btn btn--light" href="safety.html">Read the safety tips</a></div>
       </div>
     </div>
   </section>
@@ -109,10 +107,11 @@
   <section class="band download" aria-labelledby="get">
     <img class="pin" src="img/twoday_icon_2.svg" alt="" width="460" height="518" loading="lazy">
     <div class="wrap">
-      <h2 id="get">Download now</h2>
+      <h2 id="get">Find your group</h2>
+      <p class="lead">Free on iPhone and Android.</p>
       <div class="btns">
-        <a class="btn" href="https://apps.apple.com/app/id6743925359" target="_blank" rel="noopener noreferrer">Download on the App Store</a>
-        <a class="btn" href="https://play.google.com/store/apps/details?id=twoday.app" target="_blank" rel="noopener noreferrer">Get it on Google Play</a>
+        <a class="btn" href="https://apps.apple.com/app/id6743925359" target="_blank" rel="noopener noreferrer"><span class="long">Download on the </span>App Store</a>
+        <a class="btn" href="https://play.google.com/store/apps/details?id=twoday.app" target="_blank" rel="noopener noreferrer"><span class="long">Get it on </span>Google Play</a>
         <a class="btn btn--light" href="index.html#try">Try the live map</a>
       </div>
     </div>
@@ -125,17 +124,29 @@
       <a class="brand" href="index.html"><img src="img/twoday_logo_3.svg" alt="TwøDay home" width="144" height="32"></a>
       <p>48 hours near you.</p>
     </div>
-    <ul aria-label="Legal">
-      <li><a href="https://twodayadmin.app/page/privacy-policy">Privacy Policy</a></li>
-      <li><a href="https://twodayadmin.app/page/terms-and-condition">Terms &amp; Conditions</a></li>
+    <ul aria-label="Pages">
+      <li><a href="map.html">Live map</a></li>
+      <li><a href="discover.html">Discover</a></li>
+      <li><a href="connect.html">Connect</a></li>
+      <li><a href="explore.html">Explore</a></li>
+      <li><a href="home.html">About</a></li>
     </ul>
-    <ul aria-label="Help and download">
-      <li><a href="faqs.html">FAQs</a></li>
-      <li><a href="mailto:help@twoday.live">help@twoday.live</a></li>
+    <ul aria-label="The app">
+      <li><a href="download.html">What the app does</a></li>
       <li><a href="https://apps.apple.com/app/id6743925359">App Store</a></li>
       <li><a href="https://play.google.com/store/apps/details?id=twoday.app">Google Play</a></li>
     </ul>
-    <p class="foot-legal">© 2026 TwøDay™. Social Maps Inc.</p>
+    <ul aria-label="Help">
+      <li><a href="faqs.html">FAQs</a></li>
+      <li><a href="safety.html">Safety</a></li>
+      <li><a href="mailto:help@twoday.live">help@twoday.live</a></li>
+      <li><a href="index.html#business">For businesses</a></li>
+    </ul>
+    <ul aria-label="Follow us">
+      <li><a href="https://www.instagram.com/twoday.live/">Instagram</a></li>
+      <li><a href="https://www.tiktok.com/@twoday.live">TikTok</a></li>
+    </ul>
+    <p class="foot-legal">© 2026 TwøDay™. Social Maps Inc.<br><a href="https://twodayadmin.app/page/privacy-policy">Privacy Policy</a> <a href="https://twodayadmin.app/page/terms-and-condition">Terms &amp; Conditions</a></p>
   </div>
 </footer>
 </body>

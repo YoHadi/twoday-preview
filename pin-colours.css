@@ -1,0 +1,8 @@
+/* The pin colours of the whole site: the map and the business form read them from here.
+   The pin pictures are in try/emoji3d/, see "Change the pins" in the README. */
+:root {
+  --pin-live: #2CC1F2; /* live events */
+  --pin-rec: #34C759; /* recreation */
+  --pin-act: #FF3B30; /* activities made by users: not shown on the website yet */
+  --pin-hi: #8B5CF6; /* highlighted */
+}

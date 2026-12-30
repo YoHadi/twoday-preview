@@ -6,16 +6,19 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Discover what is on near you | TwøDay</title>
 <meta name="description" content="Explore what's happening near you on TwøDay: live events, outdoor recreation, festivals, cultural events and user-generated activities on a real-time map.">
+<meta name="apple-itunes-app" content="app-id=6743925359">
+<link rel="canonical" href="https://www.twoday.live/discover">
 <link rel="icon" type="image/png" href="img/twoday_icon_favicon_favicon_32x32_1.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="TwøDay">
 <meta property="og:title" content="Discover what is on near you | TwøDay">
 <meta property="og:description" content="Explore what's happening near you on TwøDay: live events, outdoor recreation, festivals, cultural events and user-generated activities on a real-time map.">
-<meta property="og:image" content="https://yohadi.github.io/twoday-preview/img/share.jpg">
+<meta property="og:image" content="https://www.twoday.live/img/share.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The white TwøDay wordmark on sky blue">
-<meta property="og:url" content="https://yohadi.github.io/twoday-preview/discover.html">
+<meta property="og:url" content="https://www.twoday.live/discover">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -23,18 +26,10 @@
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap"></noscript>
 <link rel="stylesheet" href="site.css">
 <script src="site.js" defer></script>
-<script>{ /* the opening waits until the page is really shown; a page reached by a link opens as a circle instead */
-  const d = document.documentElement, go = () => d.classList.add('enter');
+<script>{ /* the opening waits until the page is really shown; a page reached by a link fades in instead */
+  const go = () => document.documentElement.classList.add('enter');
   if (!('onpagereveal' in window)) document.prerendering ? addEventListener('prerenderingchange', go, { once: true }) : go();
-  addEventListener('pagereveal', e => {
-    const w = innerWidth, h = innerHeight;
-    // storage can be blocked: the circle then opens from the top centre
-    let p = null; try { p = sessionStorage.getItem('vt'); sessionStorage.removeItem('vt'); } catch {}
-    if (!e.viewTransition) return go();
-    const [x, y] = p ? p.split(' ').map(Number) : [w / 2, 0];
-    d.style.setProperty('--vt-x', x + 'px'); d.style.setProperty('--vt-y', y + 'px');
-    d.style.setProperty('--vt-r', Math.hypot(Math.max(x, w - x), Math.max(y, h - y)) + 'px');
-  });
+  addEventListener('pagereveal', e => { if (!e.viewTransition) go(); });
 }</script>
 <script type="speculationrules">{"prerender": [{"where": {"and": [{"href_matches": "/*"}, {"not": {"href_matches": ["/try", "/try/*", "/*/try", "/*/try/*", "/map", "/map.html", "/*/map", "/*/map.html"]}}, {"not": {"selector_matches": "a[href^='index.html']"}}]}, "eagerness": "moderate"}]}</script>
 <noscript><style>@media (max-width: 67.4375em) { .site-header { position: relative; } .menu-btn { display: none; } .site-header .wrap { flex-wrap: wrap; } .nav { position: static; clip-path: none; visibility: visible; flex-basis: 100%; max-height: none; background: none; border: 0; } .nav ul { padding: 0 0 16px; } .nav a { border-color: rgb(18 18 18 / .15); } }</style></noscript>
@@ -49,12 +44,12 @@
     <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
     <nav class="nav" id="nav" aria-label="Main">
       <ul>
-        <li><a href="home.html">HØME</a></li>
+        <li><a href="index.html" aria-label="Home">HØME</a></li>
         <li><a href="map.html">MAP</a></li>
-        <li><a href="download.html">DØWNLOAD</a></li>
-        <li><a href="discover.html" aria-current="page">DISCØVER</a></li>
-        <li><a href="connect.html">CØNNECT</a></li>
-        <li><a href="explore.html">EXPLØRE</a></li>
+        <li><a href="discover.html" aria-current="page" aria-label="Discover">DISCØVER</a></li>
+        <li><a href="connect.html" aria-label="Connect">CØNNECT</a></li>
+        <li><a href="explore.html" aria-label="Explore">EXPLØRE</a></li>
+        <li><a href="home.html">ABOUT</a></li>
         <li><a href="faqs.html">FAQS</a></li>
       </ul>
     </nav>
@@ -63,45 +58,38 @@
 </header>
 
 <main id="main">
-  <section class="sky title">
+  <section class="sky title title--photo">
     <div class="wrap">
-      <h1>Discover</h1>
-      <p class="lead">TwøDay™ Entertainment. 48 Hours of Entertainment &amp; Recreation “Near You”.</p>
+      <div>
+        <h1>Discover what’s on</h1>
+        <p class="lead">Live events, festivals and classes near you, today and tomorrow. Ticketed and free.</p>
+        <div class="btns"><a class="btn" href="map.html">Open the live map</a></div>
+      </div>
     </div>
+    <img class="title__photo" fetchpriority="high" src="media/twoday-fvded-in-the-park-1600.webp" srcset="media/twoday-fvded-in-the-park-800.webp 800w, media/twoday-fvded-in-the-park-1200.webp 1200w, media/twoday-fvded-in-the-park-1600.webp 1600w" sizes="(min-width: 56.25em) 60vw, 100vw" alt="Four young women in festival outfits posing on the grass at FVDED in the Park, city towers behind" width="1600" height="1200">
   </section>
 
-  <section class="band" aria-label="What the map shows">
-    <div class="wrap split split--top">
-      <div class="text">
-        <p class="lead">TwøDay™: our map displays a wide variety of live activity designed for a customizable experience. Discover everything your surroundings have to offer over the next 48 hours. Use the app solo, or match with other like-minded groups &amp; create your own user-generated activities.</p>
-      </div>
-      <ul class="biglist biglist--pins biglist--two">
-        <li><img src="try/emoji3d/128/emoji_stage.webp" alt="" width="56" height="56" loading="lazy">Live Events</li>
-        <li><img src="try/emoji3d/128/emoji_u1f3a8.webp" alt="" width="56" height="56" loading="lazy">Activities</li>
-        <li><img src="try/emoji3d/128/emoji_u1f3d5.webp" alt="" width="56" height="56" loading="lazy">Outdoor Recreation</li>
-        <li><img src="try/emoji3d/128/emoji_viewpoint.webp" alt="" width="56" height="56" loading="lazy">Points of Interest</li>
-        <li><img src="try/emoji3d/128/emoji_u1f3c0.webp" alt="" width="56" height="56" loading="lazy">Public Recreation</li>
-        <li><img src="try/emoji3d/128/emoji_marketstall.webp" alt="" width="56" height="56" loading="lazy">Community Events</li>
-        <li><img src="try/emoji3d/128/emoji_woodworking.webp" alt="" width="56" height="56" loading="lazy">Workshops &amp; Classes</li>
-        <li><img src="try/emoji3d/128/emoji_u1f3a1.webp" alt="" width="56" height="56" loading="lazy">Festivals &amp; Fairs</li>
-        <li><img src="try/emoji3d/128/emoji_u1f3ee.webp" alt="" width="56" height="56" loading="lazy">Cultural Celebrations</li>
-        <li><img src="try/emoji3d/128/emoji_u1f37b.webp" alt="" width="56" height="56" loading="lazy">Social Interaction &amp; More</li>
+  <section class="band" aria-labelledby="kinds">
+    <div class="wrap">
+      <h2 id="kinds">What you’ll find</h2>
+      <ul class="kinds">
+        <li><img src="try/emoji3d/192/emoji_stage.webp" srcset="try/emoji3d/192/emoji_stage.webp 192w, try/emoji3d/384/emoji_stage.webp 384w" sizes="200px" alt="" width="200" height="200" loading="lazy">Live events</li>
+        <li><img src="try/emoji3d/192/emoji_u1f3a1.webp" srcset="try/emoji3d/192/emoji_u1f3a1.webp 192w, try/emoji3d/384/emoji_u1f3a1.webp 384w" sizes="200px" alt="" width="200" height="200" loading="lazy">Festivals and fairs</li>
+        <li><img src="try/emoji3d/192/emoji_marketstall.webp" srcset="try/emoji3d/192/emoji_marketstall.webp 192w, try/emoji3d/384/emoji_marketstall.webp 384w" sizes="200px" alt="" width="200" height="200" loading="lazy">Community events</li>
+        <li><img src="try/emoji3d/192/emoji_woodworking.webp" srcset="try/emoji3d/192/emoji_woodworking.webp 192w, try/emoji3d/384/emoji_woodworking.webp 384w" sizes="200px" alt="" width="200" height="200" loading="lazy">Workshops and classes</li>
+        <li><img src="try/emoji3d/192/emoji_u1f3ee.webp" srcset="try/emoji3d/192/emoji_u1f3ee.webp 192w, try/emoji3d/384/emoji_u1f3ee.webp 384w" sizes="200px" alt="" width="200" height="200" loading="lazy">Cultural celebrations</li>
+        <li><img src="try/emoji3d/192/emoji_u1f37b.webp" srcset="try/emoji3d/192/emoji_u1f37b.webp 192w, try/emoji3d/384/emoji_u1f37b.webp 384w" sizes="200px" alt="" width="200" height="200" loading="lazy">Nights out</li>
       </ul>
     </div>
   </section>
 
-  <section class="band band--cloud" aria-labelledby="near">
+  <section class="band band--ink photo-band" aria-labelledby="pick">
+    <img class="photo-band__img" src="media/twoday-booth-team-shipyards.webp" alt="The TwøDay team clowning around at their booth at the Shipyards, under a blue tent that reads What are you doing" width="1176" height="882" loading="lazy">
     <div class="wrap">
-      <h2 id="near">48 hours “near you”</h2>
-      <p class="lead">Ticketed + free: events, activities, &amp; entertainment.</p>
-      <div class="pair">
-        <img src="media/twoday-fvded-in-the-park-wide.jpg" alt="Four young women in festival outfits posing on the grass at FVDED in the Park, city towers behind" width="1176" height="882" loading="lazy">
-        <img src="media/twoday-booth-team-shipyards.jpg" alt="The TwøDay team clowning around at their booth at the Shipyards, under a blue tent that reads What are you doing" width="1176" height="882" loading="lazy">
-      </div>
-      <h3 class="tri">Discover. Connect. Explore.</h3>
-      <div class="btns">
-        <a class="btn" href="connect.html">Connect</a>
-        <a class="btn" href="explore.html">Explore</a>
+      <div>
+        <h2 id="pick">Only the next 48 hours</h2>
+        <p class="lead">No endless calendar. Pick today, tomorrow or both, and see everything your surroundings have to offer. Go solo, or bring a group.</p>
+        <div class="btns"><a class="btn btn--light" href="connect.html">Meet people to go with</a></div>
       </div>
     </div>
   </section>
@@ -109,10 +97,11 @@
   <section class="band download" aria-labelledby="get">
     <img class="pin" src="img/twoday_icon_2.svg" alt="" width="460" height="518" loading="lazy">
     <div class="wrap">
-      <h2 id="get">Download now</h2>
+      <h2 id="get">See what’s on tonight</h2>
+      <p class="lead">Free on iPhone and Android.</p>
       <div class="btns">
-        <a class="btn" href="https://apps.apple.com/app/id6743925359" target="_blank" rel="noopener noreferrer">Download on the App Store</a>
-        <a class="btn" href="https://play.google.com/store/apps/details?id=twoday.app" target="_blank" rel="noopener noreferrer">Get it on Google Play</a>
+        <a class="btn" href="https://apps.apple.com/app/id6743925359" target="_blank" rel="noopener noreferrer"><span class="long">Download on the </span>App Store</a>
+        <a class="btn" href="https://play.google.com/store/apps/details?id=twoday.app" target="_blank" rel="noopener noreferrer"><span class="long">Get it on </span>Google Play</a>
         <a class="btn btn--light" href="index.html#try">Try the live map</a>
       </div>
     </div>
@@ -125,17 +114,29 @@
       <a class="brand" href="index.html"><img src="img/twoday_logo_3.svg" alt="TwøDay home" width="144" height="32"></a>
       <p>48 hours near you.</p>
     </div>
-    <ul aria-label="Legal">
-      <li><a href="https://twodayadmin.app/page/privacy-policy">Privacy Policy</a></li>
-      <li><a href="https://twodayadmin.app/page/terms-and-condition">Terms &amp; Conditions</a></li>
+    <ul aria-label="Pages">
+      <li><a href="map.html">Live map</a></li>
+      <li><a href="discover.html">Discover</a></li>
+      <li><a href="connect.html">Connect</a></li>
+      <li><a href="explore.html">Explore</a></li>
+      <li><a href="home.html">About</a></li>
     </ul>
-    <ul aria-label="Help and download">
-      <li><a href="faqs.html">FAQs</a></li>
-      <li><a href="mailto:help@twoday.live">help@twoday.live</a></li>
+    <ul aria-label="The app">
+      <li><a href="download.html">What the app does</a></li>
       <li><a href="https://apps.apple.com/app/id6743925359">App Store</a></li>
       <li><a href="https://play.google.com/store/apps/details?id=twoday.app">Google Play</a></li>
     </ul>
-    <p class="foot-legal">© 2026 TwøDay™. Social Maps Inc.</p>
+    <ul aria-label="Help">
+      <li><a href="faqs.html">FAQs</a></li>
+      <li><a href="safety.html">Safety</a></li>
+      <li><a href="mailto:help@twoday.live">help@twoday.live</a></li>
+      <li><a href="index.html#business">For businesses</a></li>
+    </ul>
+    <ul aria-label="Follow us">
+      <li><a href="https://www.instagram.com/twoday.live/">Instagram</a></li>
+      <li><a href="https://www.tiktok.com/@twoday.live">TikTok</a></li>
+    </ul>
+    <p class="foot-legal">© 2026 TwøDay™. Social Maps Inc.<br><a href="https://twodayadmin.app/page/privacy-policy">Privacy Policy</a> <a href="https://twodayadmin.app/page/terms-and-condition">Terms &amp; Conditions</a></p>
   </div>
 </footer>
 </body>

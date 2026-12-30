@@ -20,6 +20,23 @@ pinForm?.addEventListener('submit', e => {
   pinForm.classList.remove('sent'); void pinForm.offsetWidth; pinForm.classList.add('sent');
 });
 
+/* Ties the error text to its field for screen readers, only while the field is wrong. */
+const markField = el => {
+  const err = el.getAttribute('aria-errormessage');
+  if (!err) return;
+  const bad = !el.validity.valid;
+  for (const [k, v] of [['aria-invalid', 'true'], ['aria-describedby', err]]) bad ? el.setAttribute(k, v) : el.removeAttribute(k);
+};
+pinForm?.addEventListener('invalid', e => markField(e.target), true);
+// both choices of a pair are wrong or right together
+pinForm?.addEventListener('change', e => pinForm.querySelectorAll(`[name="${e.target.name}"]`).forEach(markField));
+pinForm?.addEventListener('input', e => e.target.hasAttribute('aria-invalid') && markField(e.target));
+
+/* The row of app screens is a Tab stop only where it scrolls. */
+const rows = document.querySelectorAll('.screens[tabindex]');
+const tabStops = () => { for (const el of rows) el.tabIndex = el.scrollWidth > el.clientWidth ? 0 : -1; };
+if (rows.length) { tabStops(); addEventListener('resize', tabStops); }
+
 /* iPhone Safari shows pressed styles only on a page that listens for touches */
 document.addEventListener('touchstart', () => {}, { passive: true });
 
@@ -42,71 +59,15 @@ menuBtn?.closest('.site-header').addEventListener('focusout', e => {
 });
 addEventListener('pagehide', () => menuBtn && setMenu(false));
 
-const motion = matchMedia('(prefers-reduced-motion: no-preference)').matches;
-// this script came late and the opening is already over: leave the page alone instead of playing it again
-const late = document.documentElement.classList.contains('enter') && !document.querySelector('.hero h1, .title h1')?.getAnimations().length;
-
-/* Splits each opening headline into the lines the browser broke it into, so they can drop one by one.
-   The original comes back after the last line lands, so it wraps again on resize. */
-for (const h of motion && !late ? document.querySelectorAll('.hero h1, .title h1') : []) {
-  const html = h.innerHTML, text = h.textContent;
-  const span = (t, cls) => Object.assign(document.createElement('span'), { textContent: t, className: cls || '' });
-  // measured before any line moves
-  const hasO = h.querySelector('.o'), o = matchMedia('(max-width: 73.6875em)').matches && hasO, at = o && o.getBoundingClientRect(), box = h.parentElement.getBoundingClientRect();
-  h.replaceChildren(...text.trim().split(/\s+/).flatMap((w, i) => i ? [' ', span(w)] : [span(w)]));
-  const lines = [];
-  let top;
-  for (const w of h.children) { if (w.offsetTop !== top) lines.push([]), top = w.offsetTop; lines.at(-1).push(w.textContent); }
-  h.replaceChildren(...lines.map((l, i) => {
-    const ln = span('', 'ln'), inner = span('');
-    inner.append(...(l.join(' ') + (i < lines.length - 1 ? ' ' : '')).split(/([øØ])/).map((t, j) => j % 2 && hasO ? span(t, 'o') : t));
-    ln.style.setProperty('--i', i);
-    ln.append(inner);
-    return ln;
-  }));
-  h.classList.add('lines-split');
-  h.addEventListener('animationend', e => { if (e.target === h.lastChild.firstChild) h.innerHTML = html; });
-  if (!o) continue;
-  const pin = span('', 'o-fall');
-  pin.setAttribute('aria-hidden', 'true');
-  pin.style.cssText = `left:${at.left - box.left}px;top:${at.top - box.top}px;width:${at.width}px;height:${at.height}px;font-size:${getComputedStyle(h).fontSize}`;
-  // the pin falls with the last line, so its empty place is never seen; the map opens when it lands
-  document.documentElement.style.setProperty('--t-impact', `calc(${(lines.length - 1) * 60}ms + var(--d-land) * .55)`);
-  h.after(pin);
-  // the still pin underneath is in the same place
-  pin.addEventListener('animationend', e => e.animationName === 'ring-fade' && pin.remove());
-}
-
-/* Lists and photos below the screen wait, then draw or open once when they scroll in.
-   Those already on screen join the opening instead. */
-if (window.IntersectionObserver && motion) {
-  const see = innerWidth <= 640 ? .35 : .5;
-  // lists wait until a quarter up the screen; photos count anywhere, so one near the bottom still opens
-  const watch = rootMargin => {
-    let first = true;
-    return new IntersectionObserver((entries, io) => {
-      for (const e of entries) {
-        // a photo taller than the screen can never be half in view, so it is measured against the screen
-        const seen = e.intersectionRect.height >= see * Math.min(e.boundingClientRect.height, (e.rootBounds || { height: innerHeight }).height); // null inside a frame from another site
-        // the first report comes after a jump to a #link, so what is on screen by then goes at once
-        if (!(first && e.boundingClientRect.top < innerHeight) && !(e.isIntersecting && (e.target.matches('.rule-wait') || seen))) continue;
-        e.target.classList.add('drawn');
-        io.unobserve(e.target);
-      }
-      first = false;
-      // often enough to check a tall photo again as it scrolls in
-    }, { rootMargin, threshold: Array.from({ length: 21 }, (_, i) => i / 20) });
-  };
-  const lists = watch('0px 0px -25% 0px'), rest = watch('0px');
-  // a pair of photos opens as one
-  for (const [sel, wait] of [['.biglist, .steps, .rows, .figures__list, .partners__list, .faq, .founders__list', 'rule-wait'], ['.split__media:not(.pair) img, .pair, .faq-toc img, .founders__list img', 'open-wait'], ['.download, .screens', 'drop-wait']]) {
-    for (const el of document.querySelectorAll(sel)) {
-      if (el.getBoundingClientRect().top < innerHeight) { if (wait !== 'drop-wait' && !late) el.classList.add('at-open'); continue; }
-      el.classList.add(wait);
-      // not with the lists: the iPhone toolbar would leave the figures blank in the middle of the screen
-      (wait === 'rule-wait' && !el.matches('.figures__list') ? lists : rest).observe(el);
-    }
-  }
+/* The big pin at the end of a page lands when its place comes into view. */
+const last = document.querySelector('.download');
+if (last && window.IntersectionObserver && matchMedia('(prefers-reduced-motion: no-preference)').matches && last.getBoundingClientRect().top > innerHeight) {
+  last.classList.add('drop-wait');
+  new IntersectionObserver((entries, io) => {
+    if (!entries.some(e => e.isIntersecting || e.boundingClientRect.top < 0)) return;
+    last.classList.add('drawn');
+    io.disconnect();
+  }, { threshold: .2 }).observe(last.querySelector('.pin'));
 }
 
 /* The map loads after the opening, so its heavy start never makes the opening stutter. */
@@ -122,24 +83,6 @@ if (map) {
   requestAnimationFrame(() => Promise.all(map.getAnimations().map(a => a.finished)).then(go, go));
 }
 
-/* The next page opens as a circle from the click; its head script reads the point stored here.
-   A key press has no point, so it opens from the middle of the link. */
-addEventListener('click', e => {
-  const a = e.target.closest?.('a[href]');
-  if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !a || a.origin !== location.origin || a.target || a.hasAttribute('download') || a.pathname === location.pathname) return;
-  const r = a.getBoundingClientRect();
-  let [x, y] = e.detail ? [e.clientX, e.clientY] : [r.x + r.width / 2, r.y + r.height / 2];
-  // the header stays on top during the change, so its circles start at its bottom edge
-  const head = a.closest('.site-header');
-  if (head) y = Math.max(y, head.getBoundingClientRect().bottom);
-  // storage can be blocked: the next page then opens from the top centre
-  try { sessionStorage.setItem('vt', `${x} ${y}`); } catch {}
-  a.classList.add('go');
-  // a stopped page change leaves this page in place, so let the button go
-  setTimeout(() => a.classList.remove('go', 'is-down'), 3000);
-});
-addEventListener('pageshow', e => { if (e.persisted) for (const a of document.querySelectorAll('.go')) a.classList.remove('go', 'is-down'); });
-
 /* Videos show one Play button instead of the browser's controls until they start.
    Without JavaScript the browser's controls stay. */
 for (const v of document.querySelectorAll('video[controls]')) {
@@ -149,7 +92,7 @@ for (const v of document.querySelectorAll('video[controls]')) {
   play.className = 'btn';
   play.type = 'button';
   play.textContent = 'Play video';
-  play.setAttribute('aria-label', `Play ${v.getAttribute('aria-label') || 'video'}`);
+  play.setAttribute('aria-label', `Play video: ${v.getAttribute('aria-label')}`);
   v.controls = false;
   v.before(box);
   box.append(v, play);
@@ -165,35 +108,27 @@ for (const v of document.querySelectorAll('video[controls]')) {
   v.addEventListener('click', () => { if (!v.controls) start(); });
 }
 
-/* The circle opens from where the pointer came in and closes toward where it leaves. */
-for (const b of document.querySelectorAll('.btn')) {
-  b.dataset.label = b.textContent.trim();
-  for (const type of ['pointerenter', 'pointerleave']) b.addEventListener(type, e => {
-    const r = b.getBoundingClientRect();
-    b.style.setProperty('--x', `${e.clientX - r.left}px`);
-    b.style.setProperty('--y', `${e.clientY - r.top}px`);
-  });
-}
-
 /* Held for at least 100ms, so a quick tap still shows. Scrolling cancels it. */
-for (const el of document.querySelectorAll('.btn, .menu-btn, .pin-opt, .rows a, .faq-toc ul a')) {
+for (const el of document.querySelectorAll('.btn, .menu-btn, .pin-opt, .faq-toc ul a')) {
   let t = 0;
   el.addEventListener('pointerdown', () => { t = performance.now(); el.classList.add('is-down'); });
-  const up = () => setTimeout(() => el.classList.contains('go') || el.classList.remove('is-down'), 100 - (performance.now() - t));
+  const up = () => setTimeout(() => el.classList.remove('is-down'), 100 - (performance.now() - t));
   // iPhone Safari can end a long press with touch events only, so any of these lets go
   for (const type of ['pointerup', 'pointercancel', 'pointerleave', 'touchend', 'touchcancel', 'contextmenu', 'dragstart']) el.addEventListener(type, up, { passive: true });
 }
-addEventListener('visibilitychange', () => { for (const el of document.querySelectorAll('.is-down:not(.go)')) el.classList.remove('is-down'); });
+addEventListener('visibilitychange', () => { for (const el of document.querySelectorAll('.is-down')) el.classList.remove('is-down'); });
 
-/* A link to a question (faqs.html#tickets) opens that question. */
+/* A link to a question (faqs.html#tickets) or to the business form opens it. */
 const openTarget = () => {
   let id = location.hash.slice(1);
-  try { id = decodeURIComponent(id); } catch { /* not a question's name */ }
+  try { id = decodeURIComponent(id); } catch { /* not a name on this page */ }
   const el = id && document.getElementById(id);
   if (el instanceof HTMLDetailsElement) el.open = true;
 };
 openTarget();
 addEventListener('hashchange', openTarget);
+// a second click on the same link changes no address, so it is heard here
+addEventListener('click', e => { const a = e.target.closest?.('a[href*="#"]'); if (a && a.pathname === location.pathname && a.hash === location.hash) openTarget(); });
 
 const when = document.getElementById('when');
 if (when) {
@@ -204,11 +139,10 @@ if (when) {
     const now = new Date();
     // spaces that do not break, so "Friday 6:12 PM" stays on one line
     const at = d => fmt.format(d).replace(/\s/g, '\u00a0');
-    when.textContent = `Right now that is ${at(now)} to ${at(new Date(+now + 48 * 3600e3))}.`;
+    when.textContent = `Right now it shows ${at(now)} to ${at(new Date(+now + 48 * 3600e3))}.`;
     setTimeout(write, 60e3 - now % 60e3);
   };
   write();
-  when.hidden = false;
 }
 
 /* The header's QR code leads here with ?go=1: a phone goes straight to its store. */
@@ -233,9 +167,10 @@ if (getBtn && HTMLElement.prototype.showPopover) {
   // shortcut: the QR code leads to this site's download page; make a new one when the address changes
   card.innerHTML = `<img src="${new URL('img/qr-download.svg', here)}" alt="QR code for the TwøDay download page" width="164" height="164">`
     + '<p>Scan with your phone</p>'
+    + `<p><a href="${new URL('download.html', here)}">See what the app does</a></p>`
     + '<ul><li><a href="https://apps.apple.com/app/id6743925359">App Store</a></li><li><a href="https://play.google.com/store/apps/details?id=twoday.app">Google Play</a></li></ul>';
   getBtn.after(card); // right after the button, so Tab goes from the button into the card
-  let timer, shutAt = 0;
+  let timer;
   const isOpen = () => card.matches(':popover-open');
   const place = () => {
     const r = getBtn.getBoundingClientRect();
@@ -249,10 +184,10 @@ if (getBtn && HTMLElement.prototype.showPopover) {
     card.showPopover({ source: getBtn });
   };
   const closeSoon = () => { clearTimeout(timer); timer = setTimeout(() => card.hidePopover(), 200); };
-  getBtn.addEventListener('click', e => { if (desk.matches) { e.preventDefault(); open(); } });
-  // closing gives focus back to the button, and that must not open the card again
-  getBtn.addEventListener('focus', () => { if (performance.now() - shutAt > 300) open(); });
-  card.addEventListener('beforetoggle', e => { if (e.newState === 'closed') shutAt = performance.now(); });
+  // the mouse has already opened it by pointing, so only a key press closes it again
+  getBtn.addEventListener('click', e => { if (!desk.matches) return; e.preventDefault(); isOpen() && !e.detail ? card.hidePopover() : open(); });
+  // a button also answers to the space bar, which a link does not
+  getBtn.addEventListener('keydown', e => { if (e.key === ' ' && desk.matches) { e.preventDefault(); if (!e.repeat) getBtn.click(); } });
   // only here does the link act as a button, so only here is it announced as one
   const role = () => {
     for (const [k, v] of [['role', 'button'], ['aria-haspopup', 'dialog']]) desk.matches ? getBtn.setAttribute(k, v) : getBtn.removeAttribute(k);

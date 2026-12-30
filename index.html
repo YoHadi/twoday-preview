@@ -5,40 +5,37 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>html { background: #2CC1F2; }</style><!-- blue from the first frame, before site.css arrives -->
 <meta name="robots" content="noindex, nofollow">
-<title>TwøDay: 48 Hour Interactive Entertainment Map</title>
-<meta name="description" content="TwøDay is a live map of events, activities and places near you for the next 48 hours.">
+<title>TwøDay (Twoday): 48 Hour Interactive Entertainment Map</title>
+<meta name="description" content="TwøDay, also written Twoday, is a live map of events, activities and places near you for the next 48 hours.">
+<meta name="apple-itunes-app" content="app-id=6743925359">
+<link rel="canonical" href="https://www.twoday.live/">
 <link rel="icon" type="image/png" href="img/twoday_icon_favicon_favicon_32x32_1.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="TwøDay">
 <meta property="og:title" content="TwøDay: 48 Hour Interactive Entertainment Map">
 <meta property="og:description" content="TwøDay is a live map of events, activities and places near you for the next 48 hours.">
-<meta property="og:image" content="https://yohadi.github.io/twoday-preview/img/share.jpg">
+<meta property="og:image" content="https://www.twoday.live/img/share.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The white TwøDay wordmark on sky blue">
-<meta property="og:url" content="https://yohadi.github.io/twoday-preview/">
+<meta property="og:url" content="https://www.twoday.live/">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap"></noscript>
+<link rel="stylesheet" href="pin-colours.css">
 <link rel="stylesheet" href="site.css">
 <script src="site.js" defer></script>
-<script>{ /* the opening waits until the page is really shown; a page reached by a link opens as a circle instead */
-  const d = document.documentElement, go = () => d.classList.add('enter');
+<script>{ /* the opening waits until the page is really shown; a page reached by a link fades in instead */
+  const go = () => document.documentElement.classList.add('enter');
   if (!('onpagereveal' in window)) document.prerendering ? addEventListener('prerenderingchange', go, { once: true }) : go();
-  addEventListener('pagereveal', e => {
-    const w = innerWidth, h = innerHeight;
-    // storage can be blocked: the circle then opens from the top centre
-    let p = null; try { p = sessionStorage.getItem('vt'); sessionStorage.removeItem('vt'); } catch {}
-    if (!e.viewTransition) return go();
-    const [x, y] = p ? p.split(' ').map(Number) : [w / 2, 0];
-    d.style.setProperty('--vt-x', x + 'px'); d.style.setProperty('--vt-y', y + 'px');
-    d.style.setProperty('--vt-r', Math.hypot(Math.max(x, w - x), Math.max(y, h - y)) + 'px');
-  });
+  addEventListener('pagereveal', e => { if (!e.viewTransition) go(); });
 }</script>
 <script type="speculationrules">{"prerender": [{"where": {"and": [{"href_matches": "/*"}, {"not": {"href_matches": ["/try", "/try/*", "/*/try", "/*/try/*", "/map", "/map.html", "/*/map", "/*/map.html"]}}, {"not": {"selector_matches": "a[href^='index.html']"}}]}, "eagerness": "moderate"}]}</script>
-<noscript><style>@media (max-width: 67.4375em) { .site-header { position: relative; } .menu-btn { display: none; } .site-header .wrap { flex-wrap: wrap; } .nav { position: static; clip-path: none; visibility: visible; flex-basis: 100%; max-height: none; background: none; border: 0; } .nav ul { padding: 0 0 16px; } .nav a { border-color: rgb(18 18 18 / .15); } } .map[data-src] { display: none; }</style></noscript>
+<noscript><style>.map[data-src] { display: none; } @media (max-width: 67.4375em) { .site-header { position: relative; } .menu-btn { display: none; } .site-header .wrap { flex-wrap: wrap; } .nav { position: static; clip-path: none; visibility: visible; flex-basis: 100%; max-height: none; background: none; border: 0; } .nav ul { padding: 0 0 16px; } .nav a { border-color: rgb(18 18 18 / .15); } } .map[data-src] { display: none; }</style></noscript>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "@id": "https://www.twoday.live/#website", "name": "TwøDay", "alternateName": ["TwoDay", "Twoday", "twoday.live"], "url": "https://www.twoday.live/", "publisher": {"@id": "https://www.twoday.live/#organization"}}, {"@type": "Organization", "@id": "https://www.twoday.live/#organization", "name": "TwøDay", "url": "https://www.twoday.live/", "logo": "https://www.twoday.live/img/apple-touch-icon.png", "sameAs": ["https://apps.apple.com/app/id6743925359", "https://play.google.com/store/apps/details?id=twoday.app", "https://www.instagram.com/twoday.live/", "https://www.tiktok.com/@twoday.live"]}]}</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -50,12 +47,12 @@
     <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
     <nav class="nav" id="nav" aria-label="Main">
       <ul>
-        <li><a href="home.html">HØME</a></li>
+        <li><a href="index.html" aria-current="page" aria-label="Home">HØME</a></li>
         <li><a href="map.html">MAP</a></li>
-        <li><a href="download.html">DØWNLOAD</a></li>
-        <li><a href="discover.html">DISCØVER</a></li>
-        <li><a href="connect.html">CØNNECT</a></li>
-        <li><a href="explore.html">EXPLØRE</a></li>
+        <li><a href="discover.html" aria-label="Discover">DISCØVER</a></li>
+        <li><a href="connect.html" aria-label="Connect">CØNNECT</a></li>
+        <li><a href="explore.html" aria-label="Explore">EXPLØRE</a></li>
+        <li><a href="home.html">ABOUT</a></li>
         <li><a href="faqs.html">FAQS</a></li>
       </ul>
     </nav>
@@ -66,35 +63,47 @@
 <main id="main">
   <section class="sky hero">
     <div class="wrap">
-      <img class="hero-pin" src="img/twoday_icon_2.svg" alt="" width="460" height="518">
-      <h1>Discover what’s happening near you Tw<span class="o">ø</span>Day</h1>
-      <p class="lead">Interactive entertainment map. Find live events, activities and recreation over the next 48 hours. Try it right here, no download needed.</p>
-      <p class="when" id="when" hidden></p>
-      <div class="btns" id="get">
-        <a class="btn" href="https://apps.apple.com/app/id6743925359" target="_blank" rel="noopener noreferrer">Download on the App Store</a>
-        <a class="btn" href="https://play.google.com/store/apps/details?id=twoday.app" target="_blank" rel="noopener noreferrer">Get it on Google Play</a>
+      <h1>What are you doing Tw<span class="o">ø</span>Day?</h1>
+      <p class="lead">Discover what’s happening near you in the next 48 hours: events, activities and places to go, on one live map. Try it right here, no download needed.</p>
+      <div class="btns btns--pair">
+        <a class="btn" href="https://apps.apple.com/app/id6743925359" target="_blank" rel="noopener noreferrer"><span class="long">Download on the </span>App Store</a>
+        <a class="btn" href="https://play.google.com/store/apps/details?id=twoday.app" target="_blank" rel="noopener noreferrer"><span class="long">Get it on </span>Google Play</a>
+      </div>
+      <div class="drops" aria-hidden="true">
+        <img src="img/pins/emoji_u1f3b8-192.webp" srcset="img/pins/emoji_u1f3b8-192.webp 192w, img/pins/emoji_u1f3b8-384.webp 384w" sizes="(min-width: 62em) 186px, 84px" alt="" width="186" height="186" style="--x: 2%; --y: 1%; --s: 186px; --i: 0">
+        <img src="img/pins/emoji_marketstall-192.webp" srcset="img/pins/emoji_marketstall-192.webp 192w, img/pins/emoji_marketstall-384.webp 384w" sizes="(min-width: 62em) 158px, 84px" alt="" width="158" height="158" style="--x: 12%; --y: 47%; --s: 158px; --i: 1">
+        <img src="img/pins/emoji_u1f6f9-192.webp" srcset="img/pins/emoji_u1f6f9-192.webp 192w, img/pins/emoji_u1f6f9-384.webp 384w" sizes="(min-width: 62em) 184px, 84px" alt="" width="184" height="184" style="--x: 0.5%; --y: 53%; --s: 184px; --i: 2">
+        <img src="img/pins/emoji_u1faa9-192.webp" srcset="img/pins/emoji_u1faa9-192.webp 192w, img/pins/emoji_u1faa9-384.webp 384w" sizes="(min-width: 62em) 172px, 84px" alt="" width="172" height="172" style="--x: 85%; --y: -2%; --s: 172px; --i: 3">
+        <img src="img/pins/emoji_crag-192.webp" srcset="img/pins/emoji_crag-192.webp 192w, img/pins/emoji_crag-384.webp 384w" sizes="(min-width: 62em) 158px, 84px" alt="" width="158" height="158" style="--x: 75.5%; --y: 48%; --s: 158px; --i: 4">
+        <img src="img/pins/emoji_dj-192.webp" srcset="img/pins/emoji_dj-192.webp 192w, img/pins/emoji_dj-384.webp 384w" sizes="(min-width: 62em) 200px, 84px" alt="" width="200" height="200" style="--x: 86.5%; --y: 45%; --s: 200px; --i: 5">
+        <img src="img/pins/emoji_u1f3a1-192.webp" srcset="img/pins/emoji_u1f3a1-192.webp 192w, img/pins/emoji_u1f3a1-384.webp 384w" sizes="(min-width: 62em) 128px, 84px" alt="" width="128" height="128" style="--x: 23%; --y: 62%; --s: 128px; --i: 6">
+        <img src="img/pins/emoji_u1f3d5-192.webp" srcset="img/pins/emoji_u1f3d5-192.webp 192w, img/pins/emoji_u1f3d5-384.webp 384w" sizes="(min-width: 62em) 124px, 84px" alt="" width="124" height="124" style="--x: 67%; --y: 63%; --s: 124px; --i: 7">
       </div>
     </div>
   </section>
 
-  <section class="stage" id="try" aria-label="Try the TwøDay map">
+  <section class="stage" id="try" aria-labelledby="try-title">
     <div class="wrap">
+      <h2 class="vh" id="try-title">Try the live map</h2>
       <div class="duo">
         <a class="skip skip--map" href="#demo">Skip the map</a>
-        <iframe class="map" data-src="try/index.html" title="Try the TwøDay map" allow="geolocation; fullscreen"></iframe>
-        <noscript><iframe class="map" src="try/index.html" title="Try the TwøDay map" allow="geolocation; fullscreen"></iframe></noscript>
+        <div class="duo__map">
+        <iframe class="map" data-src="try/" title="Try the TwøDay map" allow="geolocation; fullscreen"></iframe>
+        <noscript><iframe class="map" src="try/" title="Try the TwøDay map" allow="geolocation; fullscreen"></iframe></noscript>
+        <p class="cap">Search any city, pick what you like, and tap a pin for details. Activities posted by people are in the app. <span id="when"></span></p>
+        </div>
         <figure class="phone" id="demo">
-          <video controls playsinline preload="none" aria-label="TwøDay video" poster="media/twoday-demo-portrait-1080.jpg">
+          <video controls playsinline preload="none" aria-label="TwøDay in one minute" poster="media/twoday-demo-portrait.webp">
             <source src="media/twoday-demo-portrait-720.mp4" type="video/mp4">
           </video>
         </figure>
       </div>
-      <p class="cap">Live events and recreation, straight from TwøDay. Search any city, filter what you see, and tap a pin for details. Activities posted by users are in the app.</p>
     </div>
   </section>
 
-  <section class="figures" aria-label="TwøDay in numbers">
+  <section class="band figures" aria-labelledby="figures">
     <div class="wrap">
+      <h2 class="vh" id="figures">TwøDay in numbers</h2>
       <ul class="figures__list">
         <li><strong>6,000+</strong> users</li>
         <li><strong>45,000+</strong> things to do on the map in the next 48 hours</li>
@@ -105,40 +114,96 @@
     </div>
   </section>
 
-  <section class="band band--ink mission" aria-labelledby="mission">
-    <div class="wrap split">
-      <div class="mission__text">
-        <h2 id="mission">Our mission</h2>
-        <p>Spontaneity is our Core Value. Our mission at TwøDay™ is to help users get OFF their phones and ENGAGED with their surroundings. We believe, in a world where people are glued to their phones 24/7, everyone can use a little more time “away from their keyboard”. Find out everything there is to do within 48 hours near you.</p>
-      </div>
-      <div class="split__media">
-        <img src="media/twoday-shipyards-night-market.jpg" alt="A woman with both arms raised beside a red TwøDay pin banner, in front of the TwøDay booth at the Shipyards Night Market" width="1120" height="1494" loading="lazy">
+  <section class="band ways" aria-labelledby="ways">
+    <div class="wrap">
+      <h2 id="ways">Go out. Join in. Get outside.</h2>
+      <ul class="ways__list">
+        <li><a href="discover.html"><img src="media/twoday-shipyards-night-market-800.webp" alt="" width="800" height="1067" loading="lazy"><h3>Discover</h3><p>Live events, festivals and classes near you, today and tomorrow.</p></a></li>
+        <li><a href="connect.html"><img src="media/twoday-friends-under-a-tent.webp" alt="" width="720" height="910" loading="lazy"><h3>Connect</h3><p>Post an activity, or match with a group. Nobody has to show up alone.</p></a></li>
+        <li><a href="explore.html"><img src="media/twoday-man-by-the-totem.webp" alt="" width="600" height="800" loading="lazy"><h3>Explore</h3><p>Parks, courts, climbing and skate parks. Always on the map.</p></a></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="band band--cloud" aria-labelledby="inside">
+    <div class="wrap">
+      <h2 id="inside">In the app</h2>
+      <ul class="screens screens--four" tabindex="0" aria-label="App screens">
+        <li>
+          <span class="shot"><span><img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/d9/36/0f/d9360f8a-e76e-503f-76a4-d9b8eb6c48be/2.png/460x1000bb.jpg" srcset="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/d9/36/0f/d9360f8a-e76e-503f-76a4-d9b8eb6c48be/2.png/460x1000bb.jpg 460w, https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/d9/36/0f/d9360f8a-e76e-503f-76a4-d9b8eb6c48be/2.png/920x2000bb.jpg 920w" sizes="(min-width: 56.25em) 200px, 190px" alt="The TwøDay map of Vancouver covered in event and recreation pins, with a city search bar and Live Events, Recreation and User Activities filters" width="460" height="1000" loading="lazy"></span></span>
+          <h3>The map</h3>
+          <p>Everything happening near you in the next 48 hours.</p>
+        </li>
+        <li>
+          <span class="shot"><span><img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/64/83/3e/64833e98-c393-b0a5-d9e2-2a76bce58c0b/6.png/460x1000bb.jpg" srcset="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/64/83/3e/64833e98-c393-b0a5-d9e2-2a76bce58c0b/6.png/460x1000bb.jpg 460w, https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/64/83/3e/64833e98-c393-b0a5-d9e2-2a76bce58c0b/6.png/920x2000bb.jpg 920w" sizes="(min-width: 56.25em) 200px, 190px" alt="The IceBreaker screen in the app: a group activity card to swipe right on to join and chat" width="460" height="1000" loading="lazy"></span></span>
+          <h3>Group matching</h3>
+          <p>Swipe through groups near you and match with one.</p>
+        </li>
+        <li>
+          <span class="shot"><span><img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/8a/4c/66/8a4c6675-3488-5f6d-7ddb-0a8f80855700/9.png/460x1000bb.jpg" srcset="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/8a/4c/66/8a4c6675-3488-5f6d-7ddb-0a8f80855700/9.png/460x1000bb.jpg 460w, https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/8a/4c/66/8a4c6675-3488-5f6d-7ddb-0a8f80855700/9.png/920x2000bb.jpg 920w" sizes="(min-width: 56.25em) 200px, 190px" alt="A recreation pin open on the New York map in the app, with its address and star rating" width="460" height="1000" loading="lazy"></span></span>
+          <h3>Recreation</h3>
+          <p>Parks, courts, climbing and local landmarks.</p>
+        </li>
+        <li>
+          <span class="shot"><span><img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/df/b7/2c/dfb72c34-110e-c771-57bd-b559dbd8c896/10.png/460x1000bb.jpg" srcset="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/df/b7/2c/dfb72c34-110e-c771-57bd-b559dbd8c896/10.png/460x1000bb.jpg 460w, https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/df/b7/2c/dfb72c34-110e-c771-57bd-b559dbd8c896/10.png/920x2000bb.jpg 920w" sizes="(min-width: 56.25em) 200px, 190px" alt="The Underground welcome screen in the app, with an Ask me anything box" width="460" height="1000" loading="lazy"></span></span>
+          <h3>Underground</h3>
+          <p>An AI concierge for hidden gems and insider tips, powered by Claude.</p>
+        </li>
+      </ul>
+      <div class="btns"><a class="btn" href="download.html#also">See everything in the app</a></div>
+    </div>
+  </section>
+
+  <section class="band band--ink mission photo-band" aria-labelledby="mission">
+    <img class="photo-band__img" src="media/twoday-booth-crowd-1200.webp" srcset="media/twoday-booth-crowd-640.webp 640w, media/twoday-booth-crowd-1200.webp 1200w" sizes="(min-width: 56.25em) 50vw, 100vw" alt="People lined up at the TwøDay booth, under a blue tent that reads What are you doing TwøDay" width="1200" height="1600" loading="lazy">
+    <div class="wrap">
+      <div>
+        <h2 id="mission">Get off your phone</h2>
+        <p class="lead">Our mission is to help people get off their phones and into what is going on around them.</p>
+        <div class="btns"><a class="btn btn--light" href="home.html">Who we are</a></div>
       </div>
     </div>
   </section>
 
-  <section class="band business" id="business" aria-labelledby="business-title">
-    <div class="wrap business__grid">
+  <section class="band download" aria-labelledby="get">
+    <img class="pin" src="img/twoday_icon_2.svg" alt="" width="460" height="518" loading="lazy">
+    <div class="wrap">
+      <h2 id="get">Download now</h2>
+      <p class="lead">Free on iPhone and Android.</p>
+      <div class="btns">
+        <a class="btn" href="https://apps.apple.com/app/id6743925359" target="_blank" rel="noopener noreferrer"><span class="long">Download on the </span>App Store</a>
+        <a class="btn" href="https://play.google.com/store/apps/details?id=twoday.app" target="_blank" rel="noopener noreferrer"><span class="long">Get it on </span>Google Play</a>
+        <a class="btn btn--light" href="index.html#try">Try the live map</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="business" aria-labelledby="business-title">
+    <div class="wrap">
+    <h2 id="business-title">Put your business on the map</h2>
+    <details id="business">
+      <summary><span class="btn"><span class="closed">Add your pin</span><span class="opened">Close</span></span></summary>
+      <div class="business__grid">
       <div>
-        <h2 id="business-title">Put your business on the map</h2>
-        <p class="lead">Tell us about your venue and the TwøDay team will add your pin to the map.</p>
+        <p class="lead">Tell us about your venue or event and the TwøDay team will add your pin to the map.</p>
+        <p>Rather write to us? Email <a href="mailto:admin@twoday.live">admin@twoday.live</a>.</p>
       </div>
       <form class="pin-form" id="pin-form">
         <p class="pin-form__req">Fields marked * are required.</p>
         <div class="field">
           <label for="venue">Business or venue name <span class="req" aria-hidden="true">*</span></label>
-          <input id="venue" name="venue" type="text" autocomplete="organization" required pattern=".*\S.*" aria-describedby="venue-err">
+          <input id="venue" name="venue" type="text" autocomplete="organization" required pattern=".*\S.*" aria-errormessage="venue-err">
           <p class="hint err" id="venue-err">Enter the business or venue name.</p>
         </div>
         <fieldset class="pins">
           <legend>Pin type <span class="req" aria-hidden="true">*</span></legend>
-          <label class="pin-opt"><input type="radio" name="pin" value="Live entertainment (blue pin)" required aria-describedby="pin-err"><span class="pin-mark" aria-hidden="true"></span><span><b>Live entertainment</b>Live events, festivals, workshops.</span></label>
-          <label class="pin-opt"><input type="radio" name="pin" value="Recreation (green pin)" aria-describedby="pin-err"><span class="pin-mark pin-mark--rec" aria-hidden="true"></span><span><b>Recreation</b>Parks, courts, climbing, skate parks.</span></label>
+          <label class="pin-opt"><input type="radio" name="pin" value="Live entertainment (blue pin)" required aria-errormessage="pin-err"><span class="pin-mark" aria-hidden="true"></span><span><b>Live entertainment</b>Live events, festivals, workshops.</span></label>
+          <label class="pin-opt"><input type="radio" name="pin" value="Recreation (green pin)" aria-errormessage="pin-err"><span class="pin-mark pin-mark--rec" aria-hidden="true"></span><span><b>Recreation</b>Parks, courts, climbing, skate parks.</span></label>
           <p class="hint err" id="pin-err">Choose a pin type.</p>
         </fieldset>
         <div class="field">
           <label for="address">Address <span class="req" aria-hidden="true">*</span></label>
-          <input id="address" name="address" type="text" autocomplete="street-address" required pattern=".*\S.*" aria-describedby="address-err">
+          <input id="address" name="address" type="text" autocomplete="street-address" required pattern=".*\S.*" aria-errormessage="address-err">
           <p class="hint err" id="address-err">Enter the address.</p>
         </div>
         <div class="field">
@@ -153,12 +218,12 @@
         <div class="field-pair">
           <div class="field">
             <label for="contact-name">Contact name <span class="req" aria-hidden="true">*</span></label>
-            <input id="contact-name" name="contact-name" type="text" autocomplete="name" required pattern=".*\S.*" aria-describedby="contact-name-err">
+            <input id="contact-name" name="contact-name" type="text" autocomplete="name" required pattern=".*\S.*" aria-errormessage="contact-name-err">
             <p class="hint err" id="contact-name-err">Enter a contact name.</p>
           </div>
           <div class="field">
             <label for="contact-email">Contact email <span class="req" aria-hidden="true">*</span></label>
-            <input id="contact-email" name="contact-email" type="email" autocomplete="email" required aria-describedby="contact-email-err">
+            <input id="contact-email" name="contact-email" type="email" autocomplete="email" required aria-errormessage="contact-email-err">
             <p class="hint err" id="contact-email-err">Enter an email address, like name@example.com.</p>
           </div>
         </div>
@@ -172,17 +237,8 @@
           <p class="hint pin-form__status" id="pin-status" role="status"></p>
         </div>
       </form>
-    </div>
-  </section>
-
-  <section class="band band--cloud" aria-labelledby="contact">
-    <div class="wrap">
-      <h2 id="contact">Contact us</h2>
-      <div class="contact">
-        <div><h3>General user inquiries</h3><a href="mailto:help@twoday.live">help@twoday.live</a></div>
-        <div><h3>Business and event inquiries</h3><a href="mailto:admin@twoday.live">admin@twoday.live</a></div>
-        <div><h3>Mailing address</h3><p>8 The Green #21720<br>Dover, Delaware 19901, USA</p></div>
       </div>
+    </details>
     </div>
   </section>
 </main>
@@ -193,17 +249,29 @@
       <a class="brand" href="index.html"><img src="img/twoday_logo_3.svg" alt="TwøDay home" width="144" height="32"></a>
       <p>48 hours near you.</p>
     </div>
-    <ul aria-label="Legal">
-      <li><a href="https://twodayadmin.app/page/privacy-policy">Privacy Policy</a></li>
-      <li><a href="https://twodayadmin.app/page/terms-and-condition">Terms &amp; Conditions</a></li>
+    <ul aria-label="Pages">
+      <li><a href="map.html">Live map</a></li>
+      <li><a href="discover.html">Discover</a></li>
+      <li><a href="connect.html">Connect</a></li>
+      <li><a href="explore.html">Explore</a></li>
+      <li><a href="home.html">About</a></li>
     </ul>
-    <ul aria-label="Help and download">
-      <li><a href="faqs.html">FAQs</a></li>
-      <li><a href="mailto:help@twoday.live">help@twoday.live</a></li>
+    <ul aria-label="The app">
+      <li><a href="download.html">What the app does</a></li>
       <li><a href="https://apps.apple.com/app/id6743925359">App Store</a></li>
       <li><a href="https://play.google.com/store/apps/details?id=twoday.app">Google Play</a></li>
     </ul>
-    <p class="foot-legal">© 2026 TwøDay™. Social Maps Inc.</p>
+    <ul aria-label="Help">
+      <li><a href="faqs.html">FAQs</a></li>
+      <li><a href="safety.html">Safety</a></li>
+      <li><a href="mailto:help@twoday.live">help@twoday.live</a></li>
+      <li><a href="index.html#business">For businesses</a></li>
+    </ul>
+    <ul aria-label="Follow us">
+      <li><a href="https://www.instagram.com/twoday.live/">Instagram</a></li>
+      <li><a href="https://www.tiktok.com/@twoday.live">TikTok</a></li>
+    </ul>
+    <p class="foot-legal">© 2026 TwøDay™. Social Maps Inc.<br><a href="https://twodayadmin.app/page/privacy-policy">Privacy Policy</a> <a href="https://twodayadmin.app/page/terms-and-condition">Terms &amp; Conditions</a></p>
   </div>
 </footer>
 </body>

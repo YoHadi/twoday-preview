@@ -5,9 +5,9 @@
   --sky: #2CC1F2; --ink: #121212; --white: #FFFFFF; --cloud: #EAF8FE;
   --error: #B00020; /* form errors only */
   --head: "Helvetica Neue", Helvetica, Arial, sans-serif;
-  --body: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --t-display: clamp(min(2.25rem, 12vw), 5vw, 5rem);
-  --t-h1: clamp(min(2.5rem, 13vw), 6vw, 5.5rem);
+  --body: Inter, "Inter fallback", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --t-display: clamp(min(2.625rem, 12.6vw), 7.4vw, 7.25rem);
+  --t-h1: clamp(min(2.625rem, 13vw), 6vw, 5.75rem);
   --t-h2: clamp(min(1.875rem, 10vw), 4vw, 3.5rem);
   --t-h3: 1.375rem;
   --t-lead: clamp(1.125rem, 1.5vw, 1.3125rem);
@@ -15,19 +15,16 @@
   --t-small: 0.875rem;
   --max: 75rem;
   --gutter: clamp(16px, 5vw, 64px);
-  --band: clamp(64px, 9vw, 128px);
+  --band: clamp(64px, 8vw, 112px);
   --r: 16px;
   /* The only durations and curves on the site; the map (try/index.html) has the same ones.
      The cubic-bezier lines are the fallback for browsers without linear(). */
-  --d-press: 80ms; --d-hover: 240ms; --d-panel: 420ms; --d-land: 950ms; --d-open: 760ms; --d-fall: 1250ms;
+  --d-press: 80ms; --d-hover: 240ms; --d-panel: 420ms; --d-land: 760ms;
   --ease: cubic-bezier(.32, .72, 0, 1);
-  --ease-open: cubic-bezier(.33, 0, .15, 1);
+  --ease-open: cubic-bezier(.33, 0, .15, 1); /* the app card */
   --ease-pin: cubic-bezier(.55, 0, .6, 1.3);
   --ease-spring: cubic-bezier(.34, 1.2, .64, 1);
   --hh: 84px; /* header height at the top of the page */
-  /* the hero pin's size and edge offset, shared with the ring that leaves its dot */
-  --pin-w: clamp(320px, 34vw, 660px);
-  --pin-r: calc((100% - 100vw) / 2 - 10vw);
 }
 @supports (transition-timing-function: linear(0, 1)) {
   :root {
@@ -36,15 +33,15 @@
   }
 }
 
-/* phones: shorter openings, people scroll past a long one */
-@media (max-width: 40em) { :root { --d-open: 640ms; } }
+/* Arial set to Inter's widths, so the text does not move when Inter arrives */
+@font-face { font-family: "Inter fallback"; src: local("Arial"); size-adjust: 107%; ascent-override: 90%; descent-override: 22.5%; line-gap-override: 0%; }
 
 /* Reset, body text, links and images */
 *, *::before, *::after { box-sizing: border-box; }
 /* the site draws its own press states, so no grey tap box on top */
 a, button, summary, label { -webkit-tap-highlight-color: transparent; }
 /* a long press on what sinks on a press would start iPhone Safari's link preview and text selection over it */
-.btn, .menu-btn, .pin-opt, .rows a, .faq-toc ul a { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.btn, .menu-btn, .pin-opt, .faq-toc ul a { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 html { -webkit-text-size-adjust: 100%; }
 ::selection { background: var(--sky); color: var(--ink); }
 /* on sky the sky highlight would be invisible */
@@ -65,6 +62,9 @@ h1 { font-size: var(--t-h1); max-width: 14ch; }
 h2 { font-size: var(--t-h2); max-width: 16ch; }
 h3 { font-size: var(--t-h3); line-height: 1.1; letter-spacing: -.01em; }
 .lead { font-size: var(--t-lead); line-height: 1.5; max-width: 52ch; }
+/* one short sentence said large */
+/* for screen readers only */
+.vh { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* Focus ring: ink, because it has to show on sky, white and cloud alike */
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
@@ -73,7 +73,6 @@ h3 { font-size: var(--t-h3); line-height: 1.1; letter-spacing: -.01em; }
 /* Skip link and the preview note above every page */
 .skip { position: absolute; left: 8px; top: -100px; z-index: 20; background: var(--white); padding: 8px 14px; border-radius: 999px; font-weight: 600; }
 .skip:focus { top: 8px; }
-/* above the hero, so the falling pin passes behind it */
 .note { position: relative; z-index: 11; background: var(--ink); color: var(--white); font-size: 0.8125rem; line-height: 1.4; text-align: center; padding: 8px 16px; }
 
 /* One width and gutter for every band */
@@ -94,11 +93,14 @@ h3 { font-size: var(--t-h3); line-height: 1.1; letter-spacing: -.01em; }
 /* no gap between items, so the hover never flickers from link to link */
 .nav ul { list-style: none; margin: 0; padding: 0; display: flex; position: relative; }
 .nav li { padding: 0 2px; }
-.nav a { display: block; position: relative; font: 700 0.875rem/1 var(--head); letter-spacing: .06em; text-decoration: none; padding: 10px .75rem; border-radius: 999px; }
+.nav a { display: block; position: relative; font: 700 0.875rem/1 var(--head); letter-spacing: .06em; text-decoration: none; padding: 15px .75rem; border-radius: 999px; }
 /* a real element, so it can slide from link to link when the page changes */
-.nav a[aria-current="page"]::after { content: ""; position: absolute; left: .75rem; right: .75rem; bottom: 2px; height: 3px; background: var(--ink); }
+.nav a[aria-current="page"]::after { content: ""; position: absolute; left: .75rem; right: .75rem; bottom: 7px; height: 3px; background: var(--ink); }
 @media (hover: hover) { .nav a:hover { background: rgb(255 255 255 / .35); } }
 .menu-btn { display: none; }
+
+/* on the download page itself */
+.site-header .btn[aria-current="page"] { background: var(--white); color: var(--ink); }
 
 /* Below 1080px the links fold behind a Menu button.
    visibility: hidden keeps the closed panel away from the Tab key and screen readers. */
@@ -116,12 +118,12 @@ h3 { font-size: var(--t-h3); line-height: 1.1; letter-spacing: -.01em; }
   .nav li { padding: 0; }
   .nav a { font-size: 1.25rem; padding: 14px 0; border-radius: 0; border-bottom: 1px solid var(--cloud); }
   .nav a:hover { background: none; }
-  .nav a[aria-current="page"] { text-decoration: underline 3px; text-underline-offset: .3em; }
+  .nav a[aria-current="page"] { text-decoration-line: underline; text-decoration-thickness: 3px; text-underline-offset: .3em; }
   .nav a[aria-current="page"]::after { display: none; }
 }
 @media (max-width: 29.9375em) {
   :root { --hh: 72px; }
-  .site-header .wrap { gap: 10px; }
+  .site-header .wrap { gap: 10px; flex-wrap: wrap; } /* only wraps when the text is made much larger */
   .brand img { height: 22px; }
   .site-header .btn { padding: 12px; font-size: 0.875rem; white-space: nowrap; }
   .menu-btn { padding: 10px 12px; }
@@ -136,28 +138,47 @@ main a:not(.btn) { text-decoration-thickness: 1px; }
 .btn--light { background: var(--white); color: var(--ink); border-color: var(--white); }
 @media (hover: hover) { .btn--light:hover { background: var(--cloud); border-color: var(--cloud); } }
 .btns { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+/* phones: the two stores side by side, with the short names */
+@media (max-width: 34.9375em) { .btns--pair .long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 
 /* Title band: the top of every inner page */
 .title { padding: clamp(40px, 7vw, 96px) 0 clamp(56px, 9vw, 120px); }
 .title > .wrap { position: relative; }
+.title--short { padding: clamp(24px, 3vw, 40px) 0 clamp(40px, 4vw, 56px); }
+/* with a photo that fills the right half up to the edge of the screen; under the words on phones */
+.title--photo { padding-bottom: 0; }
+.title__photo { display: block; width: 100%; height: auto; aspect-ratio: 5 / 4; object-fit: cover; margin-top: 40px; }
+@media (min-width: 56.25em) {
+  .title--photo { display: grid; align-items: center; min-height: clamp(460px, 44vw, 660px); padding: 48px 0 72px; }
+  .title--photo .wrap { width: 100%; }
+  .title--photo .wrap > div { width: calc(50% - 24px); }
+  .title__photo { position: absolute; left: 52%; top: 0; width: 48%; height: 100%; aspect-ratio: auto; margin: 0; }
+}
+
+/* The same idea further down: words on ink beside a photo that runs to the edge */
+.photo-band { padding: 0; }
+.photo-band__img { display: block; width: 100%; height: auto; aspect-ratio: 5 / 4; object-fit: cover; }
+@media (max-width: 34.9375em) { .photo-band__img--tall { aspect-ratio: 3 / 4; } }
+.photo-band .wrap { padding-block: var(--band); }
+@media (min-width: 56.25em) {
+  .photo-band .wrap { display: grid; align-items: center; min-height: clamp(480px, 46vw, 700px); }
+  .photo-band .wrap > div { width: calc(50% - 24px); margin-left: auto; }
+  .photo-band__img { position: absolute; left: 0; top: 0; width: 48%; height: 100%; aspect-ratio: auto; }
+  .photo-band--flip .wrap > div { margin-left: 0; }
+  .photo-band--flip .photo-band__img { left: 52%; }
+}
 
 /* Text band: one readable column */
 .text { max-width: 68ch; }
 .text h2 { margin-bottom: .6em; }
 
-/* Split band: text beside media; .split--flip puts the media first on wide screens */
+/* Split band: text beside media */
 .split { display: grid; gap: clamp(32px, 5vw, 80px); align-items: center; }
 .split__media img, .split__media video { width: 100%; height: auto; border-radius: var(--r); }
 @media (min-width: 56.25em) {
   .split { grid-template-columns: 1fr 1fr; }
-  .split--flip .split__media { order: -1; }
-}
+  }
 
-/* Items: short points with an icon */
-.items { list-style: none; margin: 48px 0 0; padding: 0; display: grid; gap: 40px 48px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
-.items img { width: 32px; height: 32px; object-fit: contain; margin-bottom: 20px; }
-.items h3 { margin-bottom: 10px; }
-.items p { max-width: 36ch; }
 
 /* FAQ list */
 .faq { max-width: 68ch; margin-top: 40px; border-top: 2px solid var(--ink); }
@@ -177,7 +198,6 @@ main a:not(.btn) { text-decoration-thickness: 1px; }
 .faq-toc ul a { font: 700 0.9375rem/1.3 var(--head); text-transform: uppercase; letter-spacing: .04em; }
 @media (max-width: 56.1875em) { .faq-toc ul a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; font-size: 0.8125rem; text-decoration: none; border: 2px solid var(--ink); border-radius: 999px; } }
 .faq-toc p { margin-top: 20px; font-size: var(--t-small); }
-.faq-toc img { display: none; }
 .faq-group + .faq-group { margin-top: clamp(48px, 6vw, 72px); }
 .faq-group h2 { font-size: var(--t-h3); line-height: 1.1; letter-spacing: -.01em; margin-bottom: 16px; max-width: none; }
 .faq-group .faq { margin-top: 0; }
@@ -190,10 +210,8 @@ main a:not(.btn) { text-decoration-thickness: 1px; }
   .faq-toc ul a:hover { text-decoration: underline; text-decoration-thickness: 3px; }
 }
 /* only where the sticky column still fits the screen with the photo in it */
-@media (min-width: 56.25em) and (min-height: 860px) { .faq-toc img { display: block; width: 100%; max-width: 240px; height: auto; border-radius: var(--r); margin-top: 32px; } }
 
 /* Download band */
-/* --pw, --pr and --pt place the pin. The ring needs them too: it starts at the pin's dot. */
 .download { --pw: clamp(220px, 32vw, 520px); --pr: -6vw; --pt: 48px; background: var(--sky); overflow: hidden; }
 .download .pin { position: absolute; right: var(--pr); top: var(--pt); width: var(--pw); height: auto; pointer-events: none; }
 .download .wrap { position: relative; }
@@ -211,25 +229,33 @@ main a:not(.btn) { text-decoration-thickness: 1px; }
 .site-footer li a { display: block; padding: 10px 0; }
 .site-footer a:hover { text-decoration: underline; }
 .foot-legal { border-top: 1px solid rgba(255,255,255,.2); padding-top: 24px; font-size: var(--t-small); color: rgba(255,255,255,.75); }
-@media (min-width: 50em) { .site-footer .wrap { grid-template-columns: 2fr 1fr 1fr; } .foot-legal { grid-column: 1 / -1; } }
+.foot-legal a { margin-right: 16px; text-decoration: underline; text-decoration-thickness: 1px; display: inline-block; padding: 11px 0; }
+@media (min-width: 50em) { .site-footer .wrap { grid-template-columns: 2fr 1fr 1fr 1fr 1fr; } .foot-legal { grid-column: 1 / -1; } }
+@media (max-width: 49.9375em) { .site-footer .wrap { grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr)); gap: 24px; } .site-footer .wrap > div, .foot-legal { grid-column: 1 / -1; } }
 
-/* Front page: hero, pin, then the map */
-.hero { text-align: center; padding: clamp(24px, 3.5vw, 48px) 0 clamp(32px, 3.5vw, 48px); }
-.hero h1 { font-size: var(--t-display); max-width: 13em; text-wrap: balance; margin: 0 auto .3em; }
-.hero .lead { margin: 0 auto; }
-/* empty until site.js writes the visitor's own time into it */
-.hero .when { margin: 14px auto 0; font-size: 0.9375rem; text-wrap: balance; }
-.hero .btns { justify-content: center; }
-@media (max-width: 34.9375em) { .btns { flex-direction: column; } .btns .btn { width: 100%; max-width: 340px; } .hero .btns { align-items: center; } }
-.hero .wrap { position: relative; }
-/* the pin may run below the hero, but stays under the map and the phone */
-.hero { overflow: clip visible; z-index: 1; }
-/* tied to the screen edge, so the same share of the pin is always cut off */
-.hero-pin { position: absolute; right: var(--pin-r); top: -24px; width: var(--pin-w); height: auto; transform-origin: 50% 95%; /* the tip, where it squashes */ }
+/* Front page: the question, the pins that answer it, then the map */
+.hero { text-align: center; padding: clamp(20px, 3.5vw, 52px) 0 0; overflow: visible; z-index: 3; }
+.hero .wrap { position: relative; display: flow-root; isolation: isolate; }
+.hero h1 { font-size: var(--t-display); line-height: .9; letter-spacing: -.035em; max-width: 8.4em; margin: 0 auto .32em; }
+.hero .lead { margin: 0 auto; max-width: 27em; text-wrap: balance; } /* em, so the lines break the same before and after Inter arrives */
+.hero .btns { justify-content: center; margin-top: 24px; }
+@media (max-width: 34.9375em) { .btns:not(.btns--pair) { flex-direction: column; } .btns:not(.btns--pair) .btn { width: 100%; } .btns--pair .btn { flex: 1; padding-inline: 12px; } }
 /* the letter ø stays in the text for copying and screen readers; the pin is drawn over it */
-.o { position: relative; color: transparent; }
-.o::before, .enter .o-fall::before { content: ""; position: absolute; left: 50%; top: 50%; height: .9em; aspect-ratio: 1061.5 / 1195.2; translate: -50% -50%; transform-origin: 50% 95%; background: var(--ink); -webkit-mask: url(img/twoday_icon_2.svg) center / contain no-repeat; mask: url(img/twoday_icon_2.svg) center / contain no-repeat; }
-@media (max-width: 73.6875em) { .hero-pin { display: none; } }
+.o { position: relative; margin-inline: .035em; color: transparent; }
+.o::before { content: ""; position: absolute; left: 50%; top: 50%; height: .9em; aspect-ratio: 1061.5 / 1195.2; translate: -50% -50%; background: var(--ink); -webkit-mask: url("data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyBpZD0iX9Co0LDRgF8xIiBkYXRhLW5hbWU9ItCo0LDRgF8xIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZlcnNpb249IjEuMSIgdmlld0JveD0iMCAwIDEwNjEuNSAxMTk1LjIiPgogIDwhLS0gR2VuZXJhdG9yOiBBZG9iZSBJbGx1c3RyYXRvciAzMC41LjEsIFNWRyBFeHBvcnQgUGx1Zy1JbiAuIFNWRyBWZXJzaW9uOiAyLjEuNCBCdWlsZCAzKSAgLS0+CiAgPGRlZnM+CiAgICA8c3R5bGU+CiAgICAgIC5zdDAgewogICAgICAgIGZpbGw6ICNmYWZhZmE7CiAgICAgIH0KICAgIDwvc3R5bGU+CiAgPC9kZWZzPgogIDxwYXRoIGNsYXNzPSJzdDAiIGQ9Ik05NTUuMSwyMTEuOWMxNTYuNywyMDgsMTQwLjMsNTA0LjgtNDksNjk0LjItMTMwLjksMTMwLjgtMzc1LjMsMjg5LjEtMzc1LjMsMjg5LjFsLTMxOC45LTI0MCwxODEuOS0xODIuNy0yLjYsMzkuMmMtMS4zLDE5LjgsMCwzOCwyOC40LDQ0LjksMTIwLjMsNDEsMjU4LjYsMTMuNSwzNTQuNS04Mi40LDExNi4zLTExNi4zLDEzMS45LTI5NS4xLDQ3LTQyOC4zbDEzMy45LTEzMy45Wk0xNTUuNCwxNTUuNEMzNDQuNi0zMy44LDY0MS4xLTUwLjIsODQ5LDEwNmwxLjQtLjUtMTgxLjYsMTgyLjUsMi41LTM3LjdjMS4zLTE5LjcsMy40LTMzLjktMjguMy00NC45LTEyMC41LTQxLjUtMjU5LjUtMTQuMi0zNTUuNyw4Mi0xMTYuNCwxMTYuMy0xMzIsMjk1LjEtNDcsNDI4LjNsLTEzNCwxMzRDLTUwLjMsNjQxLjYtMzMuOSwzNDQuOCwxNTUuNCwxNTUuNFpNMzkyLjQsMzkyLjVjNzYuNC03Ni40LDIwMC4yLTc2LjQsMjc2LjYsMCw3Ni40LDc2LjQsNzYuNCwyMDAuMiwwLDI3Ni42LTc2LjQsNzYuNC0yMDAuMiw3Ni40LTI3Ni42LDAtNzYuNC03Ni40LTc2LjQtMjAwLjIsMC0yNzYuNloiLz4KPC9zdmc+") center / contain no-repeat; mask: url("data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyBpZD0iX9Co0LDRgF8xIiBkYXRhLW5hbWU9ItCo0LDRgF8xIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZlcnNpb249IjEuMSIgdmlld0JveD0iMCAwIDEwNjEuNSAxMTk1LjIiPgogIDwhLS0gR2VuZXJhdG9yOiBBZG9iZSBJbGx1c3RyYXRvciAzMC41LjEsIFNWRyBFeHBvcnQgUGx1Zy1JbiAuIFNWRyBWZXJzaW9uOiAyLjEuNCBCdWlsZCAzKSAgLS0+CiAgPGRlZnM+CiAgICA8c3R5bGU+CiAgICAgIC5zdDAgewogICAgICAgIGZpbGw6ICNmYWZhZmE7CiAgICAgIH0KICAgIDwvc3R5bGU+CiAgPC9kZWZzPgogIDxwYXRoIGNsYXNzPSJzdDAiIGQ9Ik05NTUuMSwyMTEuOWMxNTYuNywyMDgsMTQwLjMsNTA0LjgtNDksNjk0LjItMTMwLjksMTMwLjgtMzc1LjMsMjg5LjEtMzc1LjMsMjg5LjFsLTMxOC45LTI0MCwxODEuOS0xODIuNy0yLjYsMzkuMmMtMS4zLDE5LjgsMCwzOCwyOC40LDQ0LjksMTIwLjMsNDEsMjU4LjYsMTMuNSwzNTQuNS04Mi40LDExNi4zLTExNi4zLDEzMS45LTI5NS4xLDQ3LTQyOC4zbDEzMy45LTEzMy45Wk0xNTUuNCwxNTUuNEMzNDQuNi0zMy44LDY0MS4xLTUwLjIsODQ5LDEwNmwxLjQtLjUtMTgxLjYsMTgyLjUsMi41LTM3LjdjMS4zLTE5LjcsMy40LTMzLjktMjguMy00NC45LTEyMC41LTQxLjUtMjU5LjUtMTQuMi0zNTUuNyw4Mi0xMTYuNCwxMTYuMy0xMzIsMjk1LjEtNDcsNDI4LjNsLTEzNCwxMzRDLTUwLjMsNjQxLjYtMzMuOSwzNDQuOCwxNTUuNCwxNTUuNFpNMzkyLjQsMzkyLjVjNzYuNC03Ni40LDIwMC4yLTc2LjQsMjc2LjYsMCw3Ni40LDc2LjQsNzYuNCwyMDAuMiwwLDI3Ni42LTc2LjQsNzYuNC0yMDAuMiw3Ni40LTI3Ni42LDAtNzYuNC03Ni40LTc2LjQtMjAwLjIsMC0yNzYuNloiLz4KPC9zdmc+") center / contain no-repeat; }
+/* The map's own pins. On small screens they stand in a row on the top edge of the map,
+   on wide ones they stand around the question. --x, --y and --s are set in the page. */
+.drops { display: flex; justify-content: center; margin: 4px -16px -14px; pointer-events: none; position: relative; z-index: -1; /* they fall behind the words */ }
+.drops img { flex: none; width: min(21vw, 116px); margin: 0 -3px; height: auto; transform-origin: 50% 88%; }
+@media (max-width: 61.9375em) { .drops img:nth-child(n+6) { display: none; } }
+@media (min-width: 62em) {
+  .hero { padding-bottom: clamp(28px, 3vw, 44px); }
+  .drops { position: absolute; inset: 0 calc((100% - 100vw) / 2 + 16px); display: block; margin: 0; }
+  .drops img { position: absolute; margin: 0; left: var(--x); top: var(--y); width: calc(var(--s) * clamp(.68, 100vw / 1440px, 1.25)); }
+}
+/* the two nearest the buttons need a wide screen */
+@media (min-width: 62em) and (max-width: 84.9375em) { .drops img:nth-child(n+7) { display: none; } }
+@supports not (width: calc(1px * (100vw / 1440px))) { @media (min-width: 62em) { .drops img { width: calc(var(--s) * .85); } } }
 
 .stage { position: relative; padding-bottom: var(--band); }
 .stage::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 45%; background: var(--sky); }
@@ -237,26 +263,27 @@ main a:not(.btn) { text-decoration-thickness: 1px; }
 /* a second skip link, because the map holds many pins to tab through */
 .skip--map { top: 8px; }
 .skip--map:not(:focus) { clip-path: inset(50%); }
-.duo { display: grid; gap: clamp(32px, 4vw, 56px); align-items: center; }
-.map { display: block; width: 100%; height: min(80vh, 780px); min-height: 560px; border: 10px solid var(--ink); border-radius: 32px; background: var(--cloud); }
+.duo { display: grid; gap: clamp(32px, 4vw, 56px); align-items: start; }
+.map { display: block; width: 100%; height: min(80vh, 780px); min-height: 560px; border: 10px solid var(--ink); border-radius: 32px; background: var(--sky) url(img/twoday_icon_2.svg) center / 72px no-repeat; /* until the map paints */ }
 .phone { margin: 0 auto; width: min(280px, 72vw); }
 .phone video { width: 100%; aspect-ratio: 9 / 16; object-fit: cover; background: var(--ink); border: 10px solid var(--ink); border-radius: 32px; }
-.phone figcaption, .cap { font-size: var(--t-small); text-align: center; margin-top: 14px; }
-.cap { max-width: 60ch; margin: 24px auto 0; }
+.cap { font-size: var(--t-small); text-align: center; margin-top: 14px; }
+.cap { max-width: 72ch; margin: 16px auto 0; text-wrap: balance; }
 @media (min-width: 62.5em) { .duo { grid-template-columns: minmax(0, 1fr) 280px; } .stage::before { height: 50%; } }
 @media (max-width: 40em) { .stage .wrap { padding: 0 8px; } .map { height: 82vh; min-height: 480px; border-width: 6px; border-radius: 22px; } .phone video { border-radius: 22px; } }
-/* short laptop screens: puts half the map on screen, so its opening is seen without scrolling */
+/* short laptop screens: a lower question leaves room for the map */
 @media (min-width: 62.5em) and (max-height: 960px) {
-  .hero { padding-block: 8px 24px; }
-  .hero h1 { font-size: min(var(--t-display), 7vh); }
-  .hero .btns { margin-top: 24px; }
-  .map { height: 60vh; min-height: 0; }
-  .phone { width: min(280px, 30vh); }
+  .hero { padding-top: 16px; }
+  .hero h1 { font-size: min(var(--t-display), 11.5vh); }
+  .map { height: 68vh; min-height: 0; }
+  .phone { width: min(280px, 34vh); }
 }
 /* Map page: the map fills what the header leaves, and the page itself never scrolls */
 .map-page { display: flex; flex-direction: column; height: 100svh; height: 100dvh; overflow: hidden; }
 .map-page main { flex: 1; min-height: 0; }
 .map-page .map { height: 100%; min-height: 0; border: 0; border-radius: 0; }
+/* a phone on its side or a high zoom: the page scrolls past the header instead of squeezing the map */
+@media (max-height: 30em) { .map-page { height: auto; overflow: visible; } .map-page .site-header { position: relative; } .map-page .map { height: max(88vh, 300px); height: max(88dvh, 300px); } }
 
 /* Contact block on the front page */
 .contact { display: grid; gap: 32px; margin-top: 40px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13.75rem), 1fr)); }
@@ -265,21 +292,41 @@ main a:not(.btn) { text-decoration-thickness: 1px; }
 
 /* ---- Inner pages ---- */
 
-/* Big list: large words in ruled columns */
-.biglist { --gap: clamp(32px, 4vw, 64px); list-style: none; margin: 40px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(max(min(100%, 15rem), (100% - 2 * var(--gap)) / 3), 1fr)); column-gap: var(--gap); border-top: 2px solid var(--ink); }
-.biglist li { font: 700 clamp(1.1875rem, 1.8vw, 1.5rem)/1.2 var(--head); letter-spacing: -.01em; padding: 16px 0; border-bottom: 1px solid rgba(18,18,18,.2); }
-.biglist--two { --gap: 32px; grid-template-columns: repeat(auto-fit, minmax(max(min(100%, 12.5rem), (100% - var(--gap)) / 2), 1fr)); }
-/* each kind stands beside the pin the map draws it with */
-.biglist--pins li { display: flex; align-items: center; gap: 16px; padding: 10px 0; }
-.biglist--pins img { flex: none; width: 56px; height: 56px; }
+/* Kinds of things on the map, each under the pin the map draws it with */
+.kinds { list-style: none; margin: 48px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(6.25rem, 100%), 1fr)); gap: 24px 8px; text-align: center; }
+.kinds li { font: 700 clamp(.9375rem, 1.5vw, 1.25rem)/1.15 var(--head); letter-spacing: -.01em; text-wrap: balance; }
+/* the pictures have empty space around them, so they are drawn larger than their cell */
+.kinds img { width: min(112%, 200px); max-width: none; height: auto; position: relative; left: 50%; translate: -50% 0; margin: 0 0 -14px; }
+@media (min-width: 35em) { .kinds { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 62em) { .kinds { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 48px 24px; } }
+
+/* The three ways in, on the front page: tall photos that step down */
+.ways__list { list-style: none; margin: 48px 0 0; padding: 0; display: grid; gap: 48px clamp(16px, 2vw, 28px); }
+.ways__list a { display: block; text-decoration: none; }
+.ways__list img { width: 100%; height: auto; aspect-ratio: 5 / 4; object-fit: cover; object-position: 50% 40%; border-radius: var(--r); }
+.ways__list h3 { font-size: clamp(1.75rem, 2.8vw, 2.5rem); letter-spacing: -.02em; line-height: 1; margin: 18px 0 8px; }
+.ways__list p { max-width: 32ch; }
+@media (hover: hover) { .ways__list a:hover h3 { text-decoration: underline; text-decoration-thickness: 4px; text-underline-offset: .12em; } }
+.ways__list a:active h3 { text-decoration: underline; text-decoration-thickness: 4px; text-underline-offset: .12em; }
+@media (min-width: 50em) {
+  .ways__list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ways__list img { aspect-ratio: 4 / 5; }
+  .ways__list li:nth-child(2) { margin-top: clamp(32px, 5vw, 72px); }
+  .ways__list li:nth-child(3) { margin-top: clamp(64px, 10vw, 144px); }
+}
 
 /* Terms: a name and a line each, on the Download page */
 .terms { margin: 0; border-top: 2px solid currentColor; }
-.terms div { display: grid; gap: 4px 32px; padding: 18px 0; border-bottom: 1px solid rgb(255 255 255 / .25); }
+.terms div { display: grid; gap: 4px 32px; padding: 18px 0; border-bottom: 1px solid rgb(128 128 128 / .4); border-bottom: 1px solid color-mix(in srgb, currentColor 25%, transparent); }
 .terms dt { font: 700 clamp(1.1875rem, 1.8vw, 1.5rem)/1.2 var(--head); letter-spacing: -.01em; }
 .terms dd { margin: 0; }
 @media (min-width: 35em) { .terms div { grid-template-columns: 11em 1fr; align-items: baseline; } }
 .also h2 { color: var(--sky); }
+@media (max-width: 56.1875em) { .screens--one { max-width: 340px; } }
+/* the safety page's four rules */
+.rules { list-style: none; margin: 0; padding: 0; display: grid; gap: .35em; font: 700 clamp(1.625rem, 3vw, 2.5rem)/1.12 var(--head); letter-spacing: -.02em; text-wrap: balance; }
+
+.title .lead { text-wrap: pretty; }
 
 /* Page not found */
 .lost { min-height: min(70vh, 640px); padding-bottom: clamp(180px, 40vw, 320px); }
@@ -296,57 +343,39 @@ main a:not(.btn) { text-decoration-thickness: 1px; }
 .quote--long p { font: 600 clamp(1.25rem, 1.9vw, 1.625rem)/1.4 var(--body); max-width: 44ch; letter-spacing: 0; }
 .quote figcaption { margin-top: 28px; font-weight: 600; }
 
-/* Pair: two photos, stacked on phones */
-.pair { display: grid; gap: clamp(12px, 2vw, 24px); grid-template-columns: 1fr 1fr; margin-top: 48px; }
-.pair img { width: 100%; height: auto; border-radius: var(--r); }
-@media (max-width: 34.9375em) { .pair { grid-template-columns: 1fr; } }
-
-/* Rows: the Home page's sections, each with a photo */
-.rows { list-style: none; margin: 40px 0 0; padding: 0; border-top: 2px solid var(--ink); }
-.rows a { display: grid; grid-template-columns: 1fr 1fr 168px; gap: 16px 32px; align-items: center; margin: 0 -16px; padding: 20px 16px; border-bottom: 1px solid rgba(18,18,18,.2); text-decoration: none; }
-@media (hover: hover) { .rows a:hover { background: var(--white); } }
-.rows a:is(:active, .is-down) { background: var(--sky); }
-.rows h3 { font-size: clamp(1.75rem, 3.4vw, 3rem); margin: 0; }
-@media (hover: hover) { .rows a:hover h3 { text-decoration: underline; text-decoration-thickness: 3px; } }
-.rows img { width: 168px; height: 112px; object-fit: cover; border-radius: var(--r); }
-@media (max-width: 43.6875em) {
-  .rows a { grid-template-columns: 1fr 88px; }
-  .rows p { grid-row: 2; }
-  .rows img { grid-column: 2; grid-row: 1 / span 2; width: 88px; height: 88px; }
-}
 
 /* Stand: a cut-out photo that stands on the band's bottom edge */
 .stand { padding-bottom: 0; }
 .stand .split { align-items: end; }
 .stand .split > div:first-child { padding-bottom: clamp(56px, 9vw, 120px); align-self: center; }
-.stand .split__media img { border-radius: 0; width: auto; max-height: 620px; margin: 0 auto; }
+.stand .split__media img { border-radius: 0; width: auto; max-height: 520px; margin: 0 auto; }
 
-.rows:first-child { margin-top: 0; }
 /* keeps a photo inside a sky band at a sensible height */
 .title .split__media img { width: auto; max-height: 560px; margin-left: auto; }
-@media (max-width: 56.1875em) { .title .split__media img { margin: 0 auto; max-height: 420px; } }
-.biglist:first-child { margin-top: 0; }
+@media (max-width: 56.1875em) { .title .split__media img { margin: 0 auto; max-height: 320px; } }
 .quote blockquote { margin: 0; }
-.quote + .btns { margin-top: 40px; }
-.tri { margin-top: 56px; }
 .after { margin-top: 24px; }
 .after a { font-weight: 600; }
-.after-list { margin-top: clamp(48px, 6vw, 80px); }
 /* Split band variants */
 .split--top { align-items: start; }
-.split__media.pair { margin-top: 0; }
-.split > .biglist { margin-top: 0; }
+/* the wider column holds the words, the narrow one a phone */
+@media (min-width: 56.25em) { .split--steps { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); } }
+.split--steps h2 { margin-bottom: .7em; }
+.split--steps h3 { margin-bottom: 14px; }
+.steps + h3 { margin-top: 36px; }
 
 /* ---- Front page: figures, mission and the add-your-pin form ---- */
 
 /* Figures */
-.figures { padding-bottom: var(--band); }
+/* white under white: one band of space between them, not two */
+.figures { padding-top: 0; }
+.figures + .ways { padding-top: 0; }
 .figures__list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 2px solid var(--ink); }
 .figures__list li { padding: 24px 20px 0; font-size: 0.9375rem; line-height: 1.4; text-wrap: balance; border-left: 1px solid rgba(18,18,18,.2); }
 .figures__list li:first-child { border-left: 0; padding-left: 0; }
-.figures__list strong { display: block; font: 700 clamp(2.125rem, 5vw, 4.5rem)/.9 var(--head); letter-spacing: -.03em; margin-bottom: 14px; }
+.figures__list strong { display: block; font: 700 clamp(min(2.125rem, 11vw), 5vw, 4.5rem)/.9 var(--head); letter-spacing: -.03em; margin-bottom: 14px; }
 @media (max-width: 49.9375em) {
-  .figures__list { grid-template-columns: 1fr 1fr; }
+  .figures__list { grid-template-columns: repeat(2, minmax(min-content, 1fr)); }
   .figures__list li:nth-child(odd) { border-left: 0; padding-left: 0; }
   .figures__list li:nth-child(n+3) { margin-top: 24px; border-top: 1px solid rgba(18,18,18,.2); }
   .figures__list li { padding-right: 12px; padding-left: 16px; }
@@ -355,18 +384,33 @@ main a:not(.btn) { text-decoration-thickness: 1px; }
 /* Ink band */
 .band--ink { background: var(--ink); color: var(--white); }
 .band--ink :focus-visible { outline-color: var(--white); }
-.mission__text { display: grid; gap: 8px; }
-.mission h2 { color: var(--sky); }
-.mission__text p { font: 600 clamp(1.25rem, 2vw, 1.75rem)/1.4 var(--body); max-width: 42ch; }
+.mission h2, .photo-band h2 { color: var(--sky); }
 /* the whole video frame across the screen, never cropped and never taller than the screen */
 /* kept to the page width, because the still image is soft and would blur when larger */
-.wide { width: calc(100% - 2 * var(--gutter)); max-width: var(--max); aspect-ratio: 16 / 9; max-height: 100svh; object-fit: contain; background: var(--ink); margin: clamp(40px, 6vw, 80px) auto 0; border-radius: var(--r); }
+.wide { width: 100%; aspect-ratio: 16 / 9; max-height: 100svh; object-fit: contain; background: var(--ink); margin: clamp(40px, 6vw, 80px) auto 0; border-radius: var(--r); }
 /* site.js swaps the browser's video controls for one Play button until the video starts */
 .vid { position: relative; }
 .vid video:not([controls]) { cursor: pointer; }
-.vid > .btn { position: absolute; left: 50%; top: 50%; translate: -50% -50%; border-color: var(--white); }
+.vid > .btn { position: absolute; left: 50%; top: 50%; translate: -50% -50%; border-color: var(--white); white-space: nowrap; }
+/* white and ink, so the ring shows on any picture */
+.vid > .btn:focus-visible { outline: 3px solid var(--white); outline-offset: 3px; box-shadow: 0 0 0 9px var(--ink); }
 
-/* Add-your-pin form */
+/* Add-your-pin form: closed until somebody wants it */
+.business { border-top: 2px solid var(--ink); }
+.business { padding: clamp(32px, 4vw, 56px) 0; }
+#business { scroll-margin-top: 110px; } /* a link to the form shows its heading too */
+.business summary { list-style: none; cursor: pointer; width: fit-content; }
+.business summary:focus-visible { border-radius: 999px; }
+.business summary::-webkit-details-marker { display: none; }
+.business h2 { font-size: clamp(1.625rem, 3vw, 2.5rem); max-width: none; margin: 0 0 20px; }
+.business details:not([open]) .opened, .business [open] .closed { display: none; }
+/* on a wide screen the button stands beside the heading */
+@media (min-width: 56.25em) {
+  .business .wrap { position: relative; }
+  .business h2 { min-height: 56px; display: flex; align-items: center; margin: 0; padding-right: 14rem; }
+  .business summary { position: absolute; top: 0; right: var(--gutter); }
+}
+.business__grid { padding: 40px 0 clamp(32px, 4vw, 56px); }
 .business__grid { display: grid; gap: 40px clamp(32px, 5vw, 80px); align-items: start; }
 @media (min-width: 56.25em) {
   .business__grid { grid-template-columns: 1fr 1.4fr; }
@@ -392,8 +436,8 @@ main a:not(.btn) { text-decoration-thickness: 1px; }
 .pin-opt:has(:checked) { background: var(--cloud); }
 .pin-opt:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 3px; }
 .pin-opt input:focus-visible { outline: 0; }
-.pin-mark { width: 44px; aspect-ratio: 1061.5 / 1195.2; background: var(--sky); -webkit-mask: url(img/twoday_icon_2.svg) center / contain no-repeat; mask: url(img/twoday_icon_2.svg) center / contain no-repeat; }
-.pin-mark--rec { background: #34C759; }
+.pin-mark { width: 44px; aspect-ratio: 1061.5 / 1195.2; background: var(--pin-live); -webkit-mask: url(img/twoday_icon_2.svg) center / contain no-repeat; mask: url(img/twoday_icon_2.svg) center / contain no-repeat; }
+.pin-mark--rec { background: var(--pin-rec); }
 .pin-form__send { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding-top: 8px; }
 .pin-form__send .hint { margin: 0; }
 .business .lead, .pin-form .hint { text-wrap: pretty; }
@@ -403,17 +447,9 @@ main a:not(.btn) { text-decoration-thickness: 1px; }
 .field:has(:user-invalid) .err, .pins:has(:user-invalid) .err { display: block; }
 .pins:has(:user-invalid) .pin-opt { border-color: var(--error); }
 .pins .err { grid-column: 1 / -1; margin: 0; }
-.pin-form__status:empty { display: none; }
-.pin-form__status { flex-basis: 100%; font-weight: 600; }
+.pin-form__status { flex-basis: 100%; min-height: 1.6em; font-weight: 600; }
 
 /* ---- Home, Download and Explore ---- */
-
-/* Underground band */
-.underground h2 { color: var(--sky); }
-.shot { margin: 0; }
-.shot img { width: min(320px, 72vw); height: auto; margin: 0 auto; border-radius: var(--r); }
-.shot figcaption { font-size: var(--t-small); text-align: center; margin-top: 14px; }
-.band--ink .shot figcaption { color: rgba(255,255,255,.75); }
 
 /* Founders */
 .founders__list { list-style: none; margin: 48px 0 0; padding: 0; display: grid; gap: 40px clamp(32px, 5vw, 80px); border-top: 2px solid var(--ink); }
@@ -427,7 +463,6 @@ main a:not(.btn) { text-decoration-thickness: 1px; }
 @media (min-width: 37.5em) and (max-width: 56.1875em) {
   .founders__list .quote { display: grid; grid-template-columns: 240px 1fr; grid-template-rows: auto 1fr; column-gap: 32px; }
   .founders__list img { grid-row: 1 / span 2; margin-bottom: 0; }
-  .mission .split__media img { aspect-ratio: 4 / 3; object-fit: cover; object-position: 50% 30%; }
 }
 @media (min-width: 56.25em) {
   .founders__list { grid-template-columns: 1fr 1fr; }
@@ -448,18 +483,22 @@ main a:not(.btn) { text-decoration-thickness: 1px; }
 .screens li { scroll-snap-align: start; }
 /* a card runs off the edge of the screen, so people see there is more */
 @media (max-width: 68.6875em) { .screens { margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); scroll-padding-inline: var(--gutter); } }
-@media (max-width: 22.4375em) { .site-header .wrap { gap: 6px; } .site-header .btn, .menu-btn { padding-inline: 10px; } }
+@media (max-width: 22.4375em) { .site-header .wrap { gap: 6px; } .site-header .btn, .menu-btn { padding-inline: 8px; } }
 .screens img { width: 100%; height: auto; border-radius: var(--r); margin-bottom: 20px; background: var(--cloud); }
 /* Each store shot shows a different piece of one wide background,
    so only the phone is kept. It sits at the same place in every shot. */
-.screens .shot { display: grid; place-items: center; aspect-ratio: 3 / 5; margin-bottom: 20px; border-radius: var(--r); overflow: hidden; background: radial-gradient(120% 80% at 30% 10%, #6FD6F7, var(--sky) 60%); }
+.screens .shot { display: grid; place-items: center; aspect-ratio: 3 / 5; margin-bottom: 20px; border-radius: var(--r); overflow: hidden; background: var(--sky); }
 .screens .shot > span { display: block; width: 68%; aspect-ratio: 389 / 806; overflow: hidden; border-radius: 14.1% / 6.8%; box-shadow: 0 18px 40px -12px rgb(0 40 60 / .45); transform-origin: 50% 100%; }
 .screens .shot img { width: 118.25%; max-width: none; margin: -24.42% 0 0 -9.25%; border-radius: 0; background: none; }
 .screens h3 { margin-bottom: 8px; }
 .screens p { font-size: 0.9375rem; line-height: 1.45; }
 .screens:focus-visible { outline-offset: 6px; }
 @media (min-width: 35em) and (max-width: 56.1875em) { .screens { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; } .screens h3 { font-size: min(var(--t-h3), 3.4vw); } }
+@media (min-width: 35em) and (max-width: 56.1875em) { .screens--four { grid-template-columns: repeat(2, minmax(0, 1fr)); } .screens--four .shot { aspect-ratio: 4 / 5; } .screens--four .shot > span { width: 50%; } }
 .screens-note { font-size: var(--t-small); margin-top: 20px; }
+@media (min-width: 68.75em) { .screens--four { grid-auto-columns: minmax(0, 1fr); } .screens--four .shot { aspect-ratio: 4 / 5; } .screens--four .shot > span { width: 50%; } }
+.screens--one { display: block; margin: 0; padding: 0; overflow: visible; }
+.screens--one .shot { margin: 0; }
 
 /* Store ratings */
 .figures__list--two { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 720px; margin-top: 40px; }
@@ -478,8 +517,7 @@ main a:not(.btn) { text-decoration-thickness: 1px; }
   main a:not(.btn) { transition: text-decoration-thickness var(--d-hover) var(--ease); }
   .nav a { transition: background-color var(--d-hover) var(--ease); }
   /* the hover fill appears at once; what sinks on a press springs back on release */
-  .rows a, .pin-opt, .faq summary, .menu-btn, .faq-toc ul a { transition: background-color var(--d-press) var(--ease), color var(--d-press) var(--ease), scale var(--d-panel) var(--ease-spring); }
-  .rows img { transition: scale var(--d-hover) var(--ease-spring); }
+  .pin-opt, .faq summary, .menu-btn, .faq-toc ul a { transition: background-color var(--d-press) var(--ease), color var(--d-press) var(--ease), scale var(--d-panel) var(--ease-spring); }
   .pin-opt .pin-mark { transform-origin: 50% 95%; }
   .pin-opt:has(:checked) .pin-mark { --fall: -14px; animation: fall var(--d-panel) var(--ease-pin), squash var(--d-panel) linear; }
   .menu-btn::before, .menu-btn::after { transition: translate var(--d-hover) var(--ease), rotate var(--d-hover) var(--ease); }
@@ -497,40 +535,25 @@ main a:not(.btn) { text-decoration-thickness: 1px; }
   .btn.is-down { translate: 0 1px; }
   .vid > .btn.is-down { translate: -50% calc(1px - 50%); }
   .pin-opt.is-down { scale: .98; }
-  .rows a.is-down img { scale: .96; }
   @media (max-width: 56.1875em) { .faq-toc ul a.is-down { scale: .96; } }
-  :is(.btn, .menu-btn, .pin-opt, .faq-toc ul a).is-down, .rows a.is-down img { transition-duration: var(--d-press); transition-timing-function: var(--ease); }
+  :is(.btn, .menu-btn, .pin-opt, .faq-toc ul a).is-down { transition-duration: var(--d-press); transition-timing-function: var(--ease); }
 }
 @media (prefers-reduced-motion: reduce) {
   .btn:is(:active, .is-down) { background: var(--white); color: var(--ink); border-color: var(--ink); }
   .btn--light:is(:active, .is-down) { background: var(--ink); color: var(--white); border-color: var(--ink); }
 }
 
-/* The colours swap inside a circle that holds its own copy of the label, so the text reads at every moment.
-   site.js sets where the circle starts (--x, --y) and the copy (data-label). */
+
+/* the three big photos answer the pointer */
 @media (prefers-reduced-motion: no-preference) {
-  .btn { position: relative; }
-  .btn[data-label]::after { content: attr(data-label); content: attr(data-label) / ""; position: absolute; inset: 0; padding: inherit; border-radius: inherit; background: var(--white); color: var(--ink); clip-path: circle(0 at var(--x, 50%) var(--y, 50%)); transition: clip-path 280ms var(--ease-open); pointer-events: none; }
-  .btn--light[data-label]::after { background: var(--ink); color: var(--white); }
-  .btn[data-label].is-down::after { clip-path: circle(150% at var(--x, 50%) var(--y, 50%)); transition-duration: 200ms; }
-}
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .btn[data-label]:hover::after { clip-path: circle(150% at var(--x, 50%) var(--y, 50%)); }
-  .btn[data-label]:hover { background: var(--ink); border-color: var(--ink); }
-  .btn--light[data-label]:hover { background: var(--white); border-color: var(--white); }
-  .vid > .btn:hover { border-color: var(--white); }
-}
-/* touch screens: the circle fills under the label, because iPhone Safari drew the second copy wrong */
-@media (hover: none) and (prefers-reduced-motion: no-preference) {
-  .btn { isolation: isolate; }
-  .btn[data-label]::after { content: ""; z-index: -1; }
-  .btn.is-down { color: var(--ink); }
-  .btn--light.is-down { color: var(--white); }
+  .ways__list img { transition: scale var(--d-panel) var(--ease); }
+  @media (hover: hover) { .ways__list a:hover img { scale: 1.02; } }
+  .ways__list a:active img { scale: .98; }
 }
 
 /* a press on a phone shows what hovering shows with a mouse */
 .nav a:active { background: rgb(255 255 255 / .35); }
-@media (max-width: 67.4375em) { .nav a:active { background: none; text-decoration: underline 3px; text-underline-offset: .3em; } }
+@media (max-width: 67.4375em) { .nav a:active { background: none; text-decoration-line: underline; text-decoration-thickness: 3px; text-underline-offset: .3em; } }
 .faq summary:active, .pin-opt:is(:active, .is-down) { background: var(--cloud); }
 main a:not(.btn):active { text-decoration-thickness: 3px; }
 .site-footer a:active { text-decoration: underline; }
@@ -549,25 +572,12 @@ main a:not(.btn):active { text-decoration-thickness: 3px; }
 }
 @keyframes header-rule { to { opacity: 1; } }
 
-/* site.js puts .rule-wait on lists below the screen and .drawn on them once they scroll in.
-   Without it the line is an ordinary border. */
+/* The big pin under every page lands once. site.js puts .drop-wait on its band while it is below the screen,
+   and .drawn when half of it is in view. */
 @media screen and (prefers-reduced-motion: no-preference) {
-  .rule-wait { position: relative; border-top-color: transparent; }
-  .rule-wait::before { content: ""; position: absolute; left: 0; right: 0; top: -2px; height: 2px; background: var(--ink); transform-origin: left; scale: 0 1; transition: scale var(--d-panel) var(--ease); }
-  .rule-wait.drawn::before { scale: 1; }
-}
-
-/* site.js puts .drop-wait on the bands with the big pin; it falls in when half the band is on screen */
-@media screen and (prefers-reduced-motion: no-preference) {
-  .download { --fall: -100vh; }
   .download .pin { transform-origin: 50% 95%; }
-  .drop-wait:not(.drawn) .pin { translate: 0 var(--fall); }
-  .drop-wait.drawn .pin { animation: fall var(--d-fall) var(--ease-pin) backwards, squash var(--d-fall) linear backwards; }
-  .screens.drop-wait:not(.drawn) .shot > span { translate: 0 -120%; }
-  .screens.drop-wait.drawn .shot > span { --fall: -120%; animation: fall var(--d-land) var(--ease-pin) calc(var(--i) * 120ms) backwards, squash var(--d-land) linear calc(var(--i) * 120ms) backwards; }
-  .download::before { content: ""; position: absolute; right: calc(var(--pr) + var(--pw) / 2); top: calc(var(--pt) + var(--pw) / 2); width: calc(var(--pw) * 1.2); aspect-ratio: 1; translate: 50% -50%; border: 4px solid var(--white); border-radius: 50%; opacity: 0; pointer-events: none; }
-  /* 55% of the fall is the touchdown */
-  .drop-wait.drawn::before { animation: ring 900ms var(--ease) calc(var(--d-fall) * .55), ring-fade 900ms ease-in calc(var(--d-fall) * .55); }
+  .drop-wait:not(.drawn) .pin { opacity: 0; }
+  .drop-wait.drawn .pin { --fall: -110%; animation: fall var(--d-land) var(--ease-pin) backwards, squash var(--d-land) linear; }
 }
 
 /* smooth only where the browser can animate to height: auto; elsewhere answers snap open */
@@ -579,85 +589,26 @@ main a:not(.btn):active { text-decoration-thickness: 3px; }
   }
 }
 
-/* Openings. The head script puts .enter on <html> when a page is shown, but not after a page change,
-   which has its own circle. site.js splits the headline into its lines so they can drop one by one. */
+/* The opening of the front page: the words are still from the first frame, and the pins land around them.
+   The head script puts .enter on <html> when a page is first shown, not after a page change. */
 @media (prefers-reduced-motion: no-preference) {
-  /* site.js replaces --t-impact below 1180px, where it depends on the number of lines */
-  :root { --d-line: 520ms; --t-impact: calc(180ms + var(--d-land) * .55); }
-  /* here the big pin falls instead: it starts after 100ms and touches down at 55% */
-  @media (min-width: 73.75em) { :root { --t-impact: calc(100ms + var(--d-fall) * .55); } }
-  /* shows the headline anyway if site.js never splits it */
-  .enter :is(.hero, .title) h1:not(.lines-split) { animation: hold 0s 300ms backwards; }
-  /* the padding keeps Ø and accents inside the line's mask */
-  .enter :is(.hero, .title) h1 .ln { display: block; overflow: clip; padding-block: .1em; margin-block: -.1em; }
-  .enter :is(.hero, .title) h1 .ln > span { display: block; animation: line var(--d-line) var(--ease-spring) calc(var(--i) * 60ms) backwards; }
-  .enter .hero-pin { --fall: calc(-100% - 200px); animation: fall var(--d-fall) var(--ease-pin) 100ms backwards, squash var(--d-fall) linear 100ms backwards; }
-  /* the small pin that falls into the ø on phones and tablets */
-  .enter .o-fall { position: absolute; z-index: -1; pointer-events: none; --fall: -30svh; animation: fall var(--d-land) var(--ease-pin) calc(var(--t-impact) - var(--d-land) * .55) backwards; }
-  @media (min-width: 40.0625em) { .enter .o-fall { --fall: -24svh; } }
-  .enter .o-fall::before { animation: squash var(--d-land) linear calc(var(--t-impact) - var(--d-land) * .55) backwards; }
-  .enter .o-fall::after { content: ""; position: absolute; left: 50%; top: calc(50% - .05em); width: 6em; aspect-ratio: 1; translate: -50% -50%; border: 3px solid var(--white); border-radius: 50%; opacity: 0; --ring-from: .15; animation: ring 900ms var(--ease) var(--t-impact), ring-fade 900ms ease-in var(--t-impact); }
-  /* marks the landing spot while the pin is still above the screen */
-  .enter .hero:has(.o-fall) .o::before { opacity: .22; }
-  .enter .map { animation: open-map 800ms var(--ease-open) var(--t-impact) backwards; }
-  @media (max-width: 40em) { .enter .map { animation-duration: 700ms; } }
-  /* the phone lands after the map's circle has passed it */
-  .enter .stage .phone { --fall: -96px; animation: fall-in var(--d-land) var(--ease-pin) calc(var(--t-impact) + 300ms) backwards; }
-  @media (max-width: 40em) { .enter .stage .phone { --fall: -48px; } }
-  /* starts at the pin's rim, behind the pin and the words */
-  @media (min-width: 73.75em) {
-    .hero .wrap::before { content: ""; position: absolute; z-index: -1; right: calc(var(--pin-r) + var(--pin-w) / 2); top: calc(var(--pin-w) / 2 - 24px); width: calc(var(--pin-w) * 1.9); aspect-ratio: 1; translate: 50% -50%; border: 6px solid var(--white); border-radius: 50%; opacity: 0; pointer-events: none; }
-    .enter .hero .wrap::before { --ring-from: .5; animation: ring 900ms var(--ease) var(--t-impact), ring-fade 900ms ease-in var(--t-impact); }
-  }
+  .enter .drops img { --fall: -46vh; animation: land var(--d-land) var(--ease-pin) calc(var(--i) * 55ms) backwards, squash var(--d-land) linear calc(var(--i) * 55ms); }
+  /* on small screens they start below the words, so nothing crosses the text */
+  @media (max-width: 61.9375em) { .enter .drops img { --fall: -72px; } }
+  /* the map frame moves up under them; its heavy page loads when this ends */
+  .enter .map, .enter .phone { animation: rise 560ms var(--ease) 560ms backwards; }
+  .enter .map-page .map { animation: hold 240ms linear 860ms backwards; }
 }
+.map-page main { background: var(--cloud); }
 @keyframes hold { from { opacity: 0; } }
-@keyframes line { from { translate: 0 -105%; } }
+@keyframes rise { from { translate: 0 28px; } }
 @keyframes fall { from { translate: 0 var(--fall, -80vh); } }
+/* clear from the first frames, so the pins arrive instead of fading in */
+@keyframes land { from { translate: 0 var(--fall); opacity: 0; } 25% { opacity: 1; } }
 /* same duration and delay as the fall, so the squash meets the touchdown */
 @keyframes squash { 0%, 53% { scale: 1; } 58% { scale: 1.08 .88; } 68% { scale: .97 1.03; } 78%, 100% { scale: 1; } }
-/* shown from the first frames of the fall, so they arrive instead of hovering */
-@keyframes fall-in { from { translate: 0 var(--fall); opacity: 0; } 10% { opacity: 1; } }
-@keyframes open-map { from { clip-path: circle(0 at 50% 0); } to { clip-path: circle(130% at 50% 0); } }
-/* 71% of the diagonal reaches the corners from the centre; from an edge it takes --open-r */
-@keyframes open-photo { from { clip-path: circle(0 at var(--open-at, 50% 50%)); } to { clip-path: circle(var(--open-r, 71%) at var(--open-at, 50% 50%)); } }
-/* also used by the map: spreads fast and fades late, so it reads as one wave */
 @keyframes ring { from { scale: var(--ring-from, .2); } }
 @keyframes ring-fade { from, 40% { opacity: 1; } to { opacity: 0; } }
-
-/* Figures wait above their cells, hidden by the cell's edge. Printing shows them at rest. */
-@media screen and (prefers-reduced-motion: no-preference) {
-  .figures__list.rule-wait li { overflow: visible clip; }
-  .figures__list.rule-wait strong { --fall: calc(-100% - 40px); }
-  .figures__list.rule-wait:not(.drawn) strong { translate: 0 var(--fall); }
-  .figures__list.drawn strong { animation: fall var(--d-land) var(--ease-pin) calc(150ms + var(--i, 0) * 90ms) backwards; }
-  .figures__list li:nth-child(2) { --i: 1; }
-  .figures__list li:nth-child(3) { --i: 2; }
-  .figures__list li:nth-child(4) { --i: 3; }
-}
-
-/* site.js puts .open-wait on photos below the screen and .drawn on them once enough is in view.
-   A pair opens as one circle from the gap between its photos. */
-@media screen and (prefers-reduced-motion: no-preference) {
-  /* opacity, not an empty circle: Chrome would count a clipped photo as never seen */
-  .open-wait:not(.drawn) { opacity: 0; }
-  .open-wait.drawn { animation: open-photo var(--d-open) var(--ease-open) var(--lag, 0ms) backwards; }
-  /* side by side the founders open from the line between them; stacked, each from its own centre */
-  @media (min-width: 56.25em) {
-    .founders__list li:first-child img { --open-at: 100% 50%; --open-r: 150%; }
-    .founders__list li + li img { --open-at: 0% 50%; --open-r: 150%; }
-  }
-  @media (max-width: 56.1875em) { .founders__list li + li img { --lag: 120ms; } }
-  .stand .split__media img { --open-at: 50% 100%; --open-r: 150%; }
-}
-
-/* site.js puts .at-open on lists and photos already in view, so they join the opening.
-   Figures stay still, so no text is hidden. */
-@media screen and (prefers-reduced-motion: no-preference) {
-  .enter .at-open:not(img, .pair) { position: relative; border-top-color: transparent; }
-  .enter .at-open:not(img, .pair)::before { content: ""; position: absolute; left: 0; right: 0; top: -2px; height: 2px; background: var(--ink); transform-origin: left; animation: draw var(--d-panel) var(--ease) 300ms backwards; }
-  .enter :is(img, .pair).at-open { animation: open-photo var(--d-open) var(--ease-open) calc(300ms + var(--lag, 0ms)) backwards; }
-}
-@keyframes draw { from { scale: 0 1; } }
 
 /* the ring starts at the pin's dot */
 @media (prefers-reduced-motion: no-preference) {
@@ -667,10 +618,8 @@ main a:not(.btn):active { text-decoration-thickness: 3px; }
   .sent .pin-opt:has(:checked)::after { animation: ring 800ms var(--ease) calc(var(--d-land) * .55), ring-fade 800ms ease-in calc(var(--d-land) * .55); }
 }
 
-/* Page changes: the new page opens as a circle from the click, over the old page held still */
+/* Page changes: the header stays, the line under the menu slides, and the page fades */
 @view-transition { navigation: auto; }
-/* sky, so no white shows through where the header moves */
-/* lets people click and scroll while the circle is still opening */
 ::view-transition { background: var(--sky); pointer-events: none; }
 /* leaving a scrolled page, the header passes behind the note bar on its way back */
 ::view-transition-group(note) { z-index: 1; }
@@ -685,30 +634,34 @@ main a:not(.btn):active { text-decoration-thickness: 3px; }
 ::view-transition-group(header), ::view-transition-group(nav-mark) { animation-duration: var(--d-panel); animation-timing-function: var(--ease); }
 ::view-transition-new(header) { height: 100%; object-fit: none; }
 ::view-transition-old(root) { animation: none; }
-/* the browser's default blend would wash the overlap out to white */
-::view-transition-new(root) { animation: vt-open 650ms var(--ease-open) both; mix-blend-mode: normal; }
-@media (max-width: 40em) { ::view-transition-new(root) { animation-duration: 560ms; } }
-/* the head script sets the point and the radius; without them it opens from the top centre */
-@keyframes vt-open { from { clip-path: circle(0 at var(--vt-x, 50%) var(--vt-y, 0%)); } to { clip-path: circle(var(--vt-r, 150vmax) at var(--vt-x, 50%) var(--vt-y, 0%)); } }
+::view-transition-new(root) { animation: hold 180ms linear both; mix-blend-mode: normal; }
 @keyframes vt-out { to { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-  ::view-transition-new(root) { animation: hold 180ms linear both; }
   ::view-transition-group(header), ::view-transition-group(nav-mark) { animation: none; }
 }
 
 /* Get the app card: a QR code under the header button, on desktops only */
-.get-card { position: fixed; inset: auto; margin: 0; width: 220px; padding: 20px 20px 18px; overflow: visible; background: var(--white); color: var(--ink); border: 2px solid var(--ink); border-radius: var(--r); text-align: center; }
+.get-card { position: fixed; inset: auto; margin: 0; width: 240px; padding: 20px 16px 10px; overflow: visible; background: var(--white); color: var(--ink); border: 2px solid var(--ink); border-radius: var(--r); text-align: center; }
 .get-card img { width: 164px; height: 164px; margin: 0 auto 12px; }
-.get-card p { font: 700 0.9375rem/1.3 var(--body); margin: 0 0 8px; }
+.get-card p { font: 700 0.9375rem/1.3 var(--body); margin: 0; }
 .get-card ul { list-style: none; margin: 0; padding: 0; display: flex; justify-content: center; gap: 16px; font-size: var(--t-small); font-weight: 600; }
-.get-card a { text-decoration-thickness: 1px; }
+.get-card a { text-decoration-thickness: 1px; display: inline-block; padding: 10px 4px; }
 .get-card a:hover { text-decoration-thickness: 3px; }
 @media (prefers-reduced-motion: no-preference) {
   .get-card { clip-path: circle(0 at 100% 0); transition: clip-path 160ms var(--ease-open), display 160ms allow-discrete, overlay 160ms allow-discrete; }
   .get-card:popover-open { clip-path: circle(150% at 100% 0); transition-duration: var(--d-hover); }
   @starting-style { .get-card:popover-open { clip-path: circle(0 at 100% 0); } }
   .get-card a { transition: text-decoration-thickness var(--d-hover) var(--ease); }
+}
+
+/* Windows high contrast drops background colours, so what is drawn with one gets a system colour */
+@media (forced-colors: active) {
+  .o { color: inherit; }
+  .o::before { display: none; }
+  .faq summary::before, .faq summary::after, .nav a[aria-current="page"]::after { background: CanvasText; }
+  .menu-btn::before, .menu-btn::after { background: ButtonText; }
+  .pin-mark { forced-color-adjust: none; }
 }
 
 /* Very large text on a phone. At normal size only a folded phone's outer screen is this narrow. */
@@ -723,9 +676,6 @@ main a:not(.btn):active { text-decoration-thickness: 3px; }
   .figures__list, .partners__list { grid-template-columns: minmax(0, 1fr); }
   .figures__list li, .figures__list li:nth-child(even) { padding-left: 0; border-left: 0; }
   .screens h3 { font-size: min(var(--t-h3), 7vw); }
-  .rows a { grid-template-columns: minmax(0, 1fr); }
-  .rows img { display: none; } /* the words get the full width and say where the row goes */
-  .rows h3 { font-size: min(1.75rem, 12vw); }
   .pin-opt { grid-template-columns: auto minmax(0, 1fr); }
   .pin-opt > :last-child { grid-column: 1 / -1; }
 }

@@ -6,16 +6,19 @@
 <meta name="robots" content="noindex, nofollow">
 <title>48 hours near you | TwøDay</title>
 <meta name="description" content="TwøDay is the real-time discovery app for events, activities and outdoor recreation happening near you in the next 48 hours. Free on iOS and Android.">
+<meta name="apple-itunes-app" content="app-id=6743925359">
+<link rel="canonical" href="https://www.twoday.live/home">
 <link rel="icon" type="image/png" href="img/twoday_icon_favicon_favicon_32x32_1.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="TwøDay">
 <meta property="og:title" content="48 hours near you | TwøDay">
 <meta property="og:description" content="TwøDay is the real-time discovery app for events, activities and outdoor recreation happening near you in the next 48 hours. Free on iOS and Android.">
-<meta property="og:image" content="https://yohadi.github.io/twoday-preview/img/share.jpg">
+<meta property="og:image" content="https://www.twoday.live/img/share.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The white TwøDay wordmark on sky blue">
-<meta property="og:url" content="https://yohadi.github.io/twoday-preview/home.html">
+<meta property="og:url" content="https://www.twoday.live/home">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -23,18 +26,10 @@
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap"></noscript>
 <link rel="stylesheet" href="site.css">
 <script src="site.js" defer></script>
-<script>{ /* the opening waits until the page is really shown; a page reached by a link opens as a circle instead */
-  const d = document.documentElement, go = () => d.classList.add('enter');
+<script>{ /* the opening waits until the page is really shown; a page reached by a link fades in instead */
+  const go = () => document.documentElement.classList.add('enter');
   if (!('onpagereveal' in window)) document.prerendering ? addEventListener('prerenderingchange', go, { once: true }) : go();
-  addEventListener('pagereveal', e => {
-    const w = innerWidth, h = innerHeight;
-    // storage can be blocked: the circle then opens from the top centre
-    let p = null; try { p = sessionStorage.getItem('vt'); sessionStorage.removeItem('vt'); } catch {}
-    if (!e.viewTransition) return go();
-    const [x, y] = p ? p.split(' ').map(Number) : [w / 2, 0];
-    d.style.setProperty('--vt-x', x + 'px'); d.style.setProperty('--vt-y', y + 'px');
-    d.style.setProperty('--vt-r', Math.hypot(Math.max(x, w - x), Math.max(y, h - y)) + 'px');
-  });
+  addEventListener('pagereveal', e => { if (!e.viewTransition) go(); });
 }</script>
 <script type="speculationrules">{"prerender": [{"where": {"and": [{"href_matches": "/*"}, {"not": {"href_matches": ["/try", "/try/*", "/*/try", "/*/try/*", "/map", "/map.html", "/*/map", "/*/map.html"]}}, {"not": {"selector_matches": "a[href^='index.html']"}}]}, "eagerness": "moderate"}]}</script>
 <noscript><style>@media (max-width: 67.4375em) { .site-header { position: relative; } .menu-btn { display: none; } .site-header .wrap { flex-wrap: wrap; } .nav { position: static; clip-path: none; visibility: visible; flex-basis: 100%; max-height: none; background: none; border: 0; } .nav ul { padding: 0 0 16px; } .nav a { border-color: rgb(18 18 18 / .15); } }</style></noscript>
@@ -49,12 +44,12 @@
     <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
     <nav class="nav" id="nav" aria-label="Main">
       <ul>
-        <li><a href="home.html" aria-current="page">HØME</a></li>
+        <li><a href="index.html" aria-label="Home">HØME</a></li>
         <li><a href="map.html">MAP</a></li>
-        <li><a href="download.html">DØWNLOAD</a></li>
-        <li><a href="discover.html">DISCØVER</a></li>
-        <li><a href="connect.html">CØNNECT</a></li>
-        <li><a href="explore.html">EXPLØRE</a></li>
+        <li><a href="discover.html" aria-label="Discover">DISCØVER</a></li>
+        <li><a href="connect.html" aria-label="Connect">CØNNECT</a></li>
+        <li><a href="explore.html" aria-label="Explore">EXPLØRE</a></li>
+        <li><a href="home.html" aria-current="page">ABOUT</a></li>
         <li><a href="faqs.html">FAQS</a></li>
       </ul>
     </nav>
@@ -63,101 +58,60 @@
 </header>
 
 <main id="main">
-  <section class="sky title">
-    <div class="wrap split">
+  <section class="sky title title--photo">
+    <div class="wrap">
       <div>
-        <h1>48 hours “near you”</h1>
-        <p class="lead">One map of the events, activities and places around you, today and tomorrow.</p>
-        <div class="btns">
-          <a class="btn" href="https://apps.apple.com/app/id6743925359" target="_blank" rel="noopener noreferrer">Download on the App Store</a>
-          <a class="btn" href="https://play.google.com/store/apps/details?id=twoday.app" target="_blank" rel="noopener noreferrer">Get it on Google Play</a>
-        </div>
+        <h1>Started by two best friends</h1>
+        <p class="lead">TwøDay is one map of the events, activities and places around you, today and tomorrow.</p>
+        <div class="btns btns--pair">
+        <a class="btn" href="https://apps.apple.com/app/id6743925359" target="_blank" rel="noopener noreferrer"><span class="long">Download on the </span>App Store</a>
+        <a class="btn" href="https://play.google.com/store/apps/details?id=twoday.app" target="_blank" rel="noopener noreferrer"><span class="long">Get it on </span>Google Play</a>
       </div>
-      <div class="split__media">
-        <img src="https://static.wixstatic.com/media/b91517_e8f9cf224a374a4a88068c4eb361d9bd~mv2.png/v1/fill/w_720,h_910,al_c,q_85,enc_auto/twoday-festival.png" alt="Three friends smiling together under a festival tent" width="720" height="910">
       </div>
     </div>
+    <picture>
+      <source media="(max-width: 56.1875em)" srcset="media/twoday-founders-at-the-booth-phone.webp" width="1080" height="864">
+      <img class="title__photo" fetchpriority="high" src="media/twoday-founders-at-the-booth-1200.webp" srcset="media/twoday-founders-at-the-booth-800.webp 800w, media/twoday-founders-at-the-booth-1200.webp 1200w" sizes="(min-width: 56.25em) 50vw, 100vw" alt="Lucas Malecek and Theo Wiles in front of the TwøDay booth, under a blue tent that reads 48 hours near you" width="1200" height="1600" style="object-position: 50% 58%">
+    </picture>
   </section>
 
-  <section class="band" aria-labelledby="finds">
-    <div class="wrap">
-      <h2 id="finds">TwøDay™ map helps to find</h2>
-      <ul class="biglist">
-        <li>Events</li>
-        <li>Activities</li>
-        <li>Live Entertainment</li>
-        <li>Festivals &amp; Celebrations</li>
-        <li>Outdoor Recreation</li>
-        <li>Social Interaction</li>
-        <li>User-Generated Activity</li>
-        <li>Today &amp; Tomorrow ONLY!</li>
-        <li>48 Hours… “Near You”</li>
-      </ul>
-    </div>
-  </section>
-
-  <section class="band band--cloud" aria-label="TwøDay sections">
-    <div class="wrap">
-      <ul class="rows">
-        <li><a href="discover.html"><h3>Discover</h3><p>What’s happening “near you” today &amp; tomorrow</p><img src="media/twoday-fvded-in-the-park.jpg" alt="Four young women in festival outfits posing on the grass at FVDED in the Park, city towers behind" width="336" height="224" loading="lazy"></a></li>
-        <li><a href="connect.html"><h3>Connect</h3><p>With like-minded users, and create your own activities</p><img src="media/twoday-country-club-festival.jpg" alt="Three men in blue TwøDay tank tops, two in cowboy hats, at Country Club festival" width="336" height="224" loading="lazy"></a></li>
-        <li><a href="explore.html"><h3>Explore</h3><p>Unique and exciting “points of interest”</p><img src="https://static.wixstatic.com/media/b91517_f945abde0d9c41919ae5ad8b11cb34fd~mv2.png/v1/fill/w_336,h_224,al_c,q_80,enc_auto/explore.png" alt="Man in a TwøDay hoodie posing beside a carved totem by the water" width="336" height="224" loading="lazy"></a></li>
-        <li><a href="download.html"><h3>Download</h3><p>48 hours “near you”</p><img src="https://static.wixstatic.com/media/b91517_c2d53321e370429a808c5d2ebcba2b3a~mv2.png/v1/fill/w_336,h_224,al_c,q_80,enc_auto/download.png" alt="Man in a TwøDay cap looking out over the water" width="336" height="224" loading="lazy"></a></li>
-      </ul>
-    </div>
-  </section>
-
-  <section class="band" aria-labelledby="welcome">
-    <div class="wrap">
+  <section class="band" aria-labelledby="mission">
+    <div class="wrap split split--top">
+      <h2 id="mission">Spontaneity is our core value</h2>
       <div class="text">
-        <h2 id="welcome">Your source for spontaneous adventures!</h2>
-        <p>Welcome to TwøDay, a real-time entertainment discovery platform designed to help facilitate fast activity, connection, and adventure. Our map-based interface offers a customizable 48-hour entertainment experience. Find events, free activities, outdoor recreation, and a wide world of entertainment “near you”. Use the app solo, or create your own “user-generated activities”, and join other like-minded groups for the ultimate user-experience. TwøDay™… 48 hours “near you”.</p>
-        <div class="btns"><a class="btn" href="discover.html">Learn more</a></div>
+        <p>Our mission at TwøDay is to help users get off their phones and engaged with their surroundings. We believe, in a world where people are glued to their phones 24/7, everyone can use a little more time away from their keyboard. Find out everything there is to do within 48 hours near you.</p>
+        <p>Find a festival, a class, a climbing wall or a beach volleyball court. Some need a ticket, some are free. Go on your own, join a group, or post your own activity.</p>
       </div>
     </div>
   </section>
 
-  <section class="band band--ink underground" aria-labelledby="underground">
-    <div class="wrap split">
-      <div>
-        <h2 id="underground">Underground</h2>
-        <p class="lead">An AI concierge for hidden gems and insider tips, powered by Claude, inside the TwøDay™ app.</p>
-        <div class="btns"><a class="btn btn--light" href="download.html">Get the app</a></div>
-      </div>
-      <figure class="split__media shot">
-        <img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/df/b7/2c/dfb72c34-110e-c771-57bd-b559dbd8c896/10.png/460x1000bb.jpg" alt="The Underground welcome screen in the TwøDay app, with an Ask me anything box" width="460" height="1000">
-        <figcaption>Screenshot from the App Store listing.</figcaption>
-      </figure>
-    </div>
-  </section>
-
-  <section class="band founders" aria-labelledby="founders">
+  <section class="band band--cloud founders" aria-labelledby="founders">
     <div class="wrap">
       <h2 id="founders">The founders</h2>
       <p class="lead">Two best friends since grade five. One from music and entertainment, one a former tugboat captain.</p>
       <ul class="founders__list">
         <li>
           <figure class="quote quote--long">
-            <img src="media/twoday-founder-lucas-malecek.jpg" alt="Lucas Malecek, close-up portrait in front of a blue TwøDay wall" width="640" height="800" loading="lazy">
+            <img src="media/twoday-founder-lucas-malecek.webp" alt="Lucas Malecek, close-up portrait in front of a blue TwøDay wall" width="640" height="800" loading="lazy">
             <blockquote><p>“Our mission is to connect people not only to events, but to each other. The platform allows users to create their own activities, invite their surrounding community, and discover like-minded people nearby. This network effect transforms real-time discovery into real human connection.”</p></blockquote>
             <figcaption><b>Lucas Malecek</b>Co-Founder</figcaption>
           </figure>
         </li>
         <li>
           <figure class="quote quote--long">
-            <img src="media/twoday-founder-theo-wiles.jpg" alt="Theo Wiles, close-up portrait in front of a blue TwøDay wall" width="640" height="800" loading="lazy">
+            <img src="media/twoday-founder-theo-wiles.webp" alt="Theo Wiles, close-up portrait in front of a blue TwøDay wall" width="640" height="800" loading="lazy">
             <blockquote><p>“We wanted to create the most outgoing platform possible, while maintaining focus on a safe and comfortable user experience.”</p></blockquote>
             <figcaption><b>Theo Wiles</b>Co-Founder</figcaption>
           </figure>
         </li>
       </ul>
+      <video class="wide" controls playsinline preload="none" aria-label="Meet the founders" poster="media/twoday-founders-video-poster.webp">
+        <source src="media/twoday-founders-video-1080.mp4" type="video/mp4">
+      </video>
     </div>
-    <video class="wide" controls playsinline preload="none" aria-label="TwøDay founders video" poster="https://static.wixstatic.com/media/b91517_56bdf809806241b784b7452694b1de20f002.jpg">
-      <source src="https://video.wixstatic.com/video/b91517_56bdf809806241b784b7452694b1de20/1080p/mp4/file.mp4" type="video/mp4">
-    </video>
   </section>
 
-  <section class="band band--cloud partners" aria-labelledby="partners">
+  <section class="band partners" aria-labelledby="partners">
     <div class="wrap">
       <h2 id="partners">Partners</h2>
       <ul class="partners__list">
@@ -170,12 +124,14 @@
     </div>
   </section>
 
-  <section class="band" aria-labelledby="contact">
+  <section class="band band--cloud" aria-labelledby="contact">
     <div class="wrap">
-      <div class="text">
-        <h2 id="contact">Contact us</h2>
-        <p class="lead">We love our users, and want to provide the best platform possible! How can we improve your experience?</p>
-        <div class="btns"><a class="btn" href="mailto:help@twoday.live">Contact us</a></div>
+      <h2 id="contact">Contact us</h2>
+      <p class="lead">What would make TwøDay better for you? Tell us.</p>
+      <div class="contact">
+        <div><h3>Questions and ideas</h3><a href="mailto:help@twoday.live">help@twoday.live</a></div>
+        <div><h3>Businesses and events</h3><a href="mailto:admin@twoday.live">admin@twoday.live</a></div>
+        <div><h3>Mailing address</h3><p>8 The Green #21720<br>Dover, Delaware 19901, USA</p></div>
       </div>
     </div>
   </section>
@@ -183,10 +139,11 @@
   <section class="band download" aria-labelledby="get">
     <img class="pin" src="img/twoday_icon_2.svg" alt="" width="460" height="518" loading="lazy">
     <div class="wrap">
-      <h2 id="get">Download now</h2>
+      <h2 id="get">What are you doing TwøDay?</h2>
+      <p class="lead">Free on iPhone and Android.</p>
       <div class="btns">
-        <a class="btn" href="https://apps.apple.com/app/id6743925359" target="_blank" rel="noopener noreferrer">Download on the App Store</a>
-        <a class="btn" href="https://play.google.com/store/apps/details?id=twoday.app" target="_blank" rel="noopener noreferrer">Get it on Google Play</a>
+        <a class="btn" href="https://apps.apple.com/app/id6743925359" target="_blank" rel="noopener noreferrer"><span class="long">Download on the </span>App Store</a>
+        <a class="btn" href="https://play.google.com/store/apps/details?id=twoday.app" target="_blank" rel="noopener noreferrer"><span class="long">Get it on </span>Google Play</a>
         <a class="btn btn--light" href="index.html#try">Try the live map</a>
       </div>
     </div>
@@ -199,17 +156,29 @@
       <a class="brand" href="index.html"><img src="img/twoday_logo_3.svg" alt="TwøDay home" width="144" height="32"></a>
       <p>48 hours near you.</p>
     </div>
-    <ul aria-label="Legal">
-      <li><a href="https://twodayadmin.app/page/privacy-policy">Privacy Policy</a></li>
-      <li><a href="https://twodayadmin.app/page/terms-and-condition">Terms &amp; Conditions</a></li>
+    <ul aria-label="Pages">
+      <li><a href="map.html">Live map</a></li>
+      <li><a href="discover.html">Discover</a></li>
+      <li><a href="connect.html">Connect</a></li>
+      <li><a href="explore.html">Explore</a></li>
+      <li><a href="home.html">About</a></li>
     </ul>
-    <ul aria-label="Help and download">
-      <li><a href="faqs.html">FAQs</a></li>
-      <li><a href="mailto:help@twoday.live">help@twoday.live</a></li>
+    <ul aria-label="The app">
+      <li><a href="download.html">What the app does</a></li>
       <li><a href="https://apps.apple.com/app/id6743925359">App Store</a></li>
       <li><a href="https://play.google.com/store/apps/details?id=twoday.app">Google Play</a></li>
     </ul>
-    <p class="foot-legal">© 2026 TwøDay™. Social Maps Inc.</p>
+    <ul aria-label="Help">
+      <li><a href="faqs.html">FAQs</a></li>
+      <li><a href="safety.html">Safety</a></li>
+      <li><a href="mailto:help@twoday.live">help@twoday.live</a></li>
+      <li><a href="index.html#business">For businesses</a></li>
+    </ul>
+    <ul aria-label="Follow us">
+      <li><a href="https://www.instagram.com/twoday.live/">Instagram</a></li>
+      <li><a href="https://www.tiktok.com/@twoday.live">TikTok</a></li>
+    </ul>
+    <p class="foot-legal">© 2026 TwøDay™. Social Maps Inc.<br><a href="https://twodayadmin.app/page/privacy-policy">Privacy Policy</a> <a href="https://twodayadmin.app/page/terms-and-condition">Terms &amp; Conditions</a></p>
   </div>
 </footer>
 </body>

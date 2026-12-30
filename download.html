@@ -4,18 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Get TwøDay for iPhone and Android</title>
-<meta name="description" content="Download TwøDay free on the iOS App Store and Google Play. The real-time 48-hour event discovery app for iPhone and Android.">
+<title>Get TwøDay (Twoday) for iPhone and Android</title>
+<meta name="description" content="Download TwøDay (Twoday) free on the iOS App Store and Google Play. The real-time 48-hour event discovery app for iPhone and Android.">
+<meta name="apple-itunes-app" content="app-id=6743925359">
+<link rel="canonical" href="https://www.twoday.live/download">
 <link rel="icon" type="image/png" href="img/twoday_icon_favicon_favicon_32x32_1.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="TwøDay">
 <meta property="og:title" content="Get TwøDay for iPhone and Android">
 <meta property="og:description" content="Download TwøDay free on the iOS App Store and Google Play. The real-time 48-hour event discovery app for iPhone and Android.">
-<meta property="og:image" content="https://yohadi.github.io/twoday-preview/img/share.jpg">
+<meta property="og:image" content="https://www.twoday.live/img/share.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The white TwøDay wordmark on sky blue">
-<meta property="og:url" content="https://yohadi.github.io/twoday-preview/download.html">
+<meta property="og:url" content="https://www.twoday.live/download">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -23,18 +26,10 @@
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap"></noscript>
 <link rel="stylesheet" href="site.css">
 <script src="site.js" defer></script>
-<script>{ /* the opening waits until the page is really shown; a page reached by a link opens as a circle instead */
-  const d = document.documentElement, go = () => d.classList.add('enter');
+<script>{ /* the opening waits until the page is really shown; a page reached by a link fades in instead */
+  const go = () => document.documentElement.classList.add('enter');
   if (!('onpagereveal' in window)) document.prerendering ? addEventListener('prerenderingchange', go, { once: true }) : go();
-  addEventListener('pagereveal', e => {
-    const w = innerWidth, h = innerHeight;
-    // storage can be blocked: the circle then opens from the top centre
-    let p = null; try { p = sessionStorage.getItem('vt'); sessionStorage.removeItem('vt'); } catch {}
-    if (!e.viewTransition) return go();
-    const [x, y] = p ? p.split(' ').map(Number) : [w / 2, 0];
-    d.style.setProperty('--vt-x', x + 'px'); d.style.setProperty('--vt-y', y + 'px');
-    d.style.setProperty('--vt-r', Math.hypot(Math.max(x, w - x), Math.max(y, h - y)) + 'px');
-  });
+  addEventListener('pagereveal', e => { if (!e.viewTransition) go(); });
 }</script>
 <script type="speculationrules">{"prerender": [{"where": {"and": [{"href_matches": "/*"}, {"not": {"href_matches": ["/try", "/try/*", "/*/try", "/*/try/*", "/map", "/map.html", "/*/map", "/*/map.html"]}}, {"not": {"selector_matches": "a[href^='index.html']"}}]}, "eagerness": "moderate"}]}</script>
 <noscript><style>@media (max-width: 67.4375em) { .site-header { position: relative; } .menu-btn { display: none; } .site-header .wrap { flex-wrap: wrap; } .nav { position: static; clip-path: none; visibility: visible; flex-basis: 100%; max-height: none; background: none; border: 0; } .nav ul { padding: 0 0 16px; } .nav a { border-color: rgb(18 18 18 / .15); } }</style></noscript>
@@ -49,16 +44,16 @@
     <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
     <nav class="nav" id="nav" aria-label="Main">
       <ul>
-        <li><a href="home.html">HØME</a></li>
+        <li><a href="index.html" aria-label="Home">HØME</a></li>
         <li><a href="map.html">MAP</a></li>
-        <li><a href="download.html" aria-current="page">DØWNLOAD</a></li>
-        <li><a href="discover.html">DISCØVER</a></li>
-        <li><a href="connect.html">CØNNECT</a></li>
-        <li><a href="explore.html">EXPLØRE</a></li>
+        <li><a href="discover.html" aria-label="Discover">DISCØVER</a></li>
+        <li><a href="connect.html" aria-label="Connect">CØNNECT</a></li>
+        <li><a href="explore.html" aria-label="Explore">EXPLØRE</a></li>
+        <li><a href="home.html">ABOUT</a></li>
         <li><a href="faqs.html">FAQS</a></li>
       </ul>
     </nav>
-    <a class="btn" href="download.html">Get the app</a>
+    <a class="btn" href="download.html" aria-current="page">Get the app</a>
   </div>
 </header>
 
@@ -66,16 +61,16 @@
   <section class="sky title stand">
     <div class="wrap split">
       <div>
-        <h1>Download</h1>
-        <p class="lead">One map of what is on “near you” for the next 48 hours.</p>
-        <div class="btns">
-          <a class="btn" href="https://apps.apple.com/app/id6743925359" target="_blank" rel="noopener noreferrer">Download on the App Store</a>
-          <a class="btn" href="https://play.google.com/store/apps/details?id=twoday.app" target="_blank" rel="noopener noreferrer">Get it on Google Play</a>
-        </div>
+        <h1>Get TwøDay</h1>
+        <p class="lead">One live map of what is on near you for the next 48 hours. Free on iPhone and Android.</p>
+        <div class="btns btns--pair">
+        <a class="btn" href="https://apps.apple.com/app/id6743925359" target="_blank" rel="noopener noreferrer"><span class="long">Download on the </span>App Store</a>
+        <a class="btn" href="https://play.google.com/store/apps/details?id=twoday.app" target="_blank" rel="noopener noreferrer"><span class="long">Get it on </span>Google Play</a>
+      </div>
         <p class="after">Not ready to download? <a href="index.html#try">Try the live map</a> in your browser.</p>
       </div>
       <div class="split__media">
-        <img src="https://static.wixstatic.com/media/b91517_1f668d4354e04d38b7131ee874c65902~mv2.png/v1/fill/w_600,h_800,al_c,q_85,enc_auto/twoday-download.png" alt="Smiling woman in a white TwøDay tank top" width="600" height="800">
+        <img src="media/twoday-woman-in-tank-top.webp" alt="Smiling woman in a white TwøDay tank top" width="600" height="800">
       </div>
     </div>
   </section>
@@ -85,27 +80,27 @@
       <h2 id="inside">What the app does</h2>
       <ul class="screens" tabindex="0" aria-label="App screens">
         <li>
-          <span class="shot" style="--i: 0"><span><img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/d9/36/0f/d9360f8a-e76e-503f-76a4-d9b8eb6c48be/2.png/460x1000bb.jpg" srcset="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/d9/36/0f/d9360f8a-e76e-503f-76a4-d9b8eb6c48be/2.png/460x1000bb.jpg 460w, https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/d9/36/0f/d9360f8a-e76e-503f-76a4-d9b8eb6c48be/2.png/920x2000bb.jpg 920w" sizes="(min-width: 900px) 18vw, 50vw" alt="The TwøDay map of Vancouver covered in event and recreation pins, with a city search bar and Live Events, Recreation and User Activities filters" width="460" height="1000" loading="lazy"></span></span>
+          <span class="shot"><span><img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/d9/36/0f/d9360f8a-e76e-503f-76a4-d9b8eb6c48be/2.png/460x1000bb.jpg" srcset="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/d9/36/0f/d9360f8a-e76e-503f-76a4-d9b8eb6c48be/2.png/460x1000bb.jpg 460w, https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/d9/36/0f/d9360f8a-e76e-503f-76a4-d9b8eb6c48be/2.png/920x2000bb.jpg 920w" sizes="(min-width: 56.25em) 200px, 190px" alt="The TwøDay map of Vancouver covered in event and recreation pins, with a city search bar and Live Events, Recreation and User Activities filters" width="460" height="1000" loading="lazy"></span></span>
           <h3>The map</h3>
-          <p>Discover everything your surroundings have to offer over the next 48 hours.</p>
+          <p>Everything happening near you in the next 48 hours.</p>
         </li>
         <li>
-          <span class="shot" style="--i: 1"><span><img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/34/c7/42/34c7427e-a8e9-5b1d-030d-49358333b34b/4.png/460x1000bb.jpg" srcset="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/34/c7/42/34c7427e-a8e9-5b1d-030d-49358333b34b/4.png/460x1000bb.jpg 460w, https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/34/c7/42/34c7427e-a8e9-5b1d-030d-49358333b34b/4.png/920x2000bb.jpg 920w" sizes="(min-width: 900px) 18vw, 50vw" alt="The Discover Entertainment list in the app, showing tonight’s events with Music, Comedy, Games and Trivia filters" width="460" height="1000" loading="lazy"></span></span>
+          <span class="shot"><span><img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/34/c7/42/34c7427e-a8e9-5b1d-030d-49358333b34b/4.png/460x1000bb.jpg" srcset="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/34/c7/42/34c7427e-a8e9-5b1d-030d-49358333b34b/4.png/460x1000bb.jpg 460w, https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/34/c7/42/34c7427e-a8e9-5b1d-030d-49358333b34b/4.png/920x2000bb.jpg 920w" sizes="(min-width: 56.25em) 200px, 190px" alt="The Discover Entertainment list in the app, showing tonight’s events with Music, Comedy, Games and Trivia filters" width="460" height="1000" loading="lazy"></span></span>
           <h3>Ticketed + free</h3>
-          <p>Events, activities, &amp; entertainment.</p>
+          <p>Events, activities and entertainment.</p>
         </li>
         <li>
-          <span class="shot" style="--i: 2"><span><img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/64/83/3e/64833e98-c393-b0a5-d9e2-2a76bce58c0b/6.png/460x1000bb.jpg" srcset="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/64/83/3e/64833e98-c393-b0a5-d9e2-2a76bce58c0b/6.png/460x1000bb.jpg 460w, https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/64/83/3e/64833e98-c393-b0a5-d9e2-2a76bce58c0b/6.png/920x2000bb.jpg 920w" sizes="(min-width: 900px) 18vw, 50vw" alt="The IceBreaker screen in the app: a group activity card to swipe right on to join and chat" width="460" height="1000" loading="lazy"></span></span>
+          <span class="shot"><span><img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/64/83/3e/64833e98-c393-b0a5-d9e2-2a76bce58c0b/6.png/460x1000bb.jpg" srcset="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/64/83/3e/64833e98-c393-b0a5-d9e2-2a76bce58c0b/6.png/460x1000bb.jpg 460w, https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/64/83/3e/64833e98-c393-b0a5-d9e2-2a76bce58c0b/6.png/920x2000bb.jpg 920w" sizes="(min-width: 56.25em) 200px, 190px" alt="The IceBreaker screen in the app: a group activity card to swipe right on to join and chat" width="460" height="1000" loading="lazy"></span></span>
           <h3>Group matching</h3>
-          <p>Swipe through groups to discover like-minded users in your proximity.</p>
+          <p>Swipe through groups near you and match with one.</p>
         </li>
         <li>
-          <span class="shot" style="--i: 3"><span><img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/8a/4c/66/8a4c6675-3488-5f6d-7ddb-0a8f80855700/9.png/460x1000bb.jpg" srcset="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/8a/4c/66/8a4c6675-3488-5f6d-7ddb-0a8f80855700/9.png/460x1000bb.jpg 460w, https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/8a/4c/66/8a4c6675-3488-5f6d-7ddb-0a8f80855700/9.png/920x2000bb.jpg 920w" sizes="(min-width: 900px) 18vw, 50vw" alt="A recreation pin open on the New York map in the app, with its address and star rating" width="460" height="1000" loading="lazy"></span></span>
+          <span class="shot"><span><img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/8a/4c/66/8a4c6675-3488-5f6d-7ddb-0a8f80855700/9.png/460x1000bb.jpg" srcset="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/8a/4c/66/8a4c6675-3488-5f6d-7ddb-0a8f80855700/9.png/460x1000bb.jpg 460w, https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/8a/4c/66/8a4c6675-3488-5f6d-7ddb-0a8f80855700/9.png/920x2000bb.jpg 920w" sizes="(min-width: 56.25em) 200px, 190px" alt="A recreation pin open on the New York map in the app, with its address and star rating" width="460" height="1000" loading="lazy"></span></span>
           <h3>Recreation</h3>
-          <p>Find exciting points of interest, and interesting local landmarks.</p>
+          <p>Parks, courts, climbing and local landmarks.</p>
         </li>
         <li>
-          <span class="shot" style="--i: 4"><span><img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/df/b7/2c/dfb72c34-110e-c771-57bd-b559dbd8c896/10.png/460x1000bb.jpg" srcset="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/df/b7/2c/dfb72c34-110e-c771-57bd-b559dbd8c896/10.png/460x1000bb.jpg 460w, https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/df/b7/2c/dfb72c34-110e-c771-57bd-b559dbd8c896/10.png/920x2000bb.jpg 920w" sizes="(min-width: 900px) 18vw, 50vw" alt="The Underground welcome screen in the app, with an Ask me anything box" width="460" height="1000" loading="lazy"></span></span>
+          <span class="shot"><span><img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/df/b7/2c/dfb72c34-110e-c771-57bd-b559dbd8c896/10.png/460x1000bb.jpg" srcset="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/df/b7/2c/dfb72c34-110e-c771-57bd-b559dbd8c896/10.png/460x1000bb.jpg 460w, https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/df/b7/2c/dfb72c34-110e-c771-57bd-b559dbd8c896/10.png/920x2000bb.jpg 920w" sizes="(min-width: 56.25em) 200px, 190px" alt="The Underground welcome screen in the app, with an Ask me anything box" width="460" height="1000" loading="lazy"></span></span>
           <h3>Underground</h3>
           <p>An AI concierge for hidden gems and insider tips, powered by Claude.</p>
         </li>
@@ -144,9 +139,10 @@
     <img class="pin" src="img/twoday_icon_2.svg" alt="" width="460" height="518" loading="lazy">
     <div class="wrap">
       <h2 id="get">Download now</h2>
+      <p class="lead">Free on iPhone and Android.</p>
       <div class="btns">
-        <a class="btn" href="https://apps.apple.com/app/id6743925359" target="_blank" rel="noopener noreferrer">Download on the App Store</a>
-        <a class="btn" href="https://play.google.com/store/apps/details?id=twoday.app" target="_blank" rel="noopener noreferrer">Get it on Google Play</a>
+        <a class="btn" href="https://apps.apple.com/app/id6743925359" target="_blank" rel="noopener noreferrer"><span class="long">Download on the </span>App Store</a>
+        <a class="btn" href="https://play.google.com/store/apps/details?id=twoday.app" target="_blank" rel="noopener noreferrer"><span class="long">Get it on </span>Google Play</a>
         <a class="btn btn--light" href="index.html#try">Try the live map</a>
       </div>
     </div>
@@ -159,17 +155,29 @@
       <a class="brand" href="index.html"><img src="img/twoday_logo_3.svg" alt="TwøDay home" width="144" height="32"></a>
       <p>48 hours near you.</p>
     </div>
-    <ul aria-label="Legal">
-      <li><a href="https://twodayadmin.app/page/privacy-policy">Privacy Policy</a></li>
-      <li><a href="https://twodayadmin.app/page/terms-and-condition">Terms &amp; Conditions</a></li>
+    <ul aria-label="Pages">
+      <li><a href="map.html">Live map</a></li>
+      <li><a href="discover.html">Discover</a></li>
+      <li><a href="connect.html">Connect</a></li>
+      <li><a href="explore.html">Explore</a></li>
+      <li><a href="home.html">About</a></li>
     </ul>
-    <ul aria-label="Help and download">
-      <li><a href="faqs.html">FAQs</a></li>
-      <li><a href="mailto:help@twoday.live">help@twoday.live</a></li>
+    <ul aria-label="The app">
+      <li><a href="download.html">What the app does</a></li>
       <li><a href="https://apps.apple.com/app/id6743925359">App Store</a></li>
       <li><a href="https://play.google.com/store/apps/details?id=twoday.app">Google Play</a></li>
     </ul>
-    <p class="foot-legal">© 2026 TwøDay™. Social Maps Inc.</p>
+    <ul aria-label="Help">
+      <li><a href="faqs.html">FAQs</a></li>
+      <li><a href="safety.html">Safety</a></li>
+      <li><a href="mailto:help@twoday.live">help@twoday.live</a></li>
+      <li><a href="index.html#business">For businesses</a></li>
+    </ul>
+    <ul aria-label="Follow us">
+      <li><a href="https://www.instagram.com/twoday.live/">Instagram</a></li>
+      <li><a href="https://www.tiktok.com/@twoday.live">TikTok</a></li>
+    </ul>
+    <p class="foot-legal">© 2026 TwøDay™. Social Maps Inc.<br><a href="https://twodayadmin.app/page/privacy-policy">Privacy Policy</a> <a href="https://twodayadmin.app/page/terms-and-condition">Terms &amp; Conditions</a></p>
   </div>
 </footer>
 </body>

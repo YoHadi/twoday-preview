@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- remove this line at launch, so search engines can find the map -->
 <meta name="robots" content="noindex, nofollow">
 <title>Try TwøDay</title>
+<link rel="canonical" href="https://www.twoday.live/map">
 <link rel="icon" href="./assets/twoday_icon_favicon_favicon_32x32_1.png">
 <link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Try TwøDay: the live 48 hour map">
 <meta property="og:description" content="Events, activities and recreation near you in the next 48 hours. No download needed.">
-<meta property="og:image" content="https://yohadi.github.io/twoday-preview/img/share.jpg">
+<meta property="og:image" content="https://www.twoday.live/img/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -21,29 +21,23 @@
 <link rel="preconnect" href="https://maps.googleapis.com">
 <link rel="preconnect" href="https://maps.gstatic.com" crossorigin>
 <script>
-  // opened by a link on the site: the circle starts at the click the site stored
-  if (window.self === window.top) addEventListener('pagereveal', function (e) {
-    var p = null, w = innerWidth, h = innerHeight, d = document.documentElement;
-    try { p = sessionStorage.getItem('vt'); sessionStorage.removeItem('vt'); } catch (er) {} // storage can be blocked: open from the top centre
-    if (!e.viewTransition) return;
-    var xy = p ? p.split(' ').map(Number) : [w / 2, 0];
-    d.style.setProperty('--vt-x', xy[0] + 'px'); d.style.setProperty('--vt-y', xy[1] + 'px');
-    d.style.setProperty('--vt-r', Math.hypot(Math.max(xy[0], w - xy[0]), Math.max(xy[1], h - xy[1])) + 'px');
-  });
   // Google's script reads the address too and stops on a broken % sign, so make those plain text first
   try { decodeURIComponent(location.hash); } catch (e) { history.replaceState(history.state, '', location.pathname + location.search + location.hash.replace(/%/g, '%25')); }
-  // This browser key is public and works only on yohadi.github.io. Never put an app or server key here.
-  // Other hosts, localhost too, go without a key and get Google's watermarked map.
-  var GOOGLE_MAPS_KEY = location.hostname === 'yohadi.github.io' ? 'AIzaSyBeDKxzZd-jqqGASwBWn6JZeMPyrkoDH1M' : '';
+  var GOOGLE_MAPS_KEY = location.hostname === 'yohadi.github.io' ? 'AIzaSyBeDKxzZd-jqqGASwBWn6JZeMPyrkoDH1M' : ''; // tools/build.py puts GOOGLE_MAPS_BROWSER_KEY here. Never commit a key
+  // on your own computer the map runs without a key, with Google's watermark; a public address shows the fallback text
+  var MAP_HERE = !!GOOGLE_MAPS_KEY || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   var MAPS = new Promise(function (ok, no) {
+    if (!MAP_HERE) return no('no key');
     window.mapsReady = ok;
+    setTimeout(no, 20000); // a request that hangs never fails by itself
     var s = document.createElement('script');
     s.onerror = no;
     s.src = 'https://maps.googleapis.com/maps/api/js?v=quarterly&loading=async&callback=mapsReady' + (GOOGLE_MAPS_KEY && '&key=' + GOOGLE_MAPS_KEY);
     document.head.append(s);
   });
   // copied from the app by tools/sync-emoji3d.sh
-  var emoji3d = function (f) { return fetch('emoji3d/' + f).then(function (r) { if (!r.ok) throw r.status; return r.json(); }); };
+  var emoji3d = function (f) { var ac = new AbortController(); setTimeout(function () { ac.abort(); }, 10000); // the map starts without them
+    return fetch('emoji3d/' + f, { signal: ac.signal }).then(function (r) { if (!r.ok) throw r.status; return r.json(); }); };
   var TILES = emoji3d('manifest.json'), PLACES = emoji3d('places.json');
   MAPS.catch(function () {}); TILES.catch(function () {}); PLACES.catch(function () {}); // errors are handled where these are used
   // the site can say its opening is done before the map below is listening
@@ -72,13 +66,13 @@
   }
   var FIRST = window.BRIDGE && /^(vancouver|toronto|seattle|calgary)$/.test(CITY0) && !/(^#|&)map=[\d.]+\/-?[\d.]+\/-?[\d.]+/.test(location.hash) ? loadCity(CITY0) : null;
   if (FIRST) FIRST.catch(function () {}); // stops an early "uncaught" error in the console; place() reports the failure
-  // shortcut: on this site the live read starts after the map library; start it here if the first pins feel slow
 </script>
+<link rel="stylesheet" href="../pin-colours.css">
 <noscript><style>#getapp { display: none; }</style></noscript>
 <style>
 :root {
   --ink: #121212; --sky: #2CC1F2; --white: #FFFFFF; --cloud: #EAF8FE;
-  --line: #D9DEE2; --edge: #8A9298; --soft: rgba(18, 18, 18, .7); --rec: #34C759; --hi: #8B5CF6; --gold: #FFD700;
+  --line: #D9DEE2; --edge: #8A9298; --soft: rgba(18, 18, 18, .7); --gold: #FFD700;
   /* the one shadow, only for things floating over the map */
   /* --edge is dark enough to outline fields and toggles; --line is only for dividers */
   --float: 0 4px 18px rgba(18, 18, 18, .12);
@@ -92,12 +86,8 @@
   --ease-pin: linear(0, 0.002 2.5%, 0.008 5%, 0.019 7.5%, 0.033 10%, 0.052 12.5%, 0.074 15%, 0.101 17.5%, 0.132 20%, 0.167 22.5%, 0.207 25%, 0.25 27.5%, 0.298 30%, 0.349 32.5%, 0.405 35%, 0.465 37.5%, 0.529 40%, 0.597 42.5%, 0.669 45%, 0.746 47.5%, 0.826 50%, 0.911 52.5%, 1 55%, 1.011 55.9%, 1.023 57.4%, 1.027 59.3%, 1.022 61.5%, 1.011 63.8%, 0.999 66.4%, 0.993 69.1%, 0.993 72.1%, 0.997 75.1%, 1.001 78.3%, 1.002 81.6%, 1.001 85.1%, 1 88.6%, 0.999 92.3%, 1 96.1%, 1);
   --ease-spring: linear(0, 0.007 1.5%, 0.026 3%, 0.06 4.8%, 0.104 6.5%, 0.212 10%, 0.447 16.8%, 0.555 20%, 0.652 23.2%, 0.738 26.5%, 0.805 29.5%, 0.866 32.8%, 0.914 36%, 0.952 39.2%, 0.982 42.8%, 1.005 46.8%, 1.02 51%, 1.027 55.8%, 1.027 63.7%, 1.009 84.2%, 1);
 } }
-/* opened from the site, the map opens as a circle like the site's own pages */
 @media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
 ::view-transition { pointer-events: none; }
-::view-transition-old(root) { animation: none; }
-::view-transition-new(root) { animation: vt-open 650ms var(--ease-open) both; mix-blend-mode: normal; }
-@keyframes vt-open { from { clip-path: circle(0 at var(--vt-x, 50%) var(--vt-y, 0%)); } to { clip-path: circle(var(--vt-r, 150vmax) at var(--vt-x, 50%) var(--vt-y, 0%)); } }
 button, .btn, .pill { transition: transform var(--t1) var(--move), background-color var(--t1) var(--move), color var(--t1) var(--move); }
 button:active, .btn:active, .pill:active { transform: scale(.96); }
 /* --o is where the circle starts. The end radius has 32px extra so the shadow is inside it and never pops in.
@@ -106,13 +96,14 @@ button:active, .btn:active, .pill:active { transform: scale(.96); }
 @keyframes fade { from { opacity: 0; } }
 * { box-sizing: border-box; }
 /* shows behind Safari's toolbars */
-html, body { height: 100%; margin: 0; overflow: hidden; background: var(--sky); color: var(--ink);
-  font: 14px/1.45 Inter, system-ui, sans-serif; }
-body { display: flex; flex-direction: column; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: var(--sky); color: var(--ink); }
+/* the size sits on body, so rem keeps following the text size set in the browser */
+body { display: flex; flex-direction: column; font: 14px/1.45 Inter, system-ui, sans-serif; }
 button { font: inherit; color: inherit; cursor: pointer; }
 /* stops a quick second tap on + from zooming the whole page on an iPhone */
 button, #stage, #bar { touch-action: manipulation; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.touched :focus-visible:not(input) { outline: none; } /* after a press the page moves the focus itself; the ring is for keys */
 /* the loading cover's colour, so the change from the site never flashes white */
 #stage { position: relative; flex: 1; min-height: 0; background: var(--cloud); }
 #map { position: absolute; inset: 0; z-index: 0; outline: none; }
@@ -148,6 +139,7 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* a fi
   color: var(--ink); background: var(--white) 14px 50% / 16px no-repeat;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='7' cy='7' r='5.25' fill='none' stroke='%23121212' stroke-width='1.8'/%3E%3Cpath d='M11 11l3.5 3.5' stroke='%23121212' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E"); }
 #q::placeholder { color: var(--soft); }
+#q:placeholder-shown::-webkit-search-cancel-button { display: none; } /* or it cuts the hint short */
 #q::-webkit-search-cancel-button { -webkit-appearance: none; width: 40px; height: 42px; margin-right: -12px; cursor: pointer;
   background: 50% / 14px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3 3l8 8M11 3l-8 8' stroke='%23121212' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E"); }
 #drop { position: absolute; z-index: 3; top: calc(100% + 6px); left: 0; width: max(100%, 300px); padding: 6px; background: var(--white);
@@ -160,7 +152,7 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* a fi
 #sugg li[aria-selected="true"] { background: var(--ink); color: var(--white); }
 #sugg li[aria-selected="true"] .dt { color: inherit; }
 #sugg .nm { font-weight: 600; }
-#sugg .dt { font-size: 12.5px; color: var(--soft); }
+#sugg .dt { font-size: .78125rem; color: var(--soft); }
 #qmsg { margin: 0; padding: 10px; color: var(--soft); }
 #qmsg .textbtn { display: block; }
 #qmsg:has(+ #sugg li) { border-bottom: 1px solid var(--line); margin-bottom: 4px; }
@@ -196,12 +188,12 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* a fi
 .type { display: flex; align-items: center; border: 1px solid var(--edge); border-radius: 999px; padding: 2px; }
 .tog { display: flex; align-items: center; gap: 8px; border: 0; background: none; padding: 0 12px 0 10px; color: var(--soft); }
 .tog[aria-pressed="true"] { color: var(--ink); }
-.chev { min-width: 44px; border: 0; background: none; padding: 0 12px; font-weight: 700; }
+.chev { position: relative; min-width: 44px; border: 0; background: none; padding: 0 12px; font-weight: 700; }
 .chev svg { display: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 /* filled when the type is on, an empty ring when off */
 .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 2px var(--ink); }
-#t-live.on .dot { background: var(--sky); box-shadow: inset 0 0 0 1px var(--ink); }
-#t-rec.on .dot { background: var(--rec); box-shadow: inset 0 0 0 1px var(--ink); }
+#t-live.on .dot { background: var(--pin-live); box-shadow: inset 0 0 0 1px var(--ink); }
+#t-rec.on .dot { background: var(--pin-rec); box-shadow: inset 0 0 0 1px var(--ink); }
 .tog[aria-pressed="false"] { text-decoration: line-through; }
 #meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; padding: 0 6px; font-size: 12.5px; color: var(--soft); }
 #count { color: var(--ink); font-weight: 600; }
@@ -226,13 +218,18 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* a fi
   .type { flex: 1 1 auto; }
   /* short labels keep all three types on one line down to 360px */
   .lg { display: none; }
-  .chev svg { display: block; }
+  .chev svg { display: block; margin: auto; }
   #tools .tr:nth-child(2) { gap: 4px; }
   #tools { gap: 6px; padding: 6px; }
   .type { padding: 0; }
   .tog { flex: 1; padding: 0 4px 0 8px; gap: 5px; font-size: 12.5px; }
   .chev { padding: 0; font-size: 12.5px; }
 }
+/* no room for three types in a row; Create activity opens the same sheet as Activities */
+@media (max-width: 349px) { #t-act { display: none; } }
+/* or a page zoomed in on a phone: the three days share the row */
+@media (max-width: 299px) { #days { flex: 1 1 100%; } #days button { flex: 1 1 auto; padding: 0 4px !important; } }
+@media (max-width: 239px) { #days button { font-size: 11px; letter-spacing: -.02em; } }
 @media (max-width: 379px) {
   .tog { padding: 0 2px 0 6px; gap: 4px; font-size: 12px; }
   .chev { min-width: 32px; }
@@ -244,8 +241,8 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* a fi
   .search { flex: 1 1 120px; width: auto; }
   #days { order: 1; flex: none; }
   #days button { flex: none; }
-  #full { order: 2; margin-left: 0; }
-  .type { order: 3; }
+  .type { order: 2; }
+  #full { order: 3; }
   #meta { order: 4; flex-basis: 100%; }
   /* the zoom buttons lie side by side so they stay clear of the toolbar */
   #zoom { display: flex; }
@@ -253,6 +250,14 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* a fi
   .lg { display: none; }
   .chev { padding: 0; }
   .chev svg { display: block; margin: auto; }
+}
+/* the front page's frame on a low laptop screen: two set rows, the count beside the types, so no button wraps alone */
+@media (min-width: 480px) and (max-width: 1023px) and (max-height: 520px) {
+  .flow #tools .tr { display: flex; flex-wrap: nowrap; width: 100%; }
+  .flow #tools .tr:nth-child(2) { width: auto; }
+  .flow #tools .search { flex: 1 1 200px; }
+  .flow #meta { flex: 1 1 140px; }
+  @media (max-width: 599px) { .flow #days button { padding: 0 9px; } }
 }
 /* no room for buttons without covering the toolbar; keys, touch and wheel still zoom */
 @media (max-height: 300px) { #stage > :is(#zoom, #locate, #create) { display: none; } }
@@ -265,6 +270,9 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* a fi
   @media (min-width: 480px) and (max-width: 759px) { html:not(.flow) #q::placeholder { color: transparent; } } /* room for the icon only; screen readers still get the field's name */
   html:not(.flow) #days button { padding: 0 9px; }
 }
+/* a very small phone held upright: finding yourself stays, and the days fill the row */
+@media (max-width: 479px) and (max-height: 520px) { #days { flex: 1 1 100%; } #days button { flex: 1; } #full { order: 0; } }
+@media (max-width: 479px) and (min-height: 301px) and (max-height: 400px) { html:not(.flow) #stage > #locate { display: flex; } }
 @media (max-height: 400px) {
   #drop { max-height: calc(100dvh - 84px); overflow: auto; }
   #stage > #toast { bottom: 12px; }
@@ -284,11 +292,12 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* a fi
 /* the heading stays put, so a cut-off row looks like something to scroll */
 #panel .ph { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; margin: 0 -16px 4px;
   padding: 14px 16px 10px; background: var(--white); border-bottom: 1px solid var(--line); }
-#panel h2 { font-size: 16px; }
+#panel h2 { font-size: 1rem; }
 #panel .px { display: none; place-items: center; width: 44px; height: 44px; margin: -12px -10px -10px 0; padding: 0; border: 0; background: none; font-size: 22px; }
+@media (max-width: 719px) { #panel { width: 100%; } #panel .ph .px { display: grid; } }
 #panel::after { content: ""; display: block; position: sticky; bottom: -12px; height: 12px; margin: 0 -16px -12px;
   background: var(--white); border-top: 1px solid var(--line); }
-#panel h3 { font-size: 13px; margin: 16px 0 4px; }
+#panel h3 { font-size: .8125rem; margin: 16px 0 4px; }
 #panel label { display: flex; flex: 1; gap: 12px; align-items: center; min-height: 44px; cursor: pointer; }
 /* a category opens its subcategories right under it, as in the app */
 .cat { display: flex; align-items: center; }
@@ -296,6 +305,9 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* a fi
 .subtog svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform var(--t2) var(--move); }
 .subtog[aria-expanded="true"] svg { transform: rotate(180deg); }
 .subtog .n { right: 0; top: 2px; }
+/* how many categories are picked, so a filtered map still says so with the panel closed */
+.chev .n { right: -4px; top: -4px; }
+@media (min-width: 720px) { .chev .n { top: -8px; } }
 #panel .subs { margin: 0 0 10px 32px; }
 #panel input { appearance: none; -webkit-appearance: none; flex: none; width: 20px; height: 20px; margin: 0; cursor: pointer;
   border: 2px solid var(--ink); border-radius: 5px; background: var(--white) center / 14px no-repeat; }
@@ -303,7 +315,7 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* a fi
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M2.5 7.5l3 3 6-7' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 .cap { margin: 10px 0 6px; color: var(--soft); font-size: 12.5px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.chips .pill { padding: 0 12px; font-size: 12.5px; }
+.chips .pill { padding: 0 12px; font-size: .78125rem; }
 
 #locate { position: absolute; right: 12px; bottom: 40px; z-index: 2; display: flex; align-items: center; gap: 8px;
   min-height: 44px; padding: 0 16px 0 12px; font-weight: 700; box-shadow: var(--float); }
@@ -317,6 +329,7 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* a fi
 #toast { position: absolute; pointer-events: none; left: 12px; right: 12px; bottom: 96px; width: fit-content; margin: 0 auto; z-index: 8; background: var(--ink); box-shadow: var(--float);
   color: var(--white); border-radius: 999px; padding: 10px 16px; font-weight: 600; text-align: center; --o: 50% 50%; --or: calc(71% + 32px); animation: open var(--t2) var(--ease-open); }
 #toast:empty { display: none; }
+@media (max-width: 719px) { #stage > #toast { right: 66px; } } /* clear of the zoom buttons */
 /* the filter panel reaches down here, so messages go to the bottom edge instead of over its rows */
 #stage:has(#panel:not([hidden])) #toast { bottom: 12px; }
 /* the list beside a group; it never takes a tap */
@@ -335,7 +348,7 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* a fi
 #detail { position: absolute; z-index: 6; inset: 0; overflow: auto; overscroll-behavior: contain; background: var(--white);
   scrollbar-width: thin; scrollbar-color: var(--ink) transparent; }
 /* inside a page that scrolls, a swipe past the end moves that page on */
-.flow #detail { overscroll-behavior: auto; }
+.flow #detail, .flow #top #panel { overscroll-behavior: auto; }
 /* --co, --c0 and --cr place the circle; aimPage() sets them */
 #detail:not([hidden]) { animation: pagein var(--t3) var(--ease-open); }
 @keyframes pagein { from { clip-path: circle(var(--c0) at var(--co)); } to { clip-path: circle(var(--cr) at var(--co)); } }
@@ -354,15 +367,13 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* a fi
 }
 @media (min-width: 720px) {
   .tr { flex-wrap: wrap; }
-  #tools .tr:first-child { align-items: flex-start; }
-  #tools h1 { margin-top: 11px; }
 }
 #detail .head { position: sticky; top: 0; z-index: 2; height: 0; }
 #detail .back { position: absolute; top: 12px; left: 12px; display: inline-flex; align-items: center; gap: 6px; min-height: 44px;
   padding: 0 16px 0 10px; font-weight: 700; box-shadow: var(--float); }
 #detail .back svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 /* the emoji on the pin's colour stays when there is no photo */
-.hero { position: relative; display: grid; place-items: center; aspect-ratio: 16 / 10; overflow: hidden; }
+.hero { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 16 / 10; max-height: 45vh; overflow: hidden; } /* on a low screen the name still shows under the photo */
 .hero .mark { --fall: 40px; animation: land var(--d-rain) var(--ease-pin) 120ms backwards; }
 /* 75% reaches the corners of a 16:10 picture */
 .hero > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; clip-path: circle(0 at 50% 50%); transition: clip-path var(--t3) var(--ease-open); }
@@ -375,19 +386,21 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* a fi
 .strip img { display: block; width: 100%; height: 100%; object-fit: cover; }
 #detail .body { padding: 18px 20px 24px; }
 #detail .body.pad { padding-top: 72px; }
-.kind { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 12.5px; font-weight: 600; color: var(--soft); }
+.kind { display: flex; align-items: center; gap: 8px; margin: 0; font-size: .78125rem; font-weight: 600; color: var(--soft); }
 .kind::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px var(--ink); }
 #detail { overflow-wrap: anywhere; }
-#detail h2 { font-size: 24px; line-height: 1.1; margin: 8px 0 10px; overflow-wrap: break-word; text-wrap: balance; }
-#detail h3 { font-size: 13px; margin: 24px 0 6px; }
+/* what people read follows the browser's text size; the toolbar does not, or it would cover the map */
+#detail, #panel, #drop, #apps, #signin, #ask { font-size: .875rem; }
+#detail h2 { font-size: 1.5rem; line-height: 1.1; margin: 8px 0 10px; overflow-wrap: break-word; text-wrap: balance; }
+#detail h3 { font-size: .8125rem; margin: 24px 0 6px; }
 #detail p { margin: 6px 0; }
-#detail .when { font-size: 15px; font-weight: 600; }
+#detail .when { font-size: .9375rem; font-weight: 600; }
 #detail .muted { color: var(--soft); }
 .about p { margin: 0 0 .6em; overflow-wrap: break-word; }
 .about.clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; }
 .textbtn { min-height: 44px; padding: 0; border: 0; background: none; color: var(--ink); font-weight: 700; text-decoration: underline; }
 .facts { display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; margin: 24px 0 0; padding-top: 16px; border-top: 1px solid var(--line); }
-.facts dt { color: var(--soft); font-size: 12.5px; line-height: 20px; }
+.facts dt { color: var(--soft); font-size: .78125rem; line-height: 1.6; }
 .facts a { display: inline-block; padding: 12px 0; margin: -12px 0; min-width: 44px; } /* a finger's room */
 .facts dd { margin: 0; overflow-wrap: anywhere; }
 .facts a, .dates a { color: var(--ink); font-weight: 600; }
@@ -395,11 +408,17 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* a fi
 .dates li { display: flex; align-items: center; min-height: 44px; }
 .dates li + li { border-top: 1px solid var(--line); }
 .tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
-.tag { border: 1px solid var(--ink); border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; }
+.tag { border: 1px solid var(--ink); border-radius: 999px; padding: 3px 10px; font-size: .75rem; font-weight: 600; }
 .tag.sub { border-color: var(--line); }
-.acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
-.acts .btn.main { flex: 1 1 auto; }
-@media (max-width: 719px) { .acts .btn { flex: 1 1 0; } .acts .btn.main { flex-basis: 100%; } }
+.acts { display: flex; flex-wrap: wrap; gap: 8px; max-width: 480px; margin-top: 18px; }
+.acts .btn { flex: 1 1 0; min-width: max-content; }
+.acts .btn.main { flex-basis: 100%; }
+@media (min-width: 720px) { #ask .acts .btn.main { flex-basis: 0; } }
+/* the front page frame is wide and low: photo on the left, words on the right */
+@media (min-width: 720px) and (max-width: 999px) and (max-height: 700px) {
+  .hero { position: sticky; top: 0; float: left; width: 42%; height: 100%; max-height: none; aspect-ratio: auto; }
+  #detail .body { display: flow-root; }
+}
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 999px;
   font-weight: 700; text-decoration: none; border: 1.5px solid var(--ink); background: var(--white); color: var(--ink); }
 .btn.main { background: var(--ink); color: var(--white); }
@@ -410,7 +429,7 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* a fi
 .list button { width: 100%; min-height: 48px; text-align: left; display: flex; gap: 12px; align-items: center; background: none;
   border: 0; padding: 10px 0; font-weight: 600; }
 .list .e { flex: none; width: 28px; }
-.list .dt { display: block; font-size: 12.5px; font-weight: 400; color: var(--soft); }
+.list .dt { display: block; font-size: .78125rem; font-weight: 400; color: var(--soft); }
 .inapp { margin-top: 28px; background: var(--sky); color: var(--ink); border-radius: var(--r); padding: 16px; }
 #detail .inapp p { margin: 0 0 12px; font-weight: 600; }
 .inapp .btn { background: var(--ink); color: var(--white); margin: 0 6px 6px 0; }
@@ -430,8 +449,8 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* a fi
   background: var(--ink); color: var(--white); font-weight: 700; white-space: nowrap; }
 #apps, #signin { position: absolute; right: 12px; bottom: 12px; z-index: 6; width: min(300px, calc(100% - 24px)); padding: 18px;
   background: var(--white); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--float); }
-#apps p, #signin h2 { margin: 0 0 8px; font: 700 16px/1.2 var(--head); text-transform: uppercase; letter-spacing: -0.01em; }
-#apps p.more, #signin p { margin: 0 36px 14px 0; font: 400 13px/1.45 Inter, system-ui, sans-serif; text-transform: none; letter-spacing: 0; }
+#apps p, #signin h2 { margin: 0 0 8px; font: 700 1rem/1.2 var(--head); text-transform: uppercase; letter-spacing: -0.01em; }
+#apps p.more, #signin p { margin: 0 36px 14px 0; font: 400 .8125rem/1.45 Inter, system-ui, sans-serif; text-transform: none; letter-spacing: 0; }
 #apps .btn, #signin .btn { display: flex; width: 100%; margin-top: 8px; background: var(--ink); color: var(--white); }
 #apps .x, #signin .x { position: absolute; top: 6px; right: 6px; width: 44px; height: 44px; border: 0; background: none; font-size: 22px; color: var(--ink); }
 /* centred, because it can open from anywhere */
@@ -442,9 +461,9 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* a fi
 #signin[open] { animation: open var(--t3) var(--ease-open); }
 #apps { --o: 100% 100%; animation: open var(--t3) var(--ease-open); }
 /* fades only where the browser can keep a closing element on screen */
-#apps, #signin, #ask { transition: opacity var(--t2) var(--move), display var(--t2) allow-discrete, overlay var(--t2) allow-discrete; }
+#apps, #signin, #ask, #panel { transition: opacity var(--t2) var(--move), display var(--t2) allow-discrete, overlay var(--t2) allow-discrete; }
 #signin::backdrop { transition: opacity 240ms cubic-bezier(.32, .72, 0, 1), display 240ms allow-discrete, overlay 240ms allow-discrete; } /* plain values, as above */
-#apps[hidden], #ask[hidden], #signin:not([open]), #signin:not([open])::backdrop { opacity: 0; pointer-events: none; }
+#apps[hidden], #ask[hidden], #panel[hidden], #signin:not([open]), #signin:not([open])::backdrop { opacity: 0; pointer-events: none; }
 #signin .textbtn { display: block; margin: 6px auto -6px; }
 /* always just under the toolbar, so it never covers the map buttons */
 #ask { position: absolute; z-index: 7; left: 12px; right: 12px; top: var(--top, 12px); padding: 14px 16px 10px; background: var(--white);
@@ -459,8 +478,11 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* a fi
   background: var(--cloud); text-align: center; }
 #nojs p, #nomap p { margin: 0 0 6px; font: 700 15px/1.3 var(--head); text-transform: uppercase; }
 /* Google's own error box never shows; the page says it in its own words */
-#map > div:has(.dismissButton), #stage:not(.dead, :has(.gm-err-container)) #nomap { display: none; }
-#stage:is(.dead, :has(.gm-err-container)) > :not(#nomap) { visibility: hidden; }
+#map > div:has(.dismissButton) { display: none; }
+#stage:not(.dead) #nomap { display: none; }
+#stage:has(.gm-err-container) #nomap { display: grid; } /* on its own line, because a browser without :has() skips the whole rule */
+#stage.dead > :not(#nomap) { visibility: hidden; }
+#stage:has(.gm-err-container) > :not(#nomap) { visibility: hidden; }
 body:has(#stage.dead) #bar { display: none; } /* the store links are already on the screen */
 [hidden] { display: none !important; }
 
@@ -556,9 +578,9 @@ body:has(#stage.dead) #bar { display: none; } /* the store links are already on 
     <a class="btn main" href="https://apps.apple.com/app/id6743925359">Download on the App Store</a>
     <a class="btn main" href="https://play.google.com/store/apps/details?id=twoday.app">Get it on Google Play</a></div></noscript>
   <div id="nomap" role="alert"><p>The map could not load. Check your connection, or get the app.</p>
-    <button type="button" class="btn main" onclick="location.reload()">Try again</button>
-    <a class="btn main" href="https://apps.apple.com/app/id6743925359">Download on the App Store</a>
-    <a class="btn main" href="https://play.google.com/store/apps/details?id=twoday.app">Get it on Google Play</a></div>
+    <button type="button" class="btn main" onclick="navigator.onLine ? location.reload() : this.previousElementSibling.textContent = 'You are still offline. Try again once you are connected.'">Try again</button>
+    <a class="btn" href="https://apps.apple.com/app/id6743925359">Download on the App Store</a>
+    <a class="btn" href="https://play.google.com/store/apps/details?id=twoday.app">Get it on Google Play</a></div>
   <!-- before the map, so Tab reaches these before every pin -->
   <div id="top">
     <div id="tools">
@@ -638,7 +660,7 @@ const CITIES = { sanfrancisco: ['San Francisco', 37.7749, -122.4194, 'America/Lo
   toronto: ['Toronto', 43.6532, -79.3832, 'America/Toronto'], london: ['London', 51.5074, -0.1278, 'Europe/London'], calgary: ['Calgary', 51.0447, -114.0719, 'America/Edmonton'] };
 const SHORTCUTS = Object.keys(CITIES).filter(c => c !== 'calgary'); // Calgary stays only for old links
 const WIX_CITIES = ['vancouver', 'toronto', 'seattle', 'calgary']; // the only names the Wix page answers; everywhere else it reads by position
-const COL = { live: '#2CC1F2', rec: '#34C759', act: '#FF3B30', hi: '#8B5CF6' };
+const COL = { live: 'var(--pin-live)', rec: 'var(--pin-rec)', act: 'var(--pin-act)', hi: 'var(--pin-hi)' }; // set in pin-colours.css
 const APPS = [['Download on the App Store', 'https://apps.apple.com/app/id6743925359'], ['Get it on Google Play', 'https://play.google.com/store/apps/details?id=twoday.app']];
 // Empty on purpose: nothing is stored or sent until the privacy policy and the stores' privacy answers cover it.
 const TRACK_URL = '';
@@ -1028,7 +1050,8 @@ document.documentElement.classList.toggle('flow', EMBED && !PAGE);
 // in the front page it opens the Map page at the same view; on the full page it goes back to the site
 {
   const full = $('#full'), icon = d => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>';
-  if (PAGE) { full.remove(); $('#logo').parentElement.remove(); } // the header around it already has the logo and the way back
+  if (EMBED && !window.BRIDGE) $('#logo').parentElement.remove(); // the header around the frame already has it
+  if (PAGE) full.remove();
   else if (EMBED) {
     full.innerHTML = icon('M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5');
     full.target = '_top';
@@ -1055,6 +1078,11 @@ const setApps = open => { $('#apps').hidden = !open; $('#getapp').setAttribute('
 $('#getapp').onclick = () => setApps($('#apps').hidden);
 $('#apps .x').onclick = () => { setApps(false); $('#getapp').focus(); };
 
+// the first view: the address keeps it, for the full page and shared links
+const start = hashView(location.hash) || { lat: CITIES[CITY0][1], lng: CITIES[CITY0][2], zoom: 13.5 };
+// its pins are read while the map library still downloads; readLive() uses this answer once
+let early = !window.BRIDGE && MAP_HERE ? { at: [start.lat, start.lng], data: homeData(start.lat, start.lng) } : null;
+if (early) { const e = early; e.data.catch(() => { e.failed = true; }); }
 let map;
 try {
   await MAPS;
@@ -1065,7 +1093,11 @@ try {
     // the app's own map style: Google's colours without the shops
     styles: [{ featureType: 'poi.business', stylers: [{ visibility: 'off' }] }]
   });
-} catch (e) { $('#stage').classList.add('dead'); throw e; } // the page's own message takes over
+} catch (e) {
+  $('#stage').classList.add('dead');
+  if (e === 'no key') { $('#nomap p').textContent = 'The live map is not here yet. See it in the app.'; $('#nomap button').remove(); }
+  throw e;
+} // the page's own message takes over
 $('#map').classList.toggle('free', !EMBED || PAGE);
 
 // the middle of the map left visible under the toolbar, so a searched place lands mid screen
@@ -1078,8 +1110,8 @@ function lens() {
 const project = ll => lens().to(ll);
 const view = () => { const l = lens(), [lng, lat] = l.from(l.W / 2, l.H / 2 + lift()); return { lng, lat, zoom: map.getZoom() }; };
 // Flies so that a spot seen in both views stays still. by says a person asked ('tap' or 'zoom').
-// landZ is the zoom it is heading for.
-let flight = 0, flyBy = null, landZ = null;
+// landZ and landAt are the zoom and the middle it is heading for.
+let flight = 0, flyBy = null, landZ = null, landAt = null;
 function go({ center, zoom }, by, ms = 650) {
   cancelAnimationFrame(flight);
   flyBy = by || null;
@@ -1092,7 +1124,7 @@ function go({ center, zoom }, by, ms = 650) {
     moveTo(...unproj(x0 + (x1 - x0) * k, y0 + (y1 - y0) * k, 1), a.zoom + dz * e);
     if (t < 1) flight = requestAnimationFrame(step); else landZ = null;
   };
-  landZ = z1;
+  landZ = z1; landAt = to;
   flight = requestAnimationFrame(step);
 }
 const stopFlight = () => { cancelAnimationFrame(flight); landZ = null; };
@@ -1100,10 +1132,7 @@ for (const t of ['pointerdown', 'wheel']) $('#map').addEventListener(t, stopFlig
 $('#zoom').onclick = e => { const b = e.target.closest('button'); if (!b) return;
   const z = landZ ?? map.getZoom(); // a second tap during a flight counts from where the first one lands
   go({ zoom: b === $('#zoom button') ? Math.floor(z + .01) + 1 : Math.ceil(z - .01) - 1 }, 'zoom', 300); };
-{
-  const v = hashView(location.hash) || { lat: CITIES[CITY0][1], lng: CITIES[CITY0][2], zoom: 13.5 }; // keeps the view in the address, for the full page and shared links
-  moveTo(v.lng, v.lat, Math.min(Math.max(v.zoom, 9.5), 21));
-}
+moveTo(start.lng, start.lat, Math.min(Math.max(start.zoom, 9.5), 21));
 // a jump whose tiles are all at hand may fire no event, so a settled map counts too
 let tilesIn = false;
 google.maps.event.addListenerOnce(map, 'tilesloaded', () => tilesIn = true);
@@ -1255,16 +1284,19 @@ function markEl(p, px, lazy) {
 }
 
 // checked again once the map settles, because it depends on what is in view
-let G = { k: '', f: -1, list: [], holder: new Map(), memo: {} };
+let G = { k: '', f: -1, list: [], holder: new Map() };
+let memos = {}, memoVer = -1; // the groupings tried at each zoom step, until the pins change
 function regroup(settled) {
   const z = Math.floor((landZ ?? map.getZoom()) * 2 + .001) / 2, k = ver + '|' + z; // once per flight, for where it lands
   if (G.k === k && !settled) return;
-  const memo = G.k === k ? G.memo : {}, l = lens(), s = 2 ** (z - map.getZoom()), w = l.W * .75 * s, h = l.H * .75 * s;
-  const { f, list } = layout(shown, z, [l.cx * s - w, l.cy * s - h, l.cx * s + w, l.cy * s + h], memo);
+  if (memoVer !== ver) { memos = {}; memoVer = ver; }
+  const memo = memos[z] ||= {}, l = lens(), s = 2 ** (z - map.getZoom()), w = l.W * .75 * s, h = l.H * .75 * s;
+  const [cx, cy] = landZ != null ? proj(...landAt, 256 * 2 ** z) : [l.cx * s, l.cy * s];
+  const { f, list } = layout(shown, z, [cx - w, cy - h, cx + w, cy + h], memo);
   if (G.k === k && G.f === f) return;
   const holder = new Map();
   for (const g of list) for (const p of g.m) holder.set(p.id, g);
-  G = { k, f, list, holder, memo };
+  G = { k, f, list, holder };
 }
 const imageIn = el => { const i = el.querySelector('img'); return i ? i.decode().catch(() => {}) : Promise.resolve(); };
 
@@ -1294,7 +1326,11 @@ function render(settled) {
   for (const [id, { g, q }] of want) {
     const n = g.m.length, p = g.a;
     let r = markers.get(id);
-    if (r && r.a !== p) { r.mk.remove(); r = null; }
+    // a new read makes new objects: the same listing on the same spot keeps its pin, so nothing blinks
+    if (r && r.a !== p) {
+      if (String(r.a.l.id) === String(p.l.id) && r.a.lat === p.lat && r.a.lng === p.lng && tileOf(r.a)[0] === tileOf(p)[0]) { r.a = p; r.n = 0; }
+      else { r.mk.remove(); r = null; }
+    }
     if (!r) {
       const el = pinEl(p);
       r = { el, mk: mark(el, [p.lng, p.lat]), a: p, n: 0 };
@@ -1313,18 +1349,20 @@ function render(settled) {
     r.el.style.zIndex = (g.m.some(isHot) ? 2e6 : 0) + Math.round((90 - p.lat) * 1e4); // nearer the bottom of the screen stands in front
     r.el.tabIndex = clear(q) ? 0 : -1;
     r.el.classList.toggle('hot', g.m.some(isHot));
-    r.el.classList.toggle('open', n === 1 && String(p.l.id) === openId);
+    r.el.classList.toggle('open', openId != null && g.m.some(x => String(x.l.id) === openId)); // a group stands for the one picked from its list
   }
   // the keyboard follows the listing to the pin that now stands for it
   if (lost != null) (markers.get(G.holder.get(lost)?.a.id)?.el || $('#map')).focus({ preventScroll: true });
 }
+// a press ends a landing, or the landing would start over after it
+const press = el => { el.classList.remove('drop', 'pop', 'split'); el.classList.add('press'); };
 function wire(el, r) {
   if (!RM) {
     el.addEventListener('animationend', e => {
       if (e.target !== el.firstChild || e.pseudoElement) return;
       if (e.animationName === 'press') el.classList.remove('press'); else if (e.animationName !== 'squash') el.classList.remove('drop', 'pop', 'split');
     });
-    el.addEventListener('pointerdown', () => el.classList.add('press'));
+    el.addEventListener('pointerdown', () => press(el));
   }
   // a group shows its press before the camera moves
   const fire = () => { if (RM || r.n <= 10) return r.tap(); setTimeout(() => r.tap(), 120); };
@@ -1334,7 +1372,7 @@ function wire(el, r) {
   el.addEventListener('pointerdown', e => at = [e.clientX, e.clientY]);
   el.addEventListener('click', e => { e.stopPropagation(); if (!at || !e.detail || Math.hypot(e.clientX - at[0], e.clientY - at[1]) < 8) fire(); });
   el.setAttribute('role', 'button');
-  el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); if (!RM) el.classList.add('press'); fire(); } });
+  el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); if (!RM) press(el); fire(); } });
 }
 
 // What is in a group, without zooming: on hover, on keyboard focus, or after a touch held for 450 ms.
@@ -1342,7 +1380,7 @@ const TIERS = [['live', 'Live events'], ['rec', 'Recreation'], ['act', 'Activiti
 let cardHold = 0, cardHeld = false;
 function cardOn(el, rec) {
   const show = () => { if (rec.n > 1) showCard(el, rec.m); };
-  el.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') show(); });
+  el.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch' && !moving) show(); }); // not for a pin that slides under a still mouse
   el.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') hideCard(); });
   el.addEventListener('focus', () => { if (el.matches(':focus-visible')) show(); });
   el.addEventListener('blur', hideCard);
@@ -1421,6 +1459,7 @@ function drop() {
 const dropWhenReady = () => { if (!dropQ) return; if (!moving) return drop(); google.maps.event.addListenerOnce(map, 'idle', drop); setTimeout(drop, 1200); };
 
 // focus goes back to what opened something, or to the map if that is gone
+for (const [t, on] of [['pointerdown', true], ['keydown', false]]) addEventListener(t, () => document.documentElement.classList.toggle('touched', on), true);
 const refocus = el => (el && el !== document.body && el.getClientRects().length ? el : $('#map')).focus({ preventScroll: true });
 const extent = ms => { const a = ms.map(p => p.lat), o = ms.map(p => p.lng); return [Math.min(...o), Math.min(...a), Math.max(...o), Math.max(...a)]; };
 const sameSpot = ms => { const [w, s, e, n] = extent(ms); return e - w < .0005 && n - s < .0005; }; // no zoom will part them
@@ -1454,7 +1493,7 @@ function refresh() {
     cnt.textContent = 'Nothing matches that yet.';
     const b = make('button', null, 'Clear filters');
     b.type = 'button';
-    b.onclick = () => { Object.assign(st, freshState(), { T: st.T, T1: st.T1, until: st.until }); closePanel(); syncControls(); refresh(); };
+    b.onclick = () => { Object.assign(st, freshState(), { T: st.T, T1: st.T1, until: st.until }); closePanel(); syncControls(); refresh(); $('#days [aria-pressed="true"]').focus(); };
     cnt.append(b);
   }
   if (openId != null && !shown.some(p => String(p.l.id) === openId)) closePage();
@@ -1466,6 +1505,10 @@ function syncControls() {
     const box = $('#t-' + k);
     box.classList.toggle('on', st.types[k]);
     box.querySelector('.tog').setAttribute('aria-pressed', st.types[k]);
+    const chev = box.querySelector('.chev'), n = st.cats[k].size;
+    chev.querySelector('.n')?.remove();
+    if (n) chev.append(make('span', 'n', String(n)));
+    chev.setAttribute('aria-label', 'Filter ' + (k === 'live' ? 'Live Events' : 'Recreation') + (n ? ', ' + n + ' chosen' : ''));
   }
   for (const b of document.querySelectorAll('#days button')) b.setAttribute('aria-pressed', b.dataset.d === st.day);
   slides.forEach(f => f());
@@ -1496,7 +1539,7 @@ function thumb(g) {
 for (const b of document.querySelectorAll('.tog')) b.onclick = () => {
   const k = b.dataset.k, other = k === 'live' ? 'rec' : 'live';
   if (k === 'act') return showSignIn(true, b); // a guest gets the sign-in sheet, never a button that does nothing
-  if (st.types[k] && !st.types[other]) return;
+  if (st.types[k] && !st.types[other]) return toast('Keep at least one on. Turn on ' + (other === 'rec' ? 'Recreation' : 'Live Events') + ' first.');
   st.types[k] = !st.types[k];
   syncControls(); refresh();
 };
@@ -1627,7 +1670,7 @@ function photo(src, lazy, gone) {
 }
 
 // Each step (a list, a pin) is one browser history entry, so Back undoes it. state.td counts the steps.
-let lastList = null, keepView = null;
+let lastList = null, listAt = null /* the row that was opened, and how far the list was scrolled */, keepView = null;
 const steps = () => (history.state && history.state.td) || 0;
 const nav = (push, hash, state) => { try { history[push ? 'pushState' : 'replaceState'](state, '', hash || location.pathname + location.search); } catch (e) {} };
 
@@ -1647,13 +1690,14 @@ function showPage(label, toList, build, ll) {
   pg.setAttribute('aria-label', label);
   build(pg);
   pg.hidden = false;
-  if (!was) { pageLL = ll; aimPage(); }
+  if (!was) aimPage(ll);
   pg.scrollTop = 0;
   b.focus({ preventScroll: true });
 }
 // the circle starts at the pin's dot, or at the panel's nearest point when the dot is outside it
 let pageLL = null;
-function aimPage() {
+function aimPage(ll = pageLL) {
+  pageLL = ll;
   const pg = $('#detail'), r = pg.getBoundingClientRect(), m = $('#map').getBoundingClientRect(), q = project(pageLL);
   const x = q.x + m.left - r.left, y = q.y + m.top - 24 - r.top;
   pg.style.setProperty('--co', x + 'px ' + y + 'px');
@@ -1732,9 +1776,12 @@ function openDetail(p, how) {
         b.type = 'button'; b.setAttribute('aria-label', 'Photo ' + (i + 1) + ' of ' + pics.length); b.setAttribute('aria-pressed', i === 0);
         b.append(photo(u, true, b));
         b.onclick = () => {
-          const old = hero.querySelector(':scope > img');
-          if (old) old.remove();
-          show(u);
+          // the old photo stays under the new one until that has opened; a failed one removes itself
+          const next = photo(u);
+          for (const x of hero.querySelectorAll(':scope > img:not(.ok)')) x.remove();
+          const under = [...hero.querySelectorAll(':scope > img')];
+          hero.insertBefore(next, hero.querySelector('.badge'));
+          next.addEventListener('load', () => setTimeout(() => next.isConnected && under.forEach(x => x.remove()), RM ? 0 : 420));
           for (const x of strip.children) x.setAttribute('aria-pressed', x === b);
         };
         strip.append(b);
@@ -1747,6 +1794,7 @@ function openDetail(p, how) {
     body.append(kind, make('h2', null, name));
     if (p.kind === 'live' && l.start_date) body.append(make('p', 'when', whenText(l)));
     if (l.venue_name) body.append(make('p', 'muted', l.venue_name));
+    if (l.price_range && l.is_free !== true) body.append(make('p', null, priceText(l.price_range)));
     const rate = ratingText(p);
     if (rate) body.append(make('p', null, rate));
     const tags = make('div', 'tags');
@@ -1774,7 +1822,6 @@ function openDetail(p, how) {
     const facts = make('dl', 'facts'), row = (k, v) => { const d = make('dd'); d.append(v); facts.append(make('dt', null, k), d); };
     if (lineup) row('Lineup', lineup);
     if (l.address) row('Address', String(l.address));
-    if (l.price_range && l.is_free !== true) row('Price', priceText(l.price_range));
     if (l.phone) { const a = make('a', null, String(l.phone)); a.href = 'tel:' + String(l.phone).replace(/[^\d+]/g, ''); row('Phone', a); }
     if (site) {
       const a = make('a', null, new URL(site).hostname.replace(/^www\./, ''));
@@ -1801,6 +1848,7 @@ function openDetail(p, how) {
     body.append(app);
     pg.append(body);
   }, [p.lng, p.lat]);
+  if (!how) { pageLL = [p.lng, p.lat]; if (open) lastFocus = markers.get(G.holder.get(p.id)?.a.id)?.el || lastFocus; } // tapped with the page already open: it closes toward this pin
   // the button appears only when something is cut off
   const about = $('#about');
   if (about && about.scrollHeight > about.clientHeight + 2) {
@@ -1829,6 +1877,7 @@ function sharePin(p, name) {
 // pins on one spot open as a list, with a way back to it from each
 function openList(members, how) {
   const open = pageOpen();
+  if (how !== 'restore') listAt = null;
   lastList = members; openId = null;
   if (how !== 'restore') nav(!open, withPin(location.hash, null), { td: open ? steps() || 1 : steps() + 1, list: 1 });
   showPage(members.length + ' things here', false, pg => {
@@ -1839,12 +1888,13 @@ function openList(members, how) {
       b.type = 'button';
       txt.append(p.l.display_name || p.l.name || 'Untitled', make('span', 'dt', p.kind === 'live' && p.l.start_date ? whenText(p.l) : 'Recreation'));
       b.append(markEl(p, 28, true), txt);
-      b.onclick = () => openDetail(p, 'list');
+      b.onclick = () => { listAt = [members.indexOf(p), $('#detail').scrollTop]; openDetail(p, 'list'); };
       li.append(b); ul.append(li);
     }
     body.append(ul);
     pg.append(body);
   }, [members[0].lng, members[0].lat]);
+  if (how === 'restore' && listAt) { $('#detail').scrollTop = listAt[1]; document.querySelectorAll('#detail .list button')[listAt[0]]?.focus({ preventScroll: true }); }
   render();
 }
 
@@ -1854,11 +1904,12 @@ const warmed = new Set();
 let here = null, seq = 0, liveOff = 0;
 // A tab left open reads again after 10 minutes, but never while a page is open, offline or another read runs.
 // If it fails, the map stays as it is.
-let settled = 0, rechecking = false;
+let settled = 0, rechecking = false, backOnline = false;
 async function recheck() {
-  if (!here || !C || C.retry || pageOpen()) return;
+  if (!here || !C || pageOpen()) return;
   if (markPast(C.pins, cityNow(C.zone))) refresh();
-  if (document.hidden || !navigator.onLine || rechecking || settled !== seq || !old(C)) return;
+  if (backOnline && C.retry && settled === seq) { backOnline = false; return place(here, 'retry'); }
+  if (C.retry || document.hidden || !navigator.onLine || rechecking || settled !== seq || !old(C)) return;
   const my = seq, t = here, k = cell(t.lat, t.lng), [c, d] = nearestCity(t.lat, t.lng, WIX_CITIES), byCity = window.BRIDGE && d <= 100;
   rechecking = true;
   try {
@@ -1869,7 +1920,7 @@ async function recheck() {
 }
 document.addEventListener('visibilitychange', recheck);
 setInterval(recheck, 60e3);
-addEventListener('online', () => C && C.retry && here ? place(here, 'retry') : recheck()); // back online: a failed map asks again, a good one checks its age
+addEventListener('online', () => { backOnline = true; recheck(); }); // back online: a failed map asks again, a good one checks its age
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // "Refreshing nearby data" means the server is still working, so ask again after 2, 4 and 8 s.
@@ -1881,7 +1932,8 @@ async function readLive(lat, lng, alive, force, bg) {
   if (!force && Date.now() < liveOff) throw 'off'; // moving the map waits after a network failure; a tap, a search or Try again asks at once
   for (const wait of [2000, 4000, 8000, 0]) {
     let j;
-    try { j = await homeData(lat, lng); } catch (e) { if (e instanceof TypeError && !bg) liveOff = Date.now() + 300e3; throw e; } // a background read never stops the map from reading as it moves
+    const first = early; early = null; // the read sent at the start, unless it failed before the map was ready
+    try { j = await (first && !first.failed && km(first.at, [lat, lng]) < 1 ? first.data : homeData(lat, lng)); } catch (e) { if (e instanceof TypeError && !bg) liveOff = Date.now() + 300e3; throw e; } // a background read never stops the map from reading as it moves
     if (j && j.status !== false && j.data && Array.isArray(j.data.listings)) { liveOff = 0; return { listings: j.data.listings, generated_at: j.generated_at }; }
     if (!(j && /refreshing/i.test(j.message)) || !wait) throw j && /refreshing/i.test(j.message) ? 'refreshing' : 'bad';
     await sleep(wait);
@@ -1899,7 +1951,8 @@ async function place(t, how, zoom) {
   if (how === 'jump' && pendingPin != null) { pendingPin = null; nav(false, withPin(location.hash, null), null); } // a shared pin that never loaded goes quietly
   if (how !== 'pan') closePage();
   const arrived = how === 'jump' ? travel(t, zoom) : how === 'start' ? firstCover(t) : () => {};
-  if (!cells[k] && (how === 'retry' || !$('#cover').hidden)) { C = null; $('#snap').textContent = ''; refresh(); } // a short hop keeps its pins until the new ones land
+  if (!cells[k] && (how === 'retry' && !C?.pins.length || !$('#cover').hidden)) { C = null; $('#snap').textContent = ''; refresh(); } // a short hop keeps its pins until the new ones land
+  else if (how === 'retry') $('#count').textContent = 'Loading pins';
   let D = cells[k], why = null;
   if (!D) try { D = cells[k] = prepare(await readLive(t.lat, t.lng, alive, how !== 'pan'), zoneAt(t.lat, t.lng)); D.src = 'live'; } catch (e) { why = e; }
   if (!alive()) return;
@@ -1912,7 +1965,7 @@ async function place(t, how, zoom) {
     if (!alive()) return;
   }
   if (!D) { // never old pins: an empty map that says why, with a way to ask again
-    D = prepare({ listings: [] });
+    D = (how === 'pan' || how === 'retry') && C?.pins.length && !old(C) ? { ...C } : prepare({ listings: [] }); // moving the map never wipes pins read a moment ago
     D.retry = true;
     D.note = !navigator.onLine ? 'You are offline, so pins cannot load.'
       : why === 'refreshing' ? 'Pins near here are still loading on our side.' : 'Pins could not load right now.';
@@ -2017,7 +2070,7 @@ const SEARCH_FAIL = { timeout: 'Search is taking too long to answer.', busy: 'Se
 
 // Search
 const q = $('#q'), sugg = $('#sugg');
-if (innerWidth < 380) q.placeholder = innerWidth < 360 ? 'Search' : 'Search a city'; // fits beside the logo on narrow phones
+if (innerWidth < 220 || innerWidth < 380 && $('#logo')) q.placeholder = innerWidth < 360 ? 'Search' : 'Search a city'; // fits beside the logo on narrow phones
 let results = [], active = -1, qT = 0, picked = null, goFirst = false, failed = null; // goFirst: Enter came before the answer. failed: the text whose search failed.
 function showDrop(list, msg, hint) {
   results = list; active = -1;
@@ -2056,6 +2109,7 @@ function pick(r) {
   place({ lat: r.lat, lng: r.lng, name: r.name, city: r.city }, 'jump', r.city ? 13.5 : 12);
 }
 const cityList = () => SHORTCUTS.map(c => ({ name: CITIES[c][0], detail: '', lat: CITIES[c][1], lng: CITIES[c][2], city: c }));
+const typed = text => cityList().filter(c => c.name.toLowerCase().startsWith(text.toLowerCase()));
 const showShortcuts = () => showDrop(cityList(), '', 'or search any city');
 if (new URLSearchParams(location.search).get('selftest') === '1') {
   showShortcuts();
@@ -2070,12 +2124,15 @@ q.oninput = () => {
   clearTimeout(qT);
   results = []; active = -1; goFirst = false; failed = null; q.removeAttribute('aria-activedescendant'); // Enter waits for the answer to what is typed now
   const text = q.value.trim();
-  if (text.length < 3) { if (geoAbort) geoAbort.abort(); return text ? showDrop([], 'Type at least 3 letters.') : showShortcuts(); }
+  if (!text) { if (geoAbort) geoAbort.abort(); return showShortcuts(); }
+  const near = typed(text); // the city buttons that fit show at once
+  if (text.length < 3) { if (geoAbort) geoAbort.abort(); return showDrop(near, near.length ? '' : 'Type at least 3 letters.'); }
+  showDrop(near, near.length ? '' : 'Searching');
   qT = setTimeout(() => search(text), 300);
 };
 // no answer yet: the line says so and the eight cities stay to pick
 async function search(text) {
-  const now = () => q.value.trim() === text && document.activeElement === q;
+  const now = () => q.value.trim() === text && document.activeElement === q && active < 0; // a row picked out with the arrows is never swapped away
   const slow = setTimeout(() => { if (now()) { $('#qmsg').textContent = $('#qlive').textContent = 'Searching for "' + text + '"'; $('#qhint').textContent = ''; $('#drop').hidden = false; } }, 800);
   try {
     const list = await geocode(text);
@@ -2101,7 +2158,7 @@ q.onkeydown = e => {
   if (e.key === 'ArrowDown' && !n && (!q.value.trim() || q.value === picked)) { e.preventDefault(); return showShortcuts(); }
   if (e.key === 'ArrowDown' && n) { e.preventDefault(); setActive((active + 1) % n); }
   else if (e.key === 'ArrowUp' && n) { e.preventDefault(); setActive(active <= 0 ? n - 1 : active - 1); }
-  else if (e.key === 'Enter') { e.preventDefault(); if (failed && active < 0) search(failed); else if (!n) goFirst = q.value !== picked; else if (active >= 0 || !results[0].city) pick(results[Math.max(active, 0)]); }
+  else if (e.key === 'Enter') { e.preventDefault(); if (failed && active < 0) search(failed); else if (!n) goFirst = q.value !== picked; else if (active >= 0 || !results[0].city || typed(q.value.trim() || '-')[0]?.city === results[0].city) pick(results[Math.max(active, 0)]); }
   else if (e.key === 'Escape') { stopSearch(); if (!$('#drop').hidden) { e.preventDefault(); e.stopPropagation(); showDrop([]); } } // a closed list stays closed
 };
 q.onblur = e => { if (e.relatedTarget === again) return; stopSearch(); showDrop([]); }; // Tab may go on to Try again
@@ -2205,7 +2262,7 @@ map.addListener('idle', () => {
   saveView();
   const v = view();
   // far enough from the loaded place, the new area is read quietly
-  if (here && $('#cover').hidden && km([v.lat, v.lng], [here.lat, here.lng]) > 30) place({ lat: v.lat, lng: v.lng }, 'pan');
+  if (here && $('#cover').hidden && km([v.lat, v.lng], [here.lat, here.lng]) > 30) { if (q.value === picked) q.value = picked = ''; place({ lat: v.lat, lng: v.lng }, 'pan'); }
   if (!tq || !by) return;
   moveRow = evRow('map_move', { zoom: round1(v.zoom), lat: round1(v.lat), lng: round1(v.lng), kind: Math.abs(v.zoom - moveZ) > .01 ? 'zoom' : 'pan' });
   if (!moveT) moveT = setTimeout(() => { moveT = 0; moveLast = Date.now(); track(moveRow); }, moveWait(moveLast, Date.now()));
