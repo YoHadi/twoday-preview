@@ -41,7 +41,7 @@
   var TILES = emoji3d('manifest.json'), PLACES = emoji3d('places.json');
   MAPS.catch(function () {}); TILES.catch(function () {}); PLACES.catch(function () {}); // errors are handled where these are used
   // the site can say its opening is done before the map below is listening
-  addEventListener('message', function (e) { if (e.source === parent && e.data && e.data.type === 'twoday:land') window.LANDED = true; });
+  addEventListener('message', function (e) { if (e.source !== parent || !e.data) return; if (e.data.type === 'twoday:land') window.LANDED = true; if (e.data.type === 'twoday:show') window.SHOW = e.data.show; });
   // saves time: the city is read while the map library still downloads (only when built into Wix)
   var CITY0 = (new URLSearchParams(location.search).get('city') || '').toLowerCase();
   if (!/^(sanfrancisco|newyork|losangeles|miami|seattle|vancouver|toronto|london|calgary)$/.test(CITY0)) CITY0 = 'vancouver';
@@ -78,8 +78,9 @@
   --float: 0 4px 18px rgba(18, 18, 18, .12);
   --r: 16px;
   --head: "Helvetica Neue", Helvetica, Arial, sans-serif;
-  /* The same curves as in site.css. The cubic-bezier lines are the fallback for browsers without linear(). */
-  --t1: 120ms; --t2: 240ms; --t3: 420ms; --d-rain: 760ms; --move: cubic-bezier(.32, .72, 0, 1); --ease-open: cubic-bezier(.33, 0, .15, 1);
+  /* The same five movements, times and curves as in site.css: give, land, slide, breathe, shake. Only transform and opacity move.
+     The cubic-bezier lines are the fallback for browsers without linear(). */
+  --t0: 80ms; --t1: 160ms; --t2: 240ms; --t3: 420ms; --d-rain: 760ms; --move: cubic-bezier(.32, .72, 0, 1);
   --ease-pin: cubic-bezier(.55, 0, .6, 1.3); --ease-spring: cubic-bezier(.34, 1.2, .64, 1);
 }
 @supports (transition-timing-function: linear(0, 1)) { :root {
@@ -88,15 +89,25 @@
 } }
 @media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
 ::view-transition { pointer-events: none; }
-button, .btn, .pill { transition: transform var(--t1) var(--move), background-color var(--t1) var(--move), color var(--t1) var(--move); }
-button:active, .btn:active, .pill:active { transform: scale(.96); }
-/* --o is where the circle starts. The end radius has 32px extra so the shadow is inside it and never pops in.
-   --o0 is the box's nearest point, for a start outside the box. */
-@keyframes open { from { clip-path: circle(var(--o0, 0px) at var(--o)); } to { clip-path: circle(var(--or, calc(142% + 32px)) at var(--o)); } }
+/* give: the script adds .is-down within 100ms and holds it that long, so a quick tap still shows */
+button, .btn, .pill, #panel label, #sugg li { transition: scale var(--t3) var(--ease-spring), background-color var(--t0) var(--move), color var(--t0) var(--move); }
+.is-down { transition-duration: var(--t0) !important; transition-timing-function: var(--move) !important; }
+button.is-down, .btn.is-down, .pill.is-down { scale: .96; }
+.list button.is-down, #panel label.is-down, #sugg li.is-down { scale: .985; }
+.list button.is-down { background: var(--cloud); }
+:is(#days > button:not([aria-pressed="true"]), .tog, .chev:not([aria-expanded="true"]), #zoom button).is-down { background: #d5effb; }
+#days > button { transition: background-color var(--t2) var(--move), scale var(--t3) var(--ease-spring); } /* stays lit until the pill has come */
+/* a box comes out of what opened it: --o is that point */
+/* the fade is over early, so two texts are never read through each other */
+@keyframes open { from { opacity: 0; scale: .94; } 35% { opacity: 1; } }
 @keyframes fade { from { opacity: 0; } }
+@keyframes breathe { 50% { scale: 1.04; } }
+@keyframes wait { to { opacity: .45; } }
+@keyframes shake { 20% { translate: -5px; } 45% { translate: 4px; } 70% { translate: -2px; } }
+.no { animation: shake 300ms ease-out; }
 * { box-sizing: border-box; }
 /* shows behind Safari's toolbars */
-html, body { height: 100%; margin: 0; overflow: hidden; background: var(--sky); color: var(--ink); }
+html, body { height: 100%; margin: 0; overflow: hidden; background: var(--sky); color: var(--ink); -webkit-tap-highlight-color: transparent; /* .is-down answers instead */ }
 /* the size sits on body, so rem keeps following the text size set in the browser */
 /* the controls over the map follow the browser's text size too, up to what the window holds, so they never cover the map */
 body { --t: clamp(13px, .8125rem, max(13px, min(5vw, 3.5vh)));
@@ -107,7 +118,7 @@ button, #stage, #bar { touch-action: manipulation; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .touched :focus-visible:not(input) { outline: none; } /* after a press the page moves the focus itself; the ring is for keys */
 /* the loading cover's colour, so the change from the site never flashes white */
-#stage { position: relative; flex: 1; min-height: 0; background: var(--cloud); }
+#stage { position: relative; flex: 1; min-height: 0; overflow: clip; background: var(--cloud); }
 #map { position: absolute; inset: 0; z-index: 0; outline: none; }
 #map > div { background: var(--cloud) !important; } /* covers Google's own grey before the first tiles */
 h1, h2, h3 { font-family: var(--head); text-transform: uppercase; font-weight: 700; letter-spacing: -0.01em; margin: 0; }
@@ -122,6 +133,9 @@ h1, h2, h3 { font-family: var(--head); text-transform: uppercase; font-weight: 7
 #top > * { pointer-events: auto; flex: none; }
 #tools { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; max-width: 100%; padding: 10px;
   background: var(--white); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--float); }
+/* while its height changes the card is a layer of its own, see stretch() */
+#tools.grow { position: relative; isolation: isolate; background: none; border-color: transparent; box-shadow: none; }
+#tools.grow::before { content: ""; position: absolute; inset: -1px; z-index: -1; background: var(--white); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--float); transform-origin: 0 0; }
 .tr { display: flex; align-items: center; gap: 8px; max-width: 100%; }
 #tools h1 { display: flex; flex: none; margin: 0 8px 0 6px; }
 #logo { height: 22px; width: auto; }
@@ -132,9 +146,11 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* a fi
    Without it the pressed button fills itself. */
 .slide { position: relative; }
 #tools .slide > [aria-pressed="true"] { background: none; color: var(--ink); border-color: var(--edge); }
-.thumb { position: absolute; inset: 0; display: flex; flex-wrap: inherit; gap: inherit; padding: inherit; pointer-events: none;
-  transition: clip-path var(--t3) var(--ease-spring); }
-#tools .thumb > * { background: var(--ink); color: var(--white); border-color: var(--ink); }
+/* a window onto a dark copy of the row: the window slides one way, the copy the other, so the words stand still */
+.thumb { position: absolute; left: 0; top: 0; overflow: hidden; border-radius: 999px; pointer-events: none; background: var(--ink); }
+.thumb > div { display: flex; }
+.thumb, .thumb > div { transition: translate var(--t3) var(--ease-spring); }
+#tools .thumb button { background: none; color: var(--white); }
 #where { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .search { position: relative; width: 300px; max-width: 100%; }
 #q { width: 100%; min-height: 44px; margin: 0; padding: 0 14px 0 38px; border: 1px solid var(--edge); border-radius: 999px; font: inherit; font-size: calc(var(--t) * 14 / 13);
@@ -145,7 +161,7 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* a fi
 #q::-webkit-search-cancel-button { -webkit-appearance: none; width: 40px; height: 42px; margin-right: -12px; cursor: pointer;
   background: 50% / 14px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3 3l8 8M11 3l-8 8' stroke='%23121212' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E"); }
 #drop { position: absolute; z-index: 3; top: calc(100% + 6px); left: 0; width: max(100%, 300px); padding: 6px; background: var(--white);
-  border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--float); --o: 20px 0; animation: open var(--t2) var(--ease-open); }
+  border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--float); transform-origin: 20px 0; animation: open var(--t1) var(--move); }
 #sugg { list-style: none; margin: 0; padding: 0; }
 #sugg.cities { display: grid; grid-template-columns: 1fr 1fr; }
 #sugg li { display: flex; flex-direction: column; justify-content: center; min-height: 44px; padding: 6px 10px; border-radius: 10px; cursor: pointer;
@@ -168,11 +184,13 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* a fi
 /* hides the camera jump and the tiles filling in */
 #cover { position: absolute; inset: 0; z-index: 1; display: grid; place-content: center; justify-items: center; gap: 14px;
   background: var(--cloud); animation: fade var(--t2) var(--move); }
-/* the hole starts at the pin's dot (--dot); without @property the cover simply goes */
-@property --hole { syntax: '<length>'; inherits: false; initial-value: 0px; }
-#cover.lift { pointer-events: none; --hole: 100vmax; transition: --hole 520ms var(--ease-open);
-  -webkit-mask: radial-gradient(circle at var(--dot, 50% 50%), transparent var(--hole), #000 calc(var(--hole) + 1px));
-  mask: radial-gradient(circle at var(--dot, 50% 50%), transparent var(--hole), #000 calc(var(--hole) + 1px)); }
+#cover.lift { pointer-events: none; opacity: 0; transition: opacity var(--t2) var(--move); }
+/* the wait breathes: the pin rises and settles, its shadow with it */
+#cover svg { animation: hover 1s ease-in-out infinite alternate; }
+#cover i { animation: under 1s ease-in-out infinite alternate; }
+@keyframes hover { to { translate: 0 -8px; } }
+@keyframes under { to { scale: .7; opacity: .6; } }
+#qmsg.busy, #locate[aria-busy] img { animation: wait .7s ease-in-out infinite alternate; }
 #cover svg { width: 72px; height: 72px; fill: var(--sky); }
 #cover i { width: 34px; height: 8px; margin-top: -8px; border-radius: 50%;
   background: radial-gradient(closest-side, rgba(18, 18, 18, .22), rgba(18, 18, 18, 0)); }
@@ -186,6 +204,8 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* a fi
 #zoom button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; }
 #zoom button + button { border-top: 1px solid var(--line); }
 #zoom button:focus-visible { outline-offset: -5px; border-radius: 50%; }
+#zoom [aria-disabled="true"] { cursor: default; }
+#zoom [aria-disabled="true"] svg { opacity: .3; }
 #zoom svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
 .type { display: flex; align-items: center; border: 1px solid var(--edge); border-radius: 999px; padding: 2px; }
 .tog { display: flex; align-items: center; gap: 8px; border: 0; background: none; padding: 0 12px 0 10px; color: var(--soft); }
@@ -199,7 +219,12 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* a fi
 .tog[aria-pressed="false"] { text-decoration: line-through; }
 #meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; padding: 0 6px; font-size: calc(var(--t) * 12.5 / 13); color: var(--soft); }
 #count { color: var(--ink); font-weight: 600; }
-#count button { min-height: 44px; background: none; border: 0; color: var(--ink); font-weight: 700; text-decoration: underline; padding: 0 0 0 6px; }
+/* a number that changes rolls: up when there is more, down when there is less */
+.num { display: inline-block; }
+.num { animation: num var(--t2) var(--move); }
+@keyframes num { from { translate: 0 calc(var(--way) * .5em); opacity: .3; } }
+#count button { min-height: 44px; background: none; border: 0; color: var(--ink); font-weight: 700; text-decoration: underline; padding: 0; }
+#count:has(button) { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; }
 #snap:empty { display: none; }
 @media (max-width: 719px) {
   #top { top: 8px; left: 8px; right: 8px; }
@@ -293,7 +318,7 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* a fi
 
 #panel { width: min(360px, 100%); flex: 0 1 auto !important; min-height: 0; overflow: auto; overscroll-behavior: contain;
   padding: 0 16px 12px; background: var(--white); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--float);
-  scrollbar-width: thin; scrollbar-color: var(--ink) transparent; animation: open var(--t3) var(--ease-open); } /* --o: the Filter button that opened it */
+  scrollbar-width: thin; scrollbar-color: var(--ink) transparent; transform-origin: var(--o); animation: open var(--t2) var(--move); } /* --o: the Filter button that opened it */
 /* the heading stays put, so a cut-off row looks like something to scroll */
 #panel .ph { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; margin: 0 -16px 4px;
   padding: 14px 16px 10px; background: var(--white); border-bottom: 1px solid var(--line); }
@@ -306,6 +331,7 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* a fi
 #panel label { display: flex; flex: 1; gap: 12px; align-items: center; min-height: 44px; cursor: pointer; }
 /* a category opens its subcategories right under it, as in the app */
 .cat { display: flex; align-items: center; }
+#panel > label, .cat { position: relative; background: var(--white); }
 .subtog { position: relative; display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; }
 .subtog svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform var(--t2) var(--move); }
 .subtog[aria-expanded="true"] svg { transform: rotate(180deg); }
@@ -325,21 +351,21 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* a fi
 #locate { position: absolute; right: 12px; bottom: 40px; z-index: 2; display: flex; align-items: center; gap: 8px;
   min-height: 44px; padding: 0 16px 0 12px; font-weight: 700; box-shadow: var(--float); }
 #locate img { width: 18px; height: 18px; }
-#locate[aria-busy] { opacity: .6; }
 /* as in the app, a guest gets the sign-in sheet */
 #create { position: absolute; left: 12px; bottom: 40px; z-index: 2; display: flex; align-items: center; gap: 6px;
   min-height: 44px; padding: 0 16px 0 12px; font-weight: 700; box-shadow: var(--float); }
 #create svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
 /* above the details page, so "Link copied" shows where Share was pressed */
 #toast { position: absolute; pointer-events: none; left: 12px; right: 12px; bottom: 96px; width: fit-content; margin: 0 auto; z-index: 8; background: var(--ink); box-shadow: var(--float);
-  color: var(--white); border-radius: 999px; padding: 10px 16px; font-weight: 600; font-size: calc(var(--t) * 14 / 13); text-align: center; --o: 50% 50%; --or: calc(71% + 32px); animation: open var(--t2) var(--ease-open); }
+  color: var(--white); border-radius: 999px; padding: 10px 16px; font-weight: 600; font-size: calc(var(--t) * 14 / 13); text-align: center; transform-origin: 50% 100%; animation: open var(--t2) var(--move); transition: opacity var(--t1) var(--move); }
+#toast.bye { opacity: 0; }
 #toast:empty { display: none; }
 @media (max-width: 719px) { #stage > #toast { right: 66px; } } /* clear of the zoom buttons */
 /* the filter panel reaches down here, so messages go to the bottom edge instead of over its rows */
 #stage:has(#panel:not([hidden])) #toast { bottom: 12px; }
 /* the list beside a group; it never takes a tap */
 #gcard { position: absolute; z-index: 5; width: min(14.5rem, calc(100% - 16px)); padding: 10px 12px 8px; background: var(--white); border: 1px solid var(--line); border-radius: var(--r);
-  box-shadow: var(--float); pointer-events: none; font-size: .78125rem; line-height: 1.3; animation: open var(--t2) var(--ease-open); }
+  box-shadow: var(--float); pointer-events: none; font-size: .78125rem; line-height: 1.3; transform-origin: var(--o); animation: open var(--t1) var(--move); }
 #gcard p { display: flex; align-items: center; gap: 8px; margin: 0; min-height: 22px; }
 #gcard p span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #gcard b { margin-left: auto; flex: none; }
@@ -354,16 +380,22 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* a fi
   scrollbar-width: thin; scrollbar-color: var(--ink) transparent; }
 /* inside a page that scrolls, a swipe past the end moves that page on */
 .flow #detail, .flow #top #panel { overscroll-behavior: auto; }
-/* --co, --c0 and --cr place the circle; aimPage() sets them */
-#detail:not([hidden]) { animation: pagein var(--t3) var(--ease-open); }
-@keyframes pagein { from { clip-path: circle(var(--c0) at var(--co)); } to { clip-path: circle(var(--cr) at var(--co)); } }
-#detail.out { animation: pageout var(--t2) var(--move) forwards; pointer-events: none; }
-@keyframes pageout { from { clip-path: circle(var(--cr) at var(--co)); } to { clip-path: circle(var(--c0) at var(--co)); } }
-/* Below 1000px the page covers the map. The map leaves the Tab order only once the circle is open,
-   so it shows around the circle until then. */
+/* Below 1000px the page is a sheet: glide() moves it, a finger can pull it down, and the map shows behind it while it moves.
+   Once it is open the map leaves the Tab order. */
 @media (max-width: 999px) {
-  #stage:has(#detail:not([hidden], .out)) > :not(#detail, #toast, #signin, #ask) { visibility: hidden; transition: visibility 0s var(--t3); }
+  #stage:has(#detail:not([hidden], .move)) > :not(#detail, #toast, #signin, #ask) { visibility: hidden; }
+  #detail { position: fixed; transform-origin: var(--ox, 50%) 0; } /* over the app bar too, so nothing jumps when it lands */
+  #detail.move { box-shadow: var(--float); }
 }
+@media (min-width: 1000px) {
+  #detail:not([hidden]) { animation: side var(--t2) var(--move); }
+  #detail.out { opacity: 0; translate: var(--fx, 16px) var(--fy, 0); pointer-events: none; transition: opacity var(--t1) var(--move), translate var(--t1) var(--move); }
+}
+@keyframes side { from { opacity: 0; translate: var(--fx, 24px) var(--fy, 0); scale: .97; } }
+/* shows that the sheet can be pulled; Back to map and Escape do the same */
+.grip { display: none; }
+@media (max-width: 999px) and (pointer: coarse) { .grip { display: block; position: absolute; left: 50%; top: 0; width: 88px; height: 32px; margin-left: -44px; touch-action: none; }
+  .grip::before { content: ""; position: absolute; left: 24px; right: 24px; top: 6px; height: 5px; border-radius: 9px; background: var(--white); box-shadow: 0 0 0 1px rgba(18, 18, 18, .35); } }
 @media (min-width: 1000px) {
   #detail { left: auto; top: 12px; right: 12px; bottom: 12px; width: 400px; border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--float); }
   /* keeps the toolbar and buttons clear of the open panel */
@@ -379,10 +411,8 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* a fi
 #detail .back svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 /* the emoji on the pin's colour stays when there is no photo */
 .hero { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 16 / 10; max-height: 45vh; overflow: hidden; } /* on a low screen the name still shows under the photo */
-.hero .mark { --fall: 40px; animation: land var(--d-rain) var(--ease-pin) 120ms backwards; }
-/* 75% reaches the corners of a 16:10 picture */
-.hero > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; clip-path: circle(0 at 50% 50%); transition: clip-path var(--t3) var(--ease-open); }
-.hero > img.ok { clip-path: circle(75% at 50% 50%); }
+.hero > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity var(--t2) var(--move); }
+.hero > img.ok { opacity: 1; }
 .badge { position: absolute; left: 16px; bottom: 14px; z-index: 1; padding: 7px 12px; border-radius: 999px; background: var(--ink); color: var(--white);
   font: 700 12px/1 var(--head); text-transform: uppercase; letter-spacing: .04em; }
 .strip { display: flex; gap: 8px; padding: 12px 20px 4px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
@@ -400,6 +430,10 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* a fi
 #detail h3 { font-size: .8125rem; margin: 24px 0 6px; }
 #detail p { margin: 6px 0; }
 #detail .when { font-size: .9375rem; font-weight: 600; }
+/* the next 48 hours at that place, day and night, with our pin where this one starts */
+.hours { position: relative; height: 8px; margin: 30px 11px 4px; border-radius: 9px; box-shadow: 0 0 0 1px var(--ink); }
+.hours svg { position: absolute; bottom: 0; width: 22px; height: 22px; margin-left: -11px; --fall: 20px; transform-origin: 50% 95%; animation: land var(--d-rain) var(--ease-pin) 120ms backwards, squash var(--d-rain) linear 120ms; }
+.ends { display: flex; justify-content: space-between; color: var(--soft); font-size: .78125rem; }
 #detail .muted { color: var(--soft); }
 .about p { margin: 0 0 .6em; overflow-wrap: break-word; }
 .about.clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; }
@@ -442,8 +476,7 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* a fi
 #bar { position: relative; overflow: hidden; flex: none; display: flex; align-items: center; gap: 16px; min-height: 64px;
   padding: 10px 16px 10px 150px; background: var(--sky); color: var(--ink); }
 #barpin { position: absolute; left: -64px; top: -40px; width: 200px; height: 200px; fill: var(--white); }
-/* the details page has its own app card, so the bar would only repeat it */
-@media (max-width: 999px) { body:has(#detail:not([hidden])) #bar { display: none; transition: display 0s var(--t3) allow-discrete; } }
+@media (max-width: 999px) { body:has(#detail:not([hidden], .move)) #bar { visibility: hidden; } }
 #bar p { position: relative; flex: 1; margin: 0; max-width: 62ch; font-size: calc(var(--t) * 14 / 13); font-weight: 600; }
 @media (max-width: 479px) {
   #bar { padding-left: 92px; }
@@ -460,24 +493,23 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* a fi
 #apps .btn, #signin .btn { display: flex; width: 100%; margin-top: 8px; background: var(--ink); color: var(--white); }
 #apps .x, #signin .x { position: absolute; top: 6px; right: 6px; width: 44px; height: 44px; border: 0; background: none; font-size: 22px; color: var(--ink); }
 /* centred, because it can open from anywhere */
-#signin { position: fixed; margin: 0; right: auto; bottom: auto; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(340px, calc(100% - 24px)); max-width: none; }
-#signin::backdrop { background: rgba(18, 18, 18, .4); animation: fade 420ms cubic-bezier(.32, .72, 0, 1); } /* plain values, because older browsers give ::backdrop no custom properties */
+#signin { position: fixed; margin: 0; right: auto; bottom: auto; left: 50%; top: 50%; translate: -50% -50%; width: min(340px, calc(100% - 24px)); max-width: none; }
+#signin::backdrop { background: rgba(18, 18, 18, .4); animation: fade 240ms cubic-bezier(.32, .72, 0, 1); } /* plain values, because older browsers give ::backdrop no custom properties */
 /* opens from the button that asked for it, else from its own centre */
-#signin { --o: 50% 50%; }
-#signin[open] { animation: open var(--t3) var(--ease-open); }
-#apps { --o: 100% 100%; animation: open var(--t3) var(--ease-open); }
+#signin { transform-origin: var(--o, 50% 50%); }
+#signin[open] { animation: open var(--t2) var(--move); }
+#apps { transform-origin: 100% 100%; animation: open var(--t2) var(--move); }
 /* fades only where the browser can keep a closing element on screen */
-#apps, #signin, #ask, #panel { transition: opacity var(--t2) var(--move), display var(--t2) allow-discrete, overlay var(--t2) allow-discrete; }
-#signin::backdrop { transition: opacity 240ms cubic-bezier(.32, .72, 0, 1), display 240ms allow-discrete, overlay 240ms allow-discrete; } /* plain values, as above */
+#apps, #signin, #ask, #panel { transition: opacity var(--t1) var(--move), display var(--t1) allow-discrete, overlay var(--t1) allow-discrete; }
+#signin::backdrop { transition: opacity 160ms cubic-bezier(.32, .72, 0, 1), display 160ms allow-discrete, overlay 160ms allow-discrete; } /* plain values, as above */
 #apps[hidden], #ask[hidden], #panel[hidden], #signin:not([open]), #signin:not([open])::backdrop { opacity: 0; pointer-events: none; }
 #signin .textbtn { display: block; margin: 6px auto -6px; }
 /* always just under the toolbar, so it never covers the map buttons */
 #ask { position: absolute; z-index: 7; left: 12px; right: 12px; top: var(--top, 12px); padding: 14px 16px 10px; background: var(--white);
-  border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--float); --o: 50% 0; animation: open var(--t3) var(--ease-open); }
+  border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--float); transform-origin: 50% 0; animation: open var(--t2) var(--move); }
 #ask p { margin: 0; }
 #ask .acts { margin-top: 10px; }
 @media (min-width: 720px) { #ask { right: auto; width: 340px; } }
-#create, #locate, #zoom { transition: translate var(--t3) var(--ease-spring), transform var(--t1) var(--move), background-color var(--t1) var(--move), color var(--t1) var(--move); }
 #t-act .tog { text-decoration: none; }
 /* no JavaScript: a line and the store links instead of a map that never loads */
 #nojs, #nomap { position: absolute; inset: 0; z-index: 9; display: grid; place-content: center; justify-items: center; gap: 10px; padding: 24px;
@@ -512,6 +544,8 @@ body:has(#stage.dead) #bar { display: none; } /* the store links are already on 
 }
 .pin:focus-visible .in { transform: translateY(-3px) scale(1.08); }
 .pin:focus-visible { z-index: 9999999 !important; }
+/* after a landing or a change every pin breathes once, in a wave from the middle; a pin you come back from does too */
+.breathe:not(.hot) .art { animation: breathe 2s ease-in-out var(--b, 0ms); }
 .pin.open .in { transform: translateY(-6px) scale(1.2); transition: transform var(--t2) var(--ease-spring); }
 /* a highlighted pin hops, as in the app */
 .hot .art { animation: hop 1.8s infinite; }
@@ -536,7 +570,7 @@ body:has(#stage.dead) #bar { display: none; } /* the store links are already on 
 @keyframes gone { to { transform: translateY(-14px); opacity: 0; } }
 /* the squash starts at the touchdown, at 55% of the fall */
 @keyframes squash { 0%, 53% { scale: 1; } 58% { scale: 1.08 .88; } 68% { scale: .97 1.03; } 78%, 100% { scale: 1; } }
-@keyframes press { 13% { scale: 1.08 .88; } 30% { scale: 1.08 .88; animation-timing-function: var(--ease-spring); } }
+@keyframes press { 10% { scale: 1.14 .78; } 35% { scale: 1.14 .78; animation-timing-function: var(--ease-spring); } }
 /* marks only where the visitor is; other pins carry their own shadow */
 .val { width: 48px; height: 48px; --gx: 50%; --gy: 95%; margin: -45.5px 0 0 -24px; }
 .val svg { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -574,7 +608,9 @@ body:has(#stage.dead) #bar { display: none; } /* the store links are already on 
 @media (max-width: 719px) { #tracklog { left: 8px; width: calc(100% - 176px); } }
 @media (prefers-reduced-motion: reduce) {
   *, ::backdrop { transition: none !important; animation: none !important; }
-  button:active, .btn:active, .pill:active { transform: none; }
+  /* a press turns the colours around instead of sinking */
+  .is-down { scale: none !important; }
+  :is(button, .btn, .pill, li, #panel label).is-down { background: var(--ink) !important; color: var(--white) !important; }
 }
 </style>
 </head>
@@ -740,6 +776,12 @@ const placeArea = p => [p.city || ([p.type, p.osm_value].some(t => /^(city|town|
 const pinRow = (p, type, url) => Object.assign({ pin_id: String(p.l.id), pin_type: String(p.l.type).trim().toLowerCase(), interaction_type: type,
   highlighted: p.tier === 'hi' || !!p.promo }, url ? { url } : {}, { timestamp: new Date().toISOString() });
 const evRow = (event_type, meta) => ({ event_type, meta, timestamp: new Date().toISOString() });
+// how high the sun stands, in degrees, good to about one degree
+const sunUp = (t, lat, lng) => {
+  const R = Math.PI / 180, n = t / 864e5 - 10957.5, g = (357.528 + .9856003 * n) * R, l = (280.46 + .9856474 * n + 1.915 * Math.sin(g) + .02 * Math.sin(2 * g)) * R, e = 23.44 * R;
+  const d = Math.asin(Math.sin(e) * Math.sin(l)), h = (280.4606 + 360.9856474 * n + lng) * R - Math.atan2(Math.cos(e) * Math.sin(l), Math.cos(l));
+  return Math.asin(Math.sin(lat * R) * Math.sin(d) + Math.cos(lat * R) * Math.cos(d) * Math.cos(h)) / R;
+};
 const round1 = n => Math.round(n * 10) / 10; // about 11 km, the size the server keeps answers by
 const moveWait = (last, now) => Math.max(0, last + 5000 - now);
 const batches = rows => { const out = []; for (let i = 0; i < rows.length; i += 50) out.push(rows.slice(i, i + 50)); return out; };
@@ -983,6 +1025,8 @@ function selftest() {
   const rows = Array.from({ length: 120 }, (_, i) => i % 2 ? evRow('map_move', {}) : { pin_id: String(i) }), bs = batches(rows), bb = batchBody('g', bs[2]);
   ok(bs.map(b => b.length).join() === '50,50,20' && bb.interactions.length === 10 && bb.events.length === 10 && bb.guest_id === 'g', 'batches of at most 50 rows, split by kind');
   ok(rowText(evRow('map_open', { embedded: false, city: 'vancouver' })) === 'map_open embedded=false city=vancouver', 'debug log line');
+  const sun = t => sunUp(Date.parse(t), 49.28, -123.12);
+  ok(Math.abs(sun('2026-12-31T00:23:00Z') + .8) < 1 && Math.abs(sun('2026-12-30T20:15:00Z') - 17.6) < 1 && sun('2026-12-30T10:00:00Z') < -30, 'the sun over Vancouver: sunset, noon and night');
   const yday = localDay(Date.now() - 864e5);
   ok(prepare({ listings: [{ id: 1, latitude: 1, longitude: 1, type: 'Ticketmaster', start_date: yday, start_time: '19:00:00', end_date: yday, end_time: '21:00:00' }] }).pins[0].past === true, 'an ended event is past even when it is the only listing');
   ok(!old({ ref: Date.now() }) && old({ ref: Date.now() - 601e3 }) && !old(null), 'old(): an answer counts as old after 10 minutes');
@@ -993,11 +1037,33 @@ function selftest() {
   console.log('selftest ok');
 }
 
-addEventListener('touchstart', () => {}, { passive: true }); // iPhone Safari shows pressed styles only on a page that listens for touches
+// Press, as in site.js: sinks at once and stays down for at least 100ms. A touch in a list may be the start of a scroll, so there it waits 40ms.
+let down = null, downAt = 0, downT = 0;
+const sink = () => { clearTimeout(downT); downT = 0; if (down) { downAt = performance.now(); down.classList.add('is-down'); } };
+const letGo = () => { const el = down; clearTimeout(downT); downT = 0; down = null; if (el) setTimeout(() => el.classList.remove('is-down'), 100 - (performance.now() - downAt)); };
+document.addEventListener('pointerdown', e => { if (e.button) return; letGo(); down = e.target.closest('button, a, .pill, #panel label, #sugg li'); if (down) e.pointerType === 'touch' && down.closest('#detail, #panel, #sugg') ? downT = setTimeout(sink, 40) : sink(); }, { capture: true, passive: true });
+document.addEventListener('pointerup', () => { if (downT) sink(); letGo(); }, { capture: true, passive: true });
+document.addEventListener('pointerout', e => { if (down && e.pointerType === 'mouse' && !down.contains(e.relatedTarget)) letGo(); }, { passive: true });
+for (const t of ['pointercancel', 'touchend', 'touchcancel', 'contextmenu', 'dragstart']) document.addEventListener(t, letGo, { capture: true, passive: true });
 
 // ---------- state ----------
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// shake: this cannot be done
+const no = el => { el.classList.remove('no'); el.offsetWidth; el.classList.add('no'); };
+addEventListener('animationend', e => { if (e.animationName === 'shake') e.target.classList.remove('no'); });
+const MOVE = 'cubic-bezier(.32, .72, 0, 1)'; // --move
 const st = freshState();
+// The place, the day and the filters stay while the tab is open, so the front page and the map page show the same map.
+// Gone with the tab, never sent, and never the visitor's own position.
+let saved = {}, located = false;
+try { saved = !window.BRIDGE && JSON.parse(sessionStorage.getItem('td_map')) || {}; } catch (e) {}
+for (const k of ['live', 'rec']) if (saved.cats) { st.types[k] = saved.types[k]; st.cats[k] = new Set(saved.cats[k]); for (const [c, v] of Object.entries(saved.subs[k])) st.subs[k][c] = new Set(v); }
+if (saved.cats) { st.day = saved.day; st.genres = new Set(saved.genres); }
+function keep() {
+  if (window.BRIDGE || !C) return;
+  const subs = k => Object.fromEntries(Object.entries(st.subs[k]).map(([c, v]) => [c, [...v]]));
+  try { sessionStorage.setItem('td_map', JSON.stringify({ located, view: located ? null : view(), day: st.day, types: st.types, cats: { live: [...st.cats.live], rec: [...st.cats.rec] }, subs: { live: subs('live'), rec: subs('rec') }, genres: [...st.genres] })); } catch (e) {}
+}
 const cache = {};          // only when built into Wix
 let city = null, C = null, shown = [], ver = 0, openId = null /* p.id numbers change between reads, so this keeps the listing's own id */, openPanel = null, lastFocus = null;
 let raf = 0;
@@ -1050,7 +1116,8 @@ function endAt(l, start) {
 // in a frame, or opened by itself
 const EMBED = window.self !== window.top;
 // in a frame on map.html it fills the screen, so it acts like the full page
-const PAGE = EMBED && (() => { try { return /\/map(\.html)?$/.test(top.location.pathname); } catch (e) { return false; } })();
+let shrinking = false; // on the way back to the small map, past any event pages left in the history
+let PAGE = EMBED && (() => { try { return /\/map(\.html)?$/.test(top.location.pathname); } catch (e) { return false; } })();
 document.documentElement.classList.toggle('flow', EMBED && !PAGE);
 // these links work before the map is in, and without it
 // in the front page it opens the Map page at the same view; on the full page it goes back to the site
@@ -1062,7 +1129,29 @@ document.documentElement.classList.toggle('flow', EMBED && !PAGE);
     full.innerHTML = icon('M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5');
     full.target = '_top';
     full.setAttribute('aria-label', 'Open the map full screen');
-    full.onclick = () => { full.href = '../map.html' + location.hash; };
+    // the page around it makes this frame larger, so nothing loads again; a new tab, or a page that cannot, opens the Map page
+    full.onclick = e => {
+      if (PAGE) { e.preventDefault(); closePage(); saveView(); shrinking = true; parent.history.back(); return; }
+      full.href = '../map.html' + location.hash;
+      try { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !steps() && parent.tdGrow()) e.preventDefault(); } catch (x) {}
+    };
+    // the press already loads the map around the edges, hidden, so the large map has no empty strips
+    let roomT = 0;
+    const room = on => {
+      clearTimeout(roomT);
+      const s = $('#stage'), top = parent.document.querySelector('.site-header');
+      $('#map').style.inset = on && top ? [parent.innerHeight - top.offsetHeight - innerHeight, parent.innerWidth - s.clientWidth].map(d => Math.min(0, -d / 2) + 'px').join(' ') : '';
+    };
+    full.addEventListener('pointerdown', e => { if (!PAGE && !e.button) try { room(true); } catch (x) {} });
+    for (const t of ['pointerup', 'pointercancel', 'pointerleave']) full.addEventListener(t, () => { clearTimeout(roomT); roomT = setTimeout(room, 400); });
+    window.tdFull = on => {
+      PAGE = on; shrinking = false; room();
+      document.documentElement.classList.toggle('flow', !on);
+      map.setOptions({ gestureHandling: on ? 'greedy' : 'cooperative' });
+      $('#map').classList.toggle('free', on);
+      full.innerHTML = icon(on ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5');
+      full.title = on ? 'Make the map smaller' : 'Open the map full screen'; full.setAttribute('aria-label', full.title);
+    };
     full.href = '../map.html' + location.hash;
     // shortcut: built into Wix the map has no page of its own to open, so this button is not there
     full.hidden = !!window.BRIDGE;
@@ -1085,7 +1174,8 @@ $('#getapp').onclick = () => setApps($('#apps').hidden);
 $('#apps .x').onclick = () => { setApps(false); $('#getapp').focus(); };
 
 // the first view: the address keeps it, for the full page and shared links
-const start = hashView(location.hash) || { lat: CITIES[CITY0][1], lng: CITIES[CITY0][2], zoom: 13.5 };
+located = !!saved.located && !!hashView(location.hash); // Locate me left its view in the address
+const start = hashView(location.hash) || saved.view || { lat: CITIES[CITY0][1], lng: CITIES[CITY0][2], zoom: 13.5 };
 // its pins are read while the map library still downloads; readLive() uses this answer once
 let early = !window.BRIDGE && MAP_HERE ? { at: [start.lat, start.lng], data: homeData(start.lat, start.lng) } : null;
 if (early) { const e = early; e.data.catch(() => { e.failed = true; }); }
@@ -1102,8 +1192,8 @@ try {
 } catch (e) {
   $('#stage').classList.add('dead');
   if (e === 'no key') { $('#nomap p').textContent = 'The live map is not here yet. See it in the app.'; $('#nomap button').remove(); }
-  throw e;
-} // the page's own message takes over
+  await new Promise(() => {}); // the page's own message takes over, and nothing below runs
+}
 $('#map').classList.toggle('free', !EMBED || PAGE);
 
 // the middle of the map left visible under the toolbar, so a searched place lands mid screen
@@ -1135,7 +1225,10 @@ function go({ center, zoom }, by, ms = 650) {
 }
 const stopFlight = () => { cancelAnimationFrame(flight); landZ = null; };
 for (const t of ['pointerdown', 'wheel']) $('#map').addEventListener(t, stopFlight, { capture: true, passive: true }); // a hand on the map takes over
+const zooms = document.querySelectorAll('#zoom button');
+const zoomEnds = () => { const z = map.getZoom(); zooms.forEach((b, i) => (i ? z <= 9.5 : z >= 21) ? b.setAttribute('aria-disabled', 'true') : b.removeAttribute('aria-disabled')); };
 $('#zoom').onclick = e => { const b = e.target.closest('button'); if (!b) return;
+  if (b.getAttribute('aria-disabled')) return no(b);
   const z = landZ ?? map.getZoom(); // a second tap during a flight counts from where the first one lands
   go({ zoom: b === $('#zoom button') ? Math.floor(z + .01) + 1 : Math.ceil(z - .01) - 1 }, 'zoom', 300); };
 moveTo(start.lng, start.lat, Math.min(Math.max(start.zoom, 9.5), 21));
@@ -1365,6 +1458,7 @@ const press = el => { el.classList.remove('drop', 'pop', 'split'); el.classList.
 function wire(el, r) {
   if (!RM) {
     el.addEventListener('animationend', e => {
+      if (e.animationName === 'breathe') el.classList.remove('breathe');
       if (e.target !== el.firstChild || e.pseudoElement) return;
       if (e.animationName === 'press') el.classList.remove('press'); else if (e.animationName !== 'squash') el.classList.remove('drop', 'pop', 'split');
     });
@@ -1426,11 +1520,9 @@ function showCard(el, ms) {
   if (x + W > s.width - 8) x = r.left - s.left - 8 - W;
   if (x < 8) { x = Math.min(Math.max(dx - W / 2, 8), s.width - W - 8); y = r.top - s.top - 8 - H; if (y < top0) y = Math.min(r.bottom - s.top + 8, s.height - H - 8); }
   const ox = dx - x, oy = dy - y;
-  card.style.cssText = 'left:' + x + 'px;top:' + y + 'px;' + openAt(ox, oy, W, H);
+  card.style.cssText = 'left:' + x + 'px;top:' + y + 'px;' + openAt(ox, oy);
 }
-// where the circle starts, and how far it must open to pass the farthest corner
-const openAt = (ox, oy, W, H) => '--o:' + ox + 'px ' + oy + 'px;--o0:' + Math.hypot(Math.max(0, -ox, ox - W), Math.max(0, -oy, oy - H)) +
-  'px;--or:' + (Math.hypot(Math.max(Math.abs(ox), Math.abs(W - ox)), Math.max(Math.abs(oy), Math.abs(H - oy))) + 32) + 'px';
+const openAt = (ox, oy) => '--o:' + ox + 'px ' + oy + 'px';
 
 // cannot be tapped or tabbed to while it lifts off
 const leave = (r, cls = 'gone', ms = 200) => { if (RM) return r.mk.remove(); r.el.classList.remove('drop', 'pop', 'split', 'press'); r.el.classList.add(cls); r.el.inert = true; setTimeout(() => r.mk.remove(), ms); };
@@ -1448,6 +1540,13 @@ if (held) {
   if (window.IntersectionObserver) new IntersectionObserver(es => look(es[0].intersectionRatio >= .5), { threshold: .5 }).observe(document.body);
   else look(true);
 }
+// Breathe: one soft breath through the pins, out from the middle, once they have landed. Then they rest.
+let airT = 0;
+const breath = wait => { clearTimeout(airT); if (!RM) airT = setTimeout(() => {
+  if (moving || dropQ || pageOpen()) return;
+  const l = lens();
+  for (const r of markers.values()) { const q = l.to(r.mk.ll); r.el.style.setProperty('--b', Math.round(Math.hypot(q.x - l.W / 2, q.y - l.H / 2) * .8) + 'ms'); r.el.classList.add('breathe'); }
+}, wait); };
 // They land in a wave out from the middle, and all are down after 1560 ms.
 function drop() {
   if (held) return void (heldDrop = true);
@@ -1459,6 +1558,7 @@ function drop() {
     const l = lens(), live = q.filter(r => r.el.isConnected);
     const ds = live.map(r => { const p = l.to(r.mk.ll); return Math.hypot(p.x - l.W / 2, p.y - l.H / 2 - lift()); }), far = Math.max(1, ...ds);
     live.forEach((r, i) => { r.el.style.setProperty('--d', Math.round(ds[i] / far * 800) + 'ms'); r.el.classList.replace('wait', 'drop'); });
+    breath(1900);
   });
 }
 // no cover to hide the map settling, so the drop waits for it, at most 1.2 s
@@ -1477,10 +1577,31 @@ function fitTo(ms) {
 }
 
 // ---------- filters and count ----------
+// a changed number rolls from the old one, never through numbers that were not true
+const counted = {};
+function roll(what, n) {
+  const was = counted[what], text = n.toLocaleString();
+  counted[what] = n;
+  if (RM || was == null || was === n) return text;
+  const s = make('span', 'num', text);
+  s.style.setProperty('--way', n > was ? 1 : -1);
+  return s;
+}
+// the toolbar's own card grows or shrinks with its text; nothing on it moves
+function stretch(was) {
+  const t = $('#tools'), k = was / t.offsetHeight;
+  if (RM || !was || k === 1 || !isFinite(k)) return;
+  t.classList.add('grow');
+  if (k < 1) for (const x of document.querySelectorAll('#snap, #count button')) x.animate({ opacity: [0, 1] }, { duration: 240, easing: 'ease-in' }); // new lines wait for their card
+  const a = t.animate({ transform: ['scaleY(' + k + ')', 'none'] }, { duration: 240, easing: MOVE, pseudoElement: '::before' });
+  a.onfinish = () => { if (!t.getAnimations({ subtree: true }).some(x => x !== a && x.effect.pseudoElement === '::before')) t.classList.remove('grow'); };
+}
 function refresh() {
+  clearTimeout(soonT); soonT = 0;
+  const tall = $('#tools').offsetHeight;
   ver++;
   shown = C ? C.pins.filter(p => !p.past && matches(p, st)) : [];
-  const n = shown.length, cnt = $('#count'), ev = shown.filter(p => p.kind === 'live').length, some = (k, one) => k.toLocaleString() + ' ' + one + (k === 1 ? '' : 's');
+  const n = shown.length, cnt = $('#count'), ev = shown.filter(p => p.kind === 'live').length, some = (k, one) => [roll(one, k), ' ' + one + (k === 1 ? '' : 's')];
   const when = st.day === 'today' ? 'today' : st.day === 'tomorrow' ? 'tomorrow' : 'in the next 48 hours';
   cnt.replaceChildren();
   $('#stage').classList.toggle('loading', !C);
@@ -1491,20 +1612,37 @@ function refresh() {
   }
   else if (C.note) {
     cnt.textContent = C.note;
+    if (C.empty) cnt.append(...elsewhere());
     if (C.retry) { const b = make('button', null, 'Try again'); b.type = 'button'; b.onclick = () => place(here, 'retry'); cnt.append(b); }
   }
-  else if (n) cnt.textContent = [ev && some(ev, 'event') + ' ' + when, n > ev && some(n - ev, 'place') + ' to go'].filter(Boolean).join(', '); // places have no date
-  else if (!C.pins.some(p => !p.past && matches(p, Object.assign(freshState(), { T: st.T, T1: st.T1, until: st.until })))) cnt.textContent = 'Nothing on the map near here yet.';
+  else if (n) cnt.append(...(ev ? [...some(ev, 'event'), ' ' + when] : []), ev && n > ev ? ', ' : '', ...(n > ev ? [...some(n - ev, 'place'), ' to go'] : [])); // places have no date
+  else if (!C.pins.some(p => !p.past && matches(p, Object.assign(freshState(), { T: st.T, T1: st.T1, until: st.until })))) cnt.replaceChildren('Nothing on the map near here yet.', ...elsewhere());
   else {
-    cnt.textContent = 'Nothing matches that yet.';
-    const b = make('button', null, 'Clear filters');
+    // the nearest way on: a longer look if that finds something, else everything
+    const more = st.day === '48' ? 0 : C.pins.filter(p => !p.past && matches(p, { ...st, day: '48' })).length;
+    cnt.textContent = more ? 'Nothing ' + when + ' matches that.' : 'Nothing matches that yet.';
+    const b = make('button', null, more ? 'See ' + more.toLocaleString() + ' in the next 48 hours' : 'Clear filters');
     b.type = 'button';
-    b.onclick = () => { Object.assign(st, freshState(), { T: st.T, T1: st.T1, until: st.until }); closePanel(); syncControls(); refresh(); $('#days [aria-pressed="true"]').focus(); };
+    b.onclick = () => { if (more) st.day = '48'; else { Object.assign(st, freshState(), { T: st.T, T1: st.T1, until: st.until }); closePanel(); } syncControls(); refresh(); $('#days [aria-pressed="true"]').focus(); };
     cnt.append(b);
   }
+  stretch(tall);
   if (openId != null && !shown.some(p => String(p.l.id) === openId)) closePage();
   render();
+  keep();
 }
+// an empty place offers the nearest of our cities
+function elsewhere() {
+  const [c, d] = nearestCity(here.lat, here.lng, SHORTCUTS);
+  if (d < 60) return [];
+  const b = make('button', null, 'Go to ' + CITIES[c][0]);
+  b.type = 'button'; b.onclick = () => pick(cityList().find(x => x.city === c));
+  return [b];
+}
+
+// the pressed control shows first, and the pins, which are the slow part, a frame later
+let soonT = 0;
+const refreshSoon = () => { clearTimeout(soonT); soonT = setTimeout(refresh, 100); requestAnimationFrame(() => { const t = soonT; setTimeout(() => { if (t === soonT) { clearTimeout(t); refresh(); } }); }); };
 
 function syncControls() {
   for (const k of ['live', 'rec']) {
@@ -1522,20 +1660,19 @@ function syncControls() {
 // returns the function that slides the thumb to the pressed button
 const slides = [];
 function thumb(g) {
-  const t = make('div', 'thumb');
+  const t = make('div', 'thumb'), row = make('div');
   t.setAttribute('aria-hidden', 'true'); t.inert = true;
-  for (const b of g.children) t.append(b.cloneNode(true));
-  g.append(t); g.classList.add('slide');
-  let at = null;
+  for (const b of g.children) row.append(b.cloneNode(true));
+  t.append(row); g.append(t); g.classList.add('slide');
   const put = snap => {
-    const b = g.querySelector(':scope > [aria-pressed="true"]');
-    if (b) at = [b.offsetLeft, b.offsetTop, b.offsetWidth, b.offsetHeight];
-    if (!at) return t.style.clipPath = 'inset(50%)';
-    let [x, y, w, h] = at;
-    if (!b) { x += w / 2; y += h / 2; w = h = 0; }
-    if (snap) t.style.transition = 'none';
-    t.style.clipPath = 'inset(' + y + 'px ' + (g.clientWidth - x - w) + 'px ' + (g.clientHeight - y - h) + 'px ' + x + 'px round 999px)';
-    if (snap) { t.offsetWidth; t.style.transition = ''; }
+    const b = g.querySelector(':scope > [aria-pressed="true"]'), first = g.firstElementChild;
+    if (!b) return;
+    if (snap) t.style.transition = row.style.transition = 'none';
+    t.style.width = b.offsetWidth + 'px'; t.style.height = b.offsetHeight + 'px';
+    [...row.children].forEach((x, i) => { x.style.width = g.children[i].offsetWidth + 'px'; x.style.flex = 'none'; });
+    t.style.translate = b.offsetLeft + 'px ' + b.offsetTop + 'px';
+    row.style.translate = first.offsetLeft - b.offsetLeft + 'px';
+    if (snap) { t.offsetWidth; t.style.transition = row.style.transition = ''; }
   };
   // a new width moves it without sliding
   new ResizeObserver(() => put(true)).observe(g);
@@ -1545,11 +1682,11 @@ function thumb(g) {
 for (const b of document.querySelectorAll('.tog')) b.onclick = () => {
   const k = b.dataset.k, other = k === 'live' ? 'rec' : 'live';
   if (k === 'act') return showSignIn(true, b); // a guest gets the sign-in sheet, never a button that does nothing
-  if (st.types[k] && !st.types[other]) return toast('Keep at least one on. Turn on ' + (other === 'rec' ? 'Recreation' : 'Live Events') + ' first.');
+  if (st.types[k] && !st.types[other]) return no(b.closest('.type')), toast('Keep at least one on. Turn on ' + (other === 'rec' ? 'Recreation' : 'Live Events') + ' first.');
   st.types[k] = !st.types[k];
-  syncControls(); refresh();
+  syncControls(); refreshSoon();
 };
-for (const b of document.querySelectorAll('#days button')) b.onclick = () => { st.day = b.dataset.d; syncControls(); refresh(); };
+for (const b of document.querySelectorAll('#days button')) b.onclick = () => { st.day = b.dataset.d; syncControls(); refreshSoon(); };
 for (const b of document.querySelectorAll('.chev')) b.onclick = () => openPanel === b.dataset.k ? closePanel() : showPanel(b.dataset.k);
 
 function showPanel(k) {
@@ -1574,6 +1711,7 @@ function closePanel(refocus) {
 function renderPanel() {
   const k = openPanel, panel = $('#panel'), focusId = document.activeElement && panel.contains(document.activeElement) ? document.activeElement.id : null;
   const cats = st.cats[k], label = k === 'live' ? 'Live Events' : 'Recreation';
+  const tops = new Map([...panel.querySelectorAll('input, .subs')].map(x => [x.id, x.getBoundingClientRect().top])), rowOf = x => x.closest('.cat') || x.parentElement;
   const head = make('div', 'ph'), x = make('button', 'px', '\u00d7');
   x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.onclick = () => closePanel(true); // only where the panel is a sheet
   head.append(make('h2', null, 'Categories'), x);
@@ -1589,7 +1727,7 @@ function renderPanel() {
   const changed = had => {
     const hid = autoTypes(st, k, had);
     if (hid) toast('Showing ' + label + ' only. Tap ' + (hid === 'rec' ? 'Recreation' : 'Live Events') + ' to bring it back.');
-    syncControls(); refresh(); renderPanel();
+    syncControls(); renderPanel(); refreshSoon();
   };
   panel.append(box('f-' + k + '-all', 'All ' + label, !cats.size, () => {
     const had = cats.size > 0;
@@ -1627,7 +1765,11 @@ function renderPanel() {
     for (const [s, t] of subs) chip('f-s-' + k + '-' + c + '-' + s, t, set().has(s), x => x.has(s) ? x.delete(s) : x.add(s));
     panel.append(grp);
   }
-  if (focusId && document.getElementById(focusId)) document.getElementById(focusId).focus();
+  const picked = focusId && document.getElementById(focusId);
+  if (picked) picked.focus();
+  if (RM || !tops.has('f-' + k + '-all')) return;
+  // rows below an opened or closed category slide to their new place, off the choices that lie under them
+  for (const x of panel.querySelectorAll('input')) { const d = tops.get(x.id) - x.getBoundingClientRect().top; if (d) rowOf(x).animate({ translate: ['0 ' + d + 'px', '0 0'] }, { duration: 240, easing: MOVE }); }
 }
 
 // ---------- details page ----------
@@ -1664,6 +1806,20 @@ function linkBtn(text, href, main, icon) {
   return a;
 }
 function storeLinks(box) { for (const [name, url] of APPS) box.append(linkBtn(name, url)); }
+// The next 48 hours at that place as one line, light by day and dark by night, with our pin where this one starts.
+// Only where the city's clock is known and the time is set.
+function hours(p) {
+  if (!C.zone || tbd(p.l)) return [];
+  const now = cityNow(C.zone), h = (p.start - now) / 36e5, mix = (a, b, k) => Math.round(a + (b - a) * k);
+  if (h > 48 || p.end < now || h < 0 && p.end - p.start > 864e5) return []; // one that runs for days is not on at every hour
+  const sky = Array.from({ length: 49 }, (_, i) => { const k = Math.min(1, Math.max(0, (sunUp(Date.now() + i * 36e5, p.lat, p.lng) + 8) / 8)); return 'rgb(' + mix(18, 44, k) + ',' + mix(18, 193, k) + ',' + mix(18, 242, k) + ')'; });
+  const line = make('div', 'hours'), ends = make('div', 'ends'), n = h < 1 ? Math.max(1, Math.round(h * 60)) : Math.round(h);
+  line.setAttribute('aria-hidden', 'true');
+  line.style.background = 'linear-gradient(90deg,' + sky + ')';
+  line.innerHTML = '<svg viewBox="-60 -60 1144 1144" style="left:' + Math.max(0, h / 48 * 100) + '%"><path d="' + RING + DOT + '" fill="#121212" stroke="#fff" stroke-width="110" stroke-linejoin="round" paint-order="stroke"/></svg>';
+  ends.append(make('span', null, 'Now'), make('b', null, h <= 0 ? 'On now' : 'Starts in ' + n + (h < 1 ? ' minute' : ' hour') + (n === 1 ? '' : 's')), make('span', null, '48 hours'));
+  return [line, ends];
+}
 // removes itself when it fails or is a 1px stand-in, so no broken picture shows
 function photo(src, lazy, gone) {
   const i = make('img');
@@ -1681,7 +1837,15 @@ const steps = () => (history.state && history.state.td) || 0;
 const nav = (push, hash, state) => { try { history[push ? 'pushState' : 'replaceState'](state, '', hash || location.pathname + location.search); } catch (e) {} };
 
 // ll: the pin it opens from
-function showPage(label, toList, build, ll) {
+// a page comes from the side its pin is on, and goes back there
+function towards(p) {
+  if (pageOpen()) return;
+  const pg = $('#detail'), m = [...markers.values()].find(r => r.m.includes(p)), r = m && m.el.getBoundingClientRect(), s = $('#stage').getBoundingClientRect();
+  if (!r) return void ['--fx', '--fy', '--ox'].forEach(k => pg.style.removeProperty(k));
+  const dx = r.left + r.width / 2 - (s.right - 212), dy = r.top + r.height / 2 - (s.top + s.height / 2), far = Math.hypot(dx, dy) || 1;
+  pg.style.setProperty('--fx', dx / far * 24 + 'px'); pg.style.setProperty('--fy', dy / far * 24 + 'px'); pg.style.setProperty('--ox', r.left + r.width / 2 + 'px');
+}
+function showPage(label, toList, build) {
   const pg = $('#detail'), b = make('button', 'pill back'), was = pageOpen();
   if (!was) lastFocus = document.activeElement;
   hideAsk();
@@ -1690,26 +1854,64 @@ function showPage(label, toList, build, ll) {
   b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
   b.append(toList ? 'Back to list' : 'Back to map');
   b.onclick = toList ? () => history.back() : closeAll;
-  const head = make('div', 'head');
-  head.append(b);
+  const head = make('div', 'head'), into = toList ? 1 : -1;
+  head.append(make('i', 'grip'), b);
   pg.replaceChildren(head);
   pg.setAttribute('aria-label', label);
   build(pg);
   pg.hidden = false;
-  if (!was) aimPage(ll);
+  if (was) { // the next step of the same page: deeper comes from the right, back from the left
+    if (!RM) for (const x of [...pg.children].slice(1)) x.animate({ opacity: [0, 1], translate: [into * 24 + 'px 0', '0 0'] }, { duration: 240, easing: MOVE });
+  } else if (!RM && !SIDE.matches) {
+    if (!pg.style.translate) pg.style.translate = '0 ' + pg.offsetHeight + 'px'; // caught while closing, it turns round where it is
+    glide(0, 340);
+    if (pg.style.getPropertyValue('--ox')) pg.animate({ scale: [.86, 1] }, { duration: 340, easing: MOVE }); // opens out from above its pin
+  }
   pg.scrollTop = 0;
   b.focus({ preventScroll: true });
+  fresh = performance.now();
 }
-// the circle starts at the pin's dot, or at the panel's nearest point when the dot is outside it
-let pageLL = null;
-function aimPage(ll = pageLL) {
-  pageLL = ll;
-  const pg = $('#detail'), r = pg.getBoundingClientRect(), m = $('#map').getBoundingClientRect(), q = project(pageLL);
-  const x = q.x + m.left - r.left, y = q.y + m.top - 24 - r.top;
-  pg.style.setProperty('--co', x + 'px ' + y + 'px');
-  const c0 = Math.hypot(Math.max(0, -x, x - r.width), Math.max(0, -y, y - r.height));
-  pg.style.setProperty('--c0', (c0 && c0 + 24) + 'px'); // 0 when the dot is inside; outside, a small circle shows on the first frame
-  pg.style.setProperty('--cr', Math.hypot(Math.max(x, r.width - x), Math.max(y, r.height - y)) + 'px');
+// the second tap of a double tap was meant for the pin, not for a link that has just moved under the finger
+let fresh = 0;
+$('#detail').addEventListener('click', e => { if (e.detail && performance.now() - fresh < 400 && !e.target.closest('.back')) { e.preventDefault(); e.stopPropagation(); } }, true);
+// The sheet, below 1000px. It can be caught, turned round and pulled at any moment: every move starts from where it is.
+let glideT = 0, glideA = null;
+const sheetY = () => parseFloat(getComputedStyle($('#detail')).translate.split(' ')[1]) || 0;
+function glide(to, ms, then) {
+  const pg = $('#detail'), from = sheetY();
+  holdSheet(from);
+  pg.style.translate = '0 ' + to + 'px';
+  glideA = pg.animate({ translate: ['0 ' + from + 'px', '0 ' + to + 'px'] }, { duration: ms, easing: MOVE });
+  glideT = setTimeout(() => { if (!to) { pg.classList.remove('move'); pg.style.translate = ''; } if (then) then(); }, ms);
+}
+function holdSheet(y) { const pg = $('#detail'); clearTimeout(glideT); if (glideA) glideA.cancel(); glideA = null; pg.classList.add('move'); pg.style.translate = '0 ' + y + 'px'; }
+{
+  const pg = $('#detail');
+  let d = null; // the finger: where it started, whether it holds the sheet, and its last few places
+  pg.addEventListener('touchstart', e => { if (d && d.on) return; const t = e.touches[0]; d = SIDE.matches || e.touches.length > 1 || !pageOpen() ? null : { id: t.identifier, x: t.clientX, y: t.clientY, grip: !!e.target.closest('.grip'), on: false, off: 0, way: [] }; }, { passive: true });
+  pg.addEventListener('touchmove', e => {
+    if (!d) return;
+    const t = [...e.touches].find(t => t.identifier === d.id), dy = t ? t.clientY - d.y : 0;
+    if (!t) return;
+    if (!d.on) {
+      // only a pull down from the very top; on the front page only the handle, because there a swipe scrolls the page
+      if (dy <= 0 || Math.abs(t.clientX - d.x) > dy || !d.grip && (EMBED && !PAGE || pg.scrollTop > 0)) return void (d = null);
+      d.on = true; d.off = sheetY(); d.y = t.clientY;
+    }
+    if (e.cancelable) e.preventDefault();
+    const y = Math.max(0, d.off + t.clientY - d.y);
+    d.way.push([e.timeStamp, y]); d.way = d.way.filter(w => e.timeStamp - w[0] < 100);
+    holdSheet(y);
+  }, { passive: false });
+  const end = e => {
+    if (!d || !d.on) return void (d = null);
+    if ([...e.touches].some(t => t.identifier === d.id)) return; // another finger left
+    const [[t0, y0]] = d.way, [t1, y1] = d.way[d.way.length - 1], v = t1 > t0 && e.timeStamp - t1 < 60 ? (y1 - y0) / (t1 - t0) : 0; // px per ms
+    d = null;
+    // where a flick would carry it decides, not only where it was let go
+    if (e.type === 'touchend' && y1 + v * 300 > pg.offsetHeight * .35) closeAll(); else glide(0, 300);
+  };
+  pg.addEventListener('touchend', end); pg.addEventListener('touchcancel', end);
 }
 // walks history back to where the page was opened; the map stays where it is
 const pageOpen = () => !$('#detail').hidden && !$('#detail').classList.contains('out');
@@ -1725,18 +1927,22 @@ function closePage() {
   const pg = $('#detail');
   if (!pageOpen()) return;
   if (hashPin(location.hash) != null || steps()) nav(false, withPin(location.hash, null), null);
-  const had = pg.contains(document.activeElement);
+  const had = pg.contains(document.activeElement), last = openId != null && markers.get(G.holder.get(shown.find(x => String(x.l.id) === openId)?.id)?.a.id);
   openId = null; render();
   // focus and taps go to the map while it closes
-  if (RM) hidePage(); else { aimPage(); pg.classList.add('out'); pg.inert = true; setTimeout(() => { if (pg.classList.contains('out')) hidePage(); }, 240); }
+  const gone = () => { if (!pg.classList.contains('out')) return; hidePage(); if (last && !RM && last.el.isConnected) { last.el.style.setProperty('--b', '0ms'); last.el.classList.add('breathe'); } }; // you were here
+  pg.classList.add('out');
+  if (RM) gone();
+  else { pg.inert = true; SIDE.matches ? setTimeout(gone, 160) : glide(pg.offsetHeight, Math.max(160, 300 * (1 - sheetY() / pg.offsetHeight)), gone); }
   if (had) refocus(lastFocus);
 }
 function hidePage() {
   const pg = $('#detail');
-  pg.classList.remove('out'); pg.inert = false; pg.hidden = true;
+  pg.classList.remove('out', 'move'); pg.inert = false; pg.hidden = true; pg.style.translate = '';
   if (askHeld) { askHeld = false; showAsk(); } // the sign-in prompt waited for the page to close
 }
 addEventListener('popstate', () => {
+  if (shrinking) { saveView(); parent.history.back(); return; }
   const id = hashPin(location.hash), p = id != null && shown.find(x => String(x.l.id) === id);
   if (p) openDetail(p, 'restore');
   else if (history.state && history.state.list && lastList) openList(lastList, 'restore');
@@ -1747,7 +1953,7 @@ addEventListener('popstate', () => {
 // Back returns to the older view, but closing the page leaves the map where it is
 addEventListener('hashchange', () => {
   const v = hashView(location.hash);
-  if (keepView) { keepView = null; saveView(); } else if (v) { stopFlight(); moveTo(v.lng, v.lat, v.zoom); }
+  if (keepView) { keepView = null; saveView(); } else if (v && !shrinking) { stopFlight(); moveTo(v.lng, v.lat, v.zoom); }
 });
 const saveView = () => nav(false, withView(location.hash, view()), history.state);
 
@@ -1757,6 +1963,7 @@ function openDetail(p, how) {
   const l = p.l, name = l.display_name || l.name || 'Untitled', open = pageOpen();
   const toList = how === 'list' || (how === 'restore' && steps() > 1 && !!lastList);
   if (how !== 'restore') { const push = how === 'list' || !open; nav(push, withPin(location.hash, l.id), { td: push ? steps() + 1 : steps() || 1 }); }
+  towards(p);
   openId = String(l.id);
   if (how !== 'restore') track(pinRow(p, 'tap')); // one pin or a pick from a list; a tap on a group is not counted
   track(pinRow(p, 'details'));
@@ -1787,7 +1994,7 @@ function openDetail(p, how) {
           for (const x of hero.querySelectorAll(':scope > img:not(.ok)')) x.remove();
           const under = [...hero.querySelectorAll(':scope > img')];
           hero.insertBefore(next, hero.querySelector('.badge'));
-          next.addEventListener('load', () => setTimeout(() => next.isConnected && under.forEach(x => x.remove()), RM ? 0 : 420));
+          next.addEventListener('load', () => setTimeout(() => next.isConnected && under.forEach(x => x.remove()), RM ? 0 : 240));
           for (const x of strip.children) x.setAttribute('aria-pressed', x === b);
         };
         strip.append(b);
@@ -1798,7 +2005,7 @@ function openDetail(p, how) {
     const body = make('div', 'body'), kind = make('p', 'kind', p.kind === 'live' ? 'Live event' : 'Recreation');
     kind.style.setProperty('--c', COL[p.kind]);
     body.append(kind, make('h2', null, name));
-    if (p.kind === 'live' && l.start_date) body.append(make('p', 'when', whenText(l)));
+    if (p.kind === 'live' && l.start_date) body.append(make('p', 'when', whenText(l)), ...hours(p));
     if (l.venue_name) body.append(make('p', 'muted', l.venue_name));
     if (l.price_range && l.is_free !== true) body.append(make('p', null, priceText(l.price_range)));
     const rate = ratingText(p);
@@ -1814,7 +2021,7 @@ function openDetail(p, how) {
       main, true, p.kind === 'live' ? './assets/icon-03.svg' : null), site));
     acts.append(tagLink(linkBtn('Directions', 'https://www.google.com/maps/dir/?api=1&destination=' + parseFloat(l.latitude) + ',' + parseFloat(l.longitude), !main, './assets/icon-07.svg'), site));
     // shortcut: built into Wix the map has no page of its own to share, so there is no Share there
-    if (!window.BRIDGE) { const sh = make('button', 'btn', 'Share'); sh.type = 'button'; sh.onclick = () => sharePin(p, name); acts.append(sh); }
+    if (!window.BRIDGE) { const sh = make('button', 'btn', 'Share'); sh.type = 'button'; sh.onclick = () => sharePin(p, name, sh); acts.append(sh); }
     body.append(acts);
 
     const { paras, lineup } = aboutParts(l, name);
@@ -1853,8 +2060,8 @@ function openDetail(p, how) {
     storeLinks(app);
     body.append(app);
     pg.append(body);
-  }, [p.lng, p.lat]);
-  if (!how) { pageLL = [p.lng, p.lat]; if (open) lastFocus = markers.get(G.holder.get(p.id)?.a.id)?.el || lastFocus; } // tapped with the page already open: it closes toward this pin
+  });
+  if (!how && open) lastFocus = markers.get(G.holder.get(p.id)?.a.id)?.el || lastFocus; // tapped with the page already open: focus goes back to this pin
   // the button appears only when something is cut off
   const about = $('#about');
   if (about && about.scrollHeight > about.clientHeight + 2) {
@@ -1871,11 +2078,11 @@ function openDetail(p, how) {
 
 // The link opens the pin with the view centred on it, never the sharer's own view:
 // after Locate me that is where they are.
-function sharePin(p, name) {
+function sharePin(p, name, b) {
   const url = location.origin + location.pathname + location.search + withPin(withView('', { zoom: Math.max(map.getZoom(), 14), lat: p.lat, lng: p.lng }), p.l.id);
   track(pinRow(p, 'share'));
   const copy = () => (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject())
-    .then(() => toast('Link copied'), () => toast('The link could not be copied.'));
+    .then(() => { b.textContent = 'Copied'; $('#qlive').textContent = 'Link copied'; setTimeout(() => { b.textContent = 'Share'; $('#qlive').textContent = ''; }, 2000); }, () => { no(b); toast('The link could not be copied.'); });
   if (navigator.share) navigator.share({ title: name, url }).catch(e => { if (e.name !== 'AbortError') copy(); });
   else copy();
 }
@@ -1884,6 +2091,7 @@ function sharePin(p, name) {
 function openList(members, how) {
   const open = pageOpen();
   if (how !== 'restore') listAt = null;
+  towards(members[0]);
   lastList = members; openId = null;
   if (how !== 'restore') nav(!open, withPin(location.hash, null), { td: open ? steps() || 1 : steps() + 1, list: 1 });
   showPage(members.length + ' things here', false, pg => {
@@ -1899,7 +2107,7 @@ function openList(members, how) {
     }
     body.append(ul);
     pg.append(body);
-  }, [members[0].lng, members[0].lat]);
+  });
   if (how === 'restore' && listAt) { $('#detail').scrollTop = listAt[1]; document.querySelectorAll('#detail .list button')[listAt[0]]?.focus({ preventScroll: true }); }
   render();
 }
@@ -1976,7 +2184,7 @@ async function place(t, how, zoom) {
     D.note = !navigator.onLine ? 'You are offline, so pins cannot load.'
       : why === 'refreshing' ? 'Pins near here are still loading on our side.' : 'Pins could not load right now.';
   }
-  if (!D.pins.length && !D.note) D.note = 'Nothing on the map near here yet.';
+  if (!D.pins.length && !D.note) { D.note = 'Nothing on the map near here yet.'; D.empty = true; }
   settled = my;
   show(D);
   arrived();
@@ -2017,9 +2225,7 @@ function coverUp(text) {
   let pins = false, idle = false;
   const open = () => {
     if (my !== coverSeq) return;
-    const c = cov.getBoundingClientRect(), s = cov.querySelector('svg').getBoundingClientRect();
-    cov.style.setProperty('--dot', (s.left + s.width / 2 - c.left) + 'px ' + (s.top + s.height * .444 - c.top) + 'px'); // the dot is at 455 of the pin's 1024
-    cov.classList.add('lift'); drop(); setTimeout(() => { if (my === coverSeq) cov.hidden = true; }, RM ? 0 : 520);
+    cov.classList.add('lift'); drift(false); drop(); setTimeout(() => { if (my === coverSeq) cov.hidden = true; }, RM ? 0 : 240);
   };
   cov.classList.remove('lift');
   cov.hidden = false;
@@ -2034,16 +2240,28 @@ function firstCover(t) {
   tilesIn ? c.settled() : whenTiles(c.settled);
   return c.arrived;
 }
+// A far move leaves towards the new place and arrives from there, so west feels like west.
+// It is a little larger while it moves, so no edge shows.
+let way = null, driftA = null;
+function drift(out) {
+  if (driftA) driftA.cancel();
+  driftA = null;
+  if (!way || RM) return;
+  const at = k => ({ transform: 'translate(' + way.map(d => k * d * 4 + '%').join() + ') scale(1.08)' }), rest = { transform: 'none' };
+  driftA = $('#map').animate(out ? [rest, at(-1)] : [at(1), rest], { duration: out ? 240 : 420, easing: MOVE, fill: out ? 'forwards' : 'none' });
+  if (!out) way = null;
+}
 // far moves jump under the cover, because a long flight loads the tiles in squares
 function travel(t, zoom) {
   const to = [t.lng, t.lat], l = lens(), q = l.to(to);
   stopFlight();
   if (q.x > 0 && q.y > 0 && q.x < l.W && q.y < l.H) {
-    ++coverSeq; $('#cover').hidden = true;
+    ++coverSeq; $('#cover').hidden = true; way = null; drift();
     // a far move before this may have left the queue open, so its pins still drop
     go({ center: to, zoom }); return dropWhenReady;
   }
-  const c = coverUp('Heading to ' + (t.name || 'your location'));
+  const c = coverUp('Heading to ' + (t.name || 'your location')), dx = q.x - l.W / 2, dy = q.y - l.H / 2, far = Math.max(Math.abs(dx), Math.abs(dy));
+  way = [dx / far, dy / far]; drift(true);
   setTimeout(() => {
     if (c.my !== coverSeq) return;
     whenTiles(c.settled);
@@ -2090,7 +2308,7 @@ function showDrop(list, msg, hint) {
     li.onclick = () => pick(r);
     return li;
   }));
-  $('#qmsg').textContent = msg || '';
+  $('#qmsg').textContent = msg || ''; $('#qmsg').classList.toggle('busy', msg === 'Searching');
   $('#qhint').textContent = hint || '';
   // the field already says that the list opened
   $('#qlive').textContent = msg || (list.length && !list[0].city ? list.length + (list.length === 1 ? ' place' : ' places') + '. Use the arrow keys to choose.' : '');
@@ -2108,7 +2326,7 @@ function setActive(i) {
 // so a late answer cannot open the list again
 const stopSearch = () => { clearTimeout(qT); if (geoAbort) geoAbort.abort(); };
 function pick(r) {
-  stopSearch(); failed = null;
+  stopSearch(); failed = null; located = false;
   q.value = picked = r.name;
   showDrop([]);
   if (matchMedia('(pointer: coarse)').matches) q.blur(); // puts the phone's keyboard away so the map shows
@@ -2170,8 +2388,11 @@ q.onkeydown = e => {
 };
 q.onblur = e => { if (e.relatedTarget === again) return; stopSearch(); showDrop([]); }; // Tab may go on to Try again
 
-let toastT = 0;
-function toast(text) { $('#toast').textContent = text; clearTimeout(toastT); toastT = setTimeout(() => $('#toast').textContent = '', 4500); }
+let toastT = 0, toastAt = 0;
+// a message that has been read goes with the next press
+addEventListener('pointerdown', () => { if ($('#toast').textContent && performance.now() - toastAt > 1500) { clearTimeout(toastT); unToast(); } }, true);
+const unToast = () => { $('#toast').classList.add('bye'); toastT = setTimeout(() => $('#toast').textContent = '', 160); };
+function toast(text) { toastAt = performance.now(); $('#toast').textContent = text; $('#toast').classList.remove('bye'); clearTimeout(toastT); toastT = setTimeout(unToast, 4500); }
 // the hook stays silent for a map that is only watermarked, so look for Google's hidden error box too
 const boxed = () => { if ($('#map .dismissButton')) { boxWatch.disconnect(); toast('The map background is not loading properly.'); } };
 const boxWatch = new MutationObserver(boxed);
@@ -2182,9 +2403,10 @@ $('#locate').onclick = () => {
   if (!navigator.geolocation) return toast('Location is not available in this browser.');
   if (b.getAttribute('aria-busy')) return; // one ask at a time
   b.setAttribute('aria-busy', 'true'); toast('Finding you');
-  const done = text => { b.removeAttribute('aria-busy'); toast(text); };
+  const done = text => { b.removeAttribute('aria-busy'); toast(text); if (text) no(b); };
   navigator.geolocation.getCurrentPosition(pos => {
     done('');
+    located = true;
     q.value = '';
     place({ lat: pos.coords.latitude, lng: pos.coords.longitude }, 'jump', 14);
     meAt([pos.coords.longitude, pos.coords.latitude]); // after place(), so behind a cover it drops with the others
@@ -2266,7 +2488,7 @@ map.addListener('bounds_changed', () => {
 map.addListener('idle', () => {
   moving = false;
   render(true);
-  saveView();
+  saveView(); keep(); zoomEnds();
   const v = view();
   // far enough from the loaded place, the new area is read quietly
   if (here && $('#cover').hidden && km([v.lat, v.lng], [here.lat, here.lng]) > 30) { if (q.value === picked) q.value = picked = ''; place({ lat: v.lat, lng: v.lng }, 'pan'); }
@@ -2287,7 +2509,7 @@ function showSignIn(why, from) {
   if (!s.open) {
     s.showModal();
     const r = s.getBoundingClientRect(), b = signFrom && signFrom !== document.body ? signFrom.getBoundingClientRect() : null;
-    s.style.cssText = b && b.width ? openAt(b.left + b.width / 2 - r.left, b.top + b.height / 2 - r.top, r.width, r.height) : '';
+    s.style.cssText = b && b.width ? openAt(b.left + b.width / 2 - r.left, b.top + b.height / 2 - r.top) : '';
   }
   $('#signin a').focus();
 }
@@ -2343,6 +2565,36 @@ document.addEventListener('keydown', e => {
   else if (!$('#ask').hidden && $('#ask').contains(document.activeElement)) { hideAsk(); $('#map').focus(); }
   else closeAll();
 });
+// Keys while the map or a pin has the focus: / to search, 1 2 3 for the day. Google's own keys move and zoom it.
+$('#map').addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const day = document.querySelectorAll('#days > button')['123'.indexOf(e.key)];
+  if (e.key === '/') { e.preventDefault(); q.focus(); } else if (day && !day.closest('.thumb')) day.click();
+});
+$('#map').setAttribute('aria-keyshortcuts', '/ 1 2 3');
+
+// a pin pressed on the front page shows its kind here: 'live.music', 'rec.action.skatepark'
+function showOnly(what) {
+  const [k, c, sub] = String(what).split('.'), cat = CATS[k]?.find(x => x[0] === c), other = k === 'live' ? 'rec' : 'live';
+  if (!cat) return;
+  closePanel(); closePage(); // no step back: the page around has just added its own
+  Object.assign(st, freshState(), { T: st.T, T1: st.T1, until: st.until });
+  st.types[other] = false; st.cats[k].add(c);
+  if (sub) c === 'music' && k === 'live' ? st.genres.add(sub) : st.subs[k][c] = new Set([sub]);
+  syncControls(); refresh();
+  toast('Showing ' + (cat[2]?.find(x => x[0] === sub)?.[1] || cat[1]) + ' only. Change it with the filter.');
+  // none in view: go to the nearest few
+  if (!C || !$('#cover').hidden || !shown.length) return;
+  const l = lens(), v = view(), inView = p => { const q = l.to([p.lng, p.lat]); return q.x > 0 && q.x < l.W && q.y > 2 * lift() && q.y < l.H; };
+  if (!shown.some(inView)) { const by = shown.map(p => [km([v.lat, v.lng], [p.lat, p.lng]), p]).sort((a, b) => a[0] - b[0]).slice(0, 5).map(x => x[1]); const [w, s, e, n] = extent(by); go({ center: [(w + e) / 2, (s + n) / 2], zoom: Math.min(map.getZoom(), 12) }, 'tap'); }
+}
+addEventListener('message', e => { if (e.source === parent && e.data && e.data.type === 'twoday:show') showOnly(e.data.show); });
+
+// the photo sets off with the finger, so it is often there when the page is
+$('#map').addEventListener('pointerdown', e => {
+  const el = e.target.closest('.pin'), r = el && [...markers.values()].find(r => r.el === el), pic = r && r.m.length === 1 && photoList(r.m[0].l.images)[0];
+  if (pic) { const i = new Image(); i.referrerPolicy = 'no-referrer'; i.src = pic; }
+}, { capture: true, passive: true });
 // waits for the click: Safari drops a tap that changes the page on touch-down
 let pressed;
 for (const t of ['pointerdown', 'click']) document.addEventListener(t, e => {
@@ -2374,6 +2626,8 @@ if (steps()) nav(false, location.hash, null);
 const c0 = view(), [c1, d1] = nearestCity(c0.lat, c0.lng);
 place(d1 < 15 ? { lat: c0.lat, lng: c0.lng, name: CITIES[c1][0], city: c1 } : { lat: c0.lat, lng: c0.lng }, 'start');
 track(evRow('map_open', { embedded: EMBED, city }));
+syncControls();
+if (window.SHOW) showOnly(window.SHOW);
 </script>
 </body>
 </html>

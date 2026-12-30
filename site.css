@@ -19,9 +19,8 @@
   --r: 16px;
   /* The only durations and curves on the site; the map (try/index.html) has the same ones.
      The cubic-bezier lines are the fallback for browsers without linear(). */
-  --d-press: 80ms; --d-hover: 240ms; --d-panel: 420ms; --d-land: 760ms;
+  --d-press: 80ms; --d-out: 160ms; --d-hover: 240ms; --d-panel: 420ms; --d-land: 760ms;
   --ease: cubic-bezier(.32, .72, 0, 1);
-  --ease-open: cubic-bezier(.33, 0, .15, 1); /* the app card */
   --ease-pin: cubic-bezier(.55, 0, .6, 1.3);
   --ease-spring: cubic-bezier(.34, 1.2, .64, 1);
   --hh: 84px; /* header height at the top of the page */
@@ -112,8 +111,8 @@ h3 { font-size: var(--t-h3); line-height: 1.1; letter-spacing: -.01em; }
   .menu-btn::after { translate: 0 4px; }
   .menu-btn[aria-expanded="true"]::before { translate: 0 0; rotate: 45deg; }
   .menu-btn[aria-expanded="true"]::after { translate: 0 0; rotate: -45deg; }
-  .nav { position: absolute; top: 100%; left: 0; right: 0; max-height: calc(100dvh - var(--nav-top, var(--hh))); overflow-y: auto; overscroll-behavior: contain; background: var(--white); border-bottom: 2px solid var(--ink); clip-path: inset(0 0 100% 0); visibility: hidden; }
-  .menu-btn[aria-expanded="true"] + .nav { clip-path: inset(0 0 -2px 0); visibility: visible; }
+  .nav { position: absolute; top: 100%; left: 0; right: 0; max-height: calc(100dvh - var(--nav-top, var(--hh))); overflow-y: auto; overscroll-behavior: contain; background: var(--white); border-bottom: 2px solid var(--ink); opacity: 0; visibility: hidden; }
+  .menu-btn[aria-expanded="true"] + .nav { opacity: 1; visibility: visible; }
   .nav ul { flex-direction: column; max-width: calc(var(--max) + 2 * var(--gutter)); margin: 0 auto; padding: 12px var(--gutter) 20px; }
   .nav li { padding: 0; }
   .nav a { font-size: 1.25rem; padding: 14px 0; border-radius: 0; border-bottom: 1px solid var(--cloud); }
@@ -246,16 +245,17 @@ main a:not(.btn) { text-decoration-thickness: 1px; }
 /* The map's own pins. On small screens they stand in a row on the top edge of the map,
    on wide ones they stand around the question. --x, --y and --s are set in the page. */
 .drops { display: flex; justify-content: center; margin: 4px -16px -14px; pointer-events: none; position: relative; z-index: -1; /* they fall behind the words */ }
-.drops img { flex: none; width: min(21vw, 116px); margin: 0 -3px; height: auto; transform-origin: 50% 88%; }
-@media (max-width: 61.9375em) { .drops img:nth-child(n+6) { display: none; } }
+.drops a { flex: none; width: min(21vw, 116px); margin: 0 -3px; pointer-events: auto; border-radius: var(--r); }
+.drops img { width: 100%; height: auto; transform-origin: 50% 88%; }
+@media (max-width: 61.9375em) { .drops a:nth-child(n+6) { display: none; } }
 @media (min-width: 62em) {
   .hero { padding-bottom: clamp(28px, 3vw, 44px); }
   .drops { position: absolute; inset: 0 calc((100% - 100vw) / 2 + 16px); display: block; margin: 0; }
-  .drops img { position: absolute; margin: 0; left: var(--x); top: var(--y); width: calc(var(--s) * clamp(.68, 100vw / 1440px, 1.25)); }
+  .drops a { position: absolute; margin: 0; left: var(--x); top: var(--y); width: calc(var(--s) * clamp(.68, 100vw / 1440px, 1.25)); }
 }
 /* the two nearest the buttons need a wide screen */
-@media (min-width: 62em) and (max-width: 84.9375em) { .drops img:nth-child(n+7) { display: none; } }
-@supports not (width: calc(1px * (100vw / 1440px))) { @media (min-width: 62em) { .drops img { width: calc(var(--s) * .85); } } }
+@media (min-width: 62em) and (max-width: 84.9375em) { .drops a:nth-child(n+7) { display: none; } }
+@supports not (width: calc(1px * (100vw / 1440px))) { @media (min-width: 62em) { .drops a { width: calc(var(--s) * .85); } } }
 
 .stage { position: relative; padding-bottom: var(--band); }
 .stage::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 45%; background: var(--sky); }
@@ -282,6 +282,12 @@ main a:not(.btn) { text-decoration-thickness: 1px; }
 .map-page { display: flex; flex-direction: column; height: 100svh; height: 100dvh; overflow: hidden; }
 .map-page main { flex: 1; min-height: 0; }
 .map-page .map { height: 100%; min-height: 0; border: 0; border-radius: 0; }
+/* the frame on the front page made as large as the map page; site.js moves it there and back */
+.map-full { overflow: hidden; }
+.map-full body { overflow: visible; } /* two of them would unstick the header */
+.map.big { position: relative; z-index: 5; }
+.stage .wrap:has(.map.big) { z-index: 9; }
+.map-full .map.big { position: fixed; inset: var(--top) 0 0; height: calc(100vh - var(--top)); height: calc(100dvh - var(--top)); min-height: 0; border: 0; border-radius: 0; }
 /* a phone on its side or a high zoom: the page scrolls past the header instead of squeezing the map */
 @media (max-height: 30em) { .map-page { height: auto; overflow: visible; } .map-page .site-header { position: relative; } .map-page .site-header .wrap { min-height: 0; padding-block: 4px; } .map-page .site-header .btn { display: inline-flex; align-items: center; min-height: 44px; padding-block: 0; } .map-page .note { padding-block: 4px; } .map-page .map { height: max(88vh, 300px); height: max(88dvh, 300px); } }
 
@@ -510,60 +516,72 @@ main a:not(.btn) { text-decoration-thickness: 1px; }
 .ratings .after { font-size: var(--t-small); max-width: 60ch; }
 
 /* ---- Motion ----
-   Things land with weight, open as a circle, or sink when pressed. Without script or with reduced motion, nothing moves. */
+   Five movements, each with one meaning. If a new one says nothing, it does not belong here.
+     give     sinks under the finger, springs back     you pressed this
+     land     falls and squashes                       this is now here
+     slide    travels from the old place to the new    this is where it went
+     breathe  rises and settles, softly                this is alive, or still working on it
+     shake    twice, small                             no, not like this
+   Only transform and opacity move. Nothing but a wait goes on by itself for longer than 5 seconds.
+   Without script or with reduced motion nothing moves, and a press turns the colours around instead. */
 
-/* Hover and press */
+/* give: site.js adds .is-down within 100ms and holds it that long, so a quick tap still shows.
+   A pressed link stays down until its page is there. */
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
-  .btn { transition: background-color var(--d-press) var(--ease), color var(--d-press) var(--ease), border-color var(--d-press) var(--ease), scale var(--d-panel) var(--ease-spring), translate var(--d-panel) var(--ease-spring); }
-  main a:not(.btn) { transition: text-decoration-thickness var(--d-hover) var(--ease); }
-  .nav a { transition: background-color var(--d-hover) var(--ease); }
-  /* the hover fill appears at once; what sinks on a press springs back on release */
-  .pin-opt, .faq summary, .menu-btn, .faq-toc ul a { transition: background-color var(--d-press) var(--ease), color var(--d-press) var(--ease), scale var(--d-panel) var(--ease-spring); }
-  .pin-opt .pin-mark { transform-origin: 50% 95%; }
-  .pin-opt:has(:checked) .pin-mark { --fall: -14px; animation: fall var(--d-panel) var(--ease-pin), squash var(--d-panel) linear; }
-  .menu-btn::before, .menu-btn::after { transition: translate var(--d-hover) var(--ease), rotate var(--d-hover) var(--ease); }
-  /* visibility waits until the menu panel has finished folding */
-  @media (max-width: 67.4375em) {
-    .nav { transition: clip-path var(--d-hover) var(--ease), visibility 0s linear var(--d-hover); }
-    .menu-btn[aria-expanded="true"] + .nav { transition: clip-path var(--d-panel) var(--ease), visibility 0s; }
-  }
-  .faq summary::after { transition: rotate var(--d-panel) var(--ease-spring); }
-}
-
-/* site.js adds .is-down on touch and holds it for 100ms, so a quick tap still shows */
-@media (prefers-reduced-motion: no-preference) {
-  .btn.is-down, .menu-btn.is-down { scale: .96; }
+  .btn, .menu-btn, .pin-opt, .faq summary, .faq-toc ul a, .nav a, .brand, .site-footer li a, .get-card a, .ways__list a {
+    transition: background-color var(--d-press) var(--ease), color var(--d-press) var(--ease), border-color var(--d-press) var(--ease), scale var(--d-panel) var(--ease-spring), translate var(--d-panel) var(--ease-spring); }
+  .drops img { transition: scale var(--d-panel) var(--ease-spring), translate var(--d-panel) var(--ease-spring); }
+  .is-down, .drops .is-down img { transition-duration: var(--d-press) !important; transition-timing-function: var(--ease) !important; }
+  .btn.is-down, .menu-btn.is-down, .nav a.is-down, .brand.is-down, .get-card a.is-down { scale: .96; }
   .btn.is-down { translate: 0 1px; }
   .vid > .btn.is-down { translate: -50% calc(1px - 50%); }
-  .pin-opt.is-down { scale: .98; }
-  @media (max-width: 56.1875em) { .faq-toc ul a.is-down { scale: .96; } }
-  :is(.btn, .menu-btn, .pin-opt, .faq-toc ul a).is-down { transition-duration: var(--d-press); transition-timing-function: var(--ease); }
+  /* a wide thing gives less */
+  .pin-opt.is-down, .ways__list a.is-down, .faq summary.is-down { scale: .985; }
+  .site-footer li a, .faq-toc ul a { transform-origin: 0 50%; }
+  .site-footer li a.is-down, .faq-toc ul a.is-down { scale: .96; }
+  @media (max-width: 56.1875em) { .faq-toc ul a { transform-origin: 50%; } }
+  /* a pin gives the way the map's own pins do */
+  .drops .is-down img { scale: 1.08 .88; }
+  @media (hover: hover) {
+    .drops a:hover img { translate: 0 -5px; }
+  }
+  .drops a:focus-visible img { translate: 0 -5px; }
+  /* only a page that takes longer than a moment shows this */
+  .is-going { animation: wait 1.2s ease-in-out .4s infinite alternate; }
+
+  .menu-btn::before, .menu-btn::after { transition: translate var(--d-hover) var(--ease), rotate var(--d-hover) var(--ease); }
+  /* visibility waits until the menu has gone */
+  @media (max-width: 67.4375em) {
+    .nav { transition: opacity var(--d-press) linear, visibility 0s linear var(--d-press); }
+    .menu-btn[aria-expanded="true"] + .nav { transition: none; }
+    /* solid at once, so the page is never read through it; the links slide in on it */
+    .menu-btn[aria-expanded="true"] + .nav ul { animation: links var(--d-hover) var(--ease); }
+  }
+  .faq summary::after { transition: rotate var(--d-panel) var(--ease-spring); }
+  .pin-opt .pin-mark { transform-origin: 50% 95%; }
+  .pin-opt:has(:checked) .pin-mark { --fall: -14px; animation: fall var(--d-panel) var(--ease-pin), squash var(--d-panel) linear; }
+  .err, .sent .pin-form__status { animation: arrive var(--d-hover) var(--ease); }
+  /* site.js removes the button when this ends */
+  .vid > .btn.gone { animation: vt-out var(--d-out) linear forwards; pointer-events: none; }
 }
+@keyframes wait { to { opacity: .55; } }
+@keyframes arrive { from { translate: 0 -6px; opacity: 0; } }
+@keyframes links { from { translate: 0 -8px; opacity: .5; } }
+
+/* the same answers in colour, for reduced motion */
 @media (prefers-reduced-motion: reduce) {
   .btn:is(:active, .is-down) { background: var(--white); color: var(--ink); border-color: var(--ink); }
   .btn--light:is(:active, .is-down) { background: var(--ink); color: var(--white); border-color: var(--ink); }
+  .drops a:is(:active, .is-down) { background: rgb(255 255 255 / .35); }
 }
-
-
-/* the three big photos answer the pointer */
-@media (prefers-reduced-motion: no-preference) {
-  .ways__list img { transition: scale var(--d-panel) var(--ease); }
-  @media (hover: hover) { .ways__list a:hover img { scale: 1.02; } }
-  .ways__list a:active img { scale: .98; }
-}
-
 /* a press on a phone shows what hovering shows with a mouse */
-.nav a:active { background: rgb(255 255 255 / .35); }
-@media (max-width: 67.4375em) { .nav a:active { background: none; text-decoration-line: underline; text-decoration-thickness: 3px; text-underline-offset: .3em; } }
-.faq summary:active, .pin-opt:is(:active, .is-down) { background: var(--cloud); }
+.nav a:is(:active, .is-down), .menu-btn.is-down { background: rgb(255 255 255 / .35); }
+@media (max-width: 67.4375em) { .nav a:is(:active, .is-down) { background: none; text-decoration-line: underline; text-decoration-thickness: 3px; text-underline-offset: .3em; } }
+.faq summary:is(:active, .is-down), .pin-opt:is(:active, .is-down) { background: var(--cloud); }
 main a:not(.btn):active { text-decoration-thickness: 3px; }
-.site-footer a:active { text-decoration: underline; }
+.site-footer a:is(:active, .is-down) { text-decoration: underline; }
 @media (max-width: 56.1875em) { .faq-toc ul a:is(:active, .is-down) { background: var(--ink); color: var(--white); } }
-@media (prefers-reduced-motion: no-preference) {
-  /* site.js removes the button when this ends */
-  .vid > .btn.gone { animation: vt-out var(--d-press) linear forwards; pointer-events: none; }
-}
 
 /* 1ms, because Firefox only runs a scroll-linked animation that has a duration.
    Browsers without scroll timelines show no hairline. */
@@ -582,24 +600,15 @@ main a:not(.btn):active { text-decoration-thickness: 3px; }
   .drop-wait.drawn .pin { --fall: -110%; animation: fall var(--d-land) var(--ease-pin) backwards, squash var(--d-land) linear; }
 }
 
-/* smooth only where the browser can animate to height: auto; elsewhere answers snap open */
-@supports (interpolate-size: allow-keywords) and selector(::details-content) {
-  @media (prefers-reduced-motion: no-preference) {
-    .faq details { interpolate-size: allow-keywords; }
-    .faq details::details-content { block-size: 0; overflow: clip; transition: block-size var(--d-panel) var(--ease), content-visibility var(--d-panel) allow-discrete; }
-    .faq details[open]::details-content { block-size: auto; }
-  }
-}
-
 /* The opening of the front page: the words are still from the first frame, and the pins land around them.
    The head script puts .enter on <html> when a page is first shown, not after a page change. */
 @media (prefers-reduced-motion: no-preference) {
-  .enter .drops img { --fall: -46vh; animation: land var(--d-land) var(--ease-pin) calc(var(--i) * 55ms) backwards, squash var(--d-land) linear calc(var(--i) * 55ms); }
+  .enter .drops img { --fall: -46vh; animation: land var(--d-land) var(--ease-pin) calc(var(--i) * 55ms) backwards, squash var(--d-land) linear calc(var(--i) * 55ms), breathe 2s ease-in-out calc(1.4s + var(--i) * 90ms); }
   /* on small screens they start below the words, so nothing crosses the text */
   @media (max-width: 61.9375em) { .enter .drops img { --fall: -72px; } }
   /* the map frame moves up under them; its heavy page loads when this ends */
   .enter .map, .enter .phone { animation: rise 560ms var(--ease) 560ms backwards; }
-  .enter .map-page .map { animation: hold 240ms linear 860ms backwards; }
+  .enter .map-page .map { animation: hold 160ms linear 120ms backwards; }
 }
 .map-page main { background: var(--cloud); }
 @keyframes hold { from { opacity: 0; } }
@@ -609,6 +618,8 @@ main a:not(.btn):active { text-decoration-thickness: 3px; }
 @keyframes land { from { translate: 0 var(--fall); opacity: 0; } 25% { opacity: 1; } }
 /* same duration and delay as the fall, so the squash meets the touchdown */
 @keyframes squash { 0%, 53% { scale: 1; } 58% { scale: 1.08 .88; } 68% { scale: .97 1.03; } 78%, 100% { scale: 1; } }
+/* each pin breathes once when all have landed, then rests; the map's pins do the same */
+@keyframes breathe { 50% { scale: 1.035; } }
 @keyframes ring { from { scale: var(--ring-from, .2); } }
 @keyframes ring-fade { from, 40% { opacity: 1; } to { opacity: 0; } }
 
@@ -633,12 +644,13 @@ main a:not(.btn):active { text-decoration-thickness: 3px; }
 ::view-transition-old(note), ::view-transition-old(header), ::view-transition-old(footer) { display: none; }
 ::view-transition-new(note), ::view-transition-new(header), ::view-transition-new(footer) { animation: none; }
 /* shown at full size, so the moving header is never stretched */
-::view-transition-group(header), ::view-transition-group(nav-mark) { animation-duration: var(--d-panel); animation-timing-function: var(--ease); }
+::view-transition-group(header), ::view-transition-group(nav-mark) { animation-duration: var(--d-hover); animation-timing-function: var(--ease); }
 ::view-transition-new(header) { height: 100%; object-fit: none; }
-::view-transition-old(root) { animation: none; }
-::view-transition-new(root) { animation: hold 180ms linear both; mix-blend-mode: normal; }
+/* the new page is there at once and settles; two headlines are never read through each other */
+::view-transition-old(root) { display: none; }
+::view-transition-new(root) { animation: settle var(--d-hover) var(--ease); mix-blend-mode: normal; }
+@keyframes settle { from { translate: 0 10px; } }
 @keyframes vt-out { to { opacity: 0; } }
-
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(header), ::view-transition-group(nav-mark) { animation: none; }
 }
@@ -651,10 +663,10 @@ main a:not(.btn):active { text-decoration-thickness: 3px; }
 .get-card a { text-decoration-thickness: 1px; display: inline-block; padding: 10px 4px; }
 .get-card a:hover { text-decoration-thickness: 3px; }
 @media (prefers-reduced-motion: no-preference) {
-  .get-card { clip-path: circle(0 at 100% 0); transition: clip-path 160ms var(--ease-open), display 160ms allow-discrete, overlay 160ms allow-discrete; }
-  .get-card:popover-open { clip-path: circle(150% at 100% 0); transition-duration: var(--d-hover); }
-  @starting-style { .get-card:popover-open { clip-path: circle(0 at 100% 0); } }
-  .get-card a { transition: text-decoration-thickness var(--d-hover) var(--ease); }
+  /* grows out of the button it belongs to */
+  .get-card { transform-origin: calc(100% - 60px) 0; opacity: 0; scale: .94; transition: opacity var(--d-out) var(--ease), scale var(--d-out) var(--ease), display var(--d-out) allow-discrete, overlay var(--d-out) allow-discrete; }
+  .get-card:popover-open { opacity: 1; scale: 1; transition-duration: var(--d-hover); }
+  @starting-style { .get-card:popover-open { opacity: 0; scale: .94; } }
 }
 
 /* Windows high contrast drops background colours, so what is drawn with one gets a system colour */

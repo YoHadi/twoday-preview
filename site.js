@@ -27,7 +27,17 @@ const markField = el => {
   const bad = !el.validity.valid;
   for (const [k, v] of [['aria-invalid', 'true'], ['aria-describedby', err]]) bad ? el.setAttribute(k, v) : el.removeAttribute(k);
 };
-pinForm?.addEventListener('invalid', e => markField(e.target), true);
+pinForm?.addEventListener('invalid', e => {
+  markField(e.target);
+  if (!CSS.supports('selector(:user-invalid)')) return; // older browsers cannot show our words, so they keep their own
+  e.preventDefault(); // their bubble would cover ours
+  if (e.target !== [...pinForm.elements].find(x => x.willValidate && !x.validity.valid)) return;
+  // the first wrong field comes into view with its label, and it is the one that says no
+  const box = e.target.closest('.field, .pins');
+  box.scrollIntoView({ block: 'center', behavior: 'instant' });
+  e.target.focus({ preventScroll: true });
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) box.animate({ translate: ['0', '-6px', '5px', '-3px', '0'] }, { duration: 300, easing: 'ease-out' });
+}, true);
 // both choices of a pair are wrong or right together
 pinForm?.addEventListener('change', e => pinForm.querySelectorAll(`[name="${e.target.name}"]`).forEach(markField));
 pinForm?.addEventListener('input', e => e.target.hasAttribute('aria-invalid') && markField(e.target));
@@ -96,27 +106,132 @@ for (const v of document.querySelectorAll('video[controls]')) {
   v.controls = false;
   v.before(box);
   box.append(v, play);
+  let on = false;
   const start = () => {
-    v.controls = true; v.play(); v.focus();
-    // with reduced motion there is no fade, and it goes at once
-    play.classList.add('gone');
-    const done = () => play.remove();
-    // only the fade: a hover effect that the click cancels would end the wait too early
-    Promise.all(play.getAnimations().filter(a => a.animationName).map(a => a.finished)).then(done, done);
+    if (on) return;
+    on = true;
+    // the button stays and says so until the first picture moves
+    const slow = setTimeout(() => { play.textContent = 'Loading video'; play.classList.add('is-going'); play.setAttribute('aria-label', 'Loading video'); }, 300);
+    const shown = () => {
+      clearTimeout(slow);
+      const had = document.activeElement === play || document.activeElement === document.body;
+      v.controls = true;
+      if (had) v.focus({ preventScroll: true });
+      play.classList.remove('is-going');
+      play.classList.add('gone');
+      const done = () => play.remove();
+      // only the fade: a hover effect that the click cancels would end the wait too early
+      Promise.all(play.getAnimations().filter(a => a.animationName).map(a => a.finished)).then(done, done);
+    };
+    v.play().then(shown, shown); // on a failure the browser's own controls say what is wrong
   };
   play.addEventListener('click', start);
   v.addEventListener('click', () => { if (!v.controls) start(); });
 }
 
-/* Held for at least 100ms, so a quick tap still shows. Scrolling cancels it. */
-for (const el of document.querySelectorAll('.btn, .menu-btn, .pin-opt, .faq-toc ul a')) {
-  let t = 0;
-  el.addEventListener('pointerdown', () => { t = performance.now(); el.classList.add('is-down'); });
-  const up = () => setTimeout(() => el.classList.remove('is-down'), 100 - (performance.now() - t));
-  // iPhone Safari can end a long press with touch events only, so any of these lets go
-  for (const type of ['pointerup', 'pointercancel', 'pointerleave', 'touchend', 'touchcancel', 'contextmenu', 'dragstart']) el.addEventListener(type, up, { passive: true });
+/* Press: everything that can be pressed sinks at once and stays down for at least 100ms, so a quick tap still shows.
+   A finger may only be starting a scroll, so a touch waits 40ms; a scroll before that shows nothing. */
+let down = null, downAt = 0, downT = 0;
+const sink = () => { clearTimeout(downT); downT = 0; if (down) { downAt = performance.now(); down.classList.add('is-down'); } };
+const letGo = () => {
+  const el = down;
+  if (!el || downT && !el.classList.contains('is-down')) { clearTimeout(downT); downT = 0; down = null; return; }
+  down = null;
+  setTimeout(() => el.classList.contains('is-going') || el.classList.remove('is-down'), 100 - (performance.now() - downAt));
+};
+document.addEventListener('pointerdown', e => {
+  if (e.button) return;
+  letGo();
+  down = e.target.closest?.('a, button, summary, .pin-opt');
+  if (down?.localName === 'summary') down = down.querySelector('.btn') || down;
+  if (down) e.pointerType === 'touch' && !down.closest('.site-header') ? downT = setTimeout(sink, 40) : sink();
+}, { passive: true });
+// a tap shorter than the wait still shows
+document.addEventListener('pointerup', () => { if (downT) sink(); letGo(); }, { passive: true });
+document.addEventListener('pointerout', e => { if (down && e.pointerType === 'mouse' && !down.contains(e.relatedTarget)) letGo(); }, { passive: true });
+// iPhone Safari can end a long press with touch events only, so any of these lets go
+for (const type of ['pointercancel', 'touchend', 'touchcancel', 'contextmenu', 'dragstart']) document.addEventListener(type, letGo, { passive: true });
+
+/* A link to another page stays down until that page is there: it says "I heard you" for as long as the wait lasts. */
+const going = () => { for (const el of document.querySelectorAll('.is-down, .is-going')) el.classList.remove('is-down', 'is-going'); };
+addEventListener('click', e => {
+  const a = e.target.closest?.('a[href]');
+  if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target || a.origin !== location.origin || a.pathname === location.pathname) return;
+  a.classList.add('is-down', 'is-going');
+  setTimeout(going, 8000); // stopped by the visitor, or no connection
+});
+addEventListener('pagehide', going);
+addEventListener('visibilitychange', () => document.hidden && going());
+
+/* An answer opens at once, and what stands below slides to its new place instead of jumping there. */
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+for (const sum of document.querySelectorAll('details > summary')) sum.addEventListener('click', e => {
+  const box = sum.parentElement, below = [];
+  if (calm.matches || !box.animate || e.defaultPrevented) return;
+  for (let el = box; el && el !== document.body; el = el.parentElement) for (let n = el.nextElementSibling; n; n = n.nextElementSibling) if (n.getClientRects().length) below.push(n);
+  const was = below.map(n => n.getBoundingClientRect().top);
+  e.preventDefault(); // opened here instead, so no frame shows the jump
+  box.open = !box.open;
+  const move = { duration: 300, easing: 'cubic-bezier(.32, .72, 0, 1)' };
+  below.forEach((n, i) => {
+    const d = was[i] - n.getBoundingClientRect().top;
+    // what is off the screen before and after has nobody to show it to
+    if (d && Math.min(was[i], was[i] - d) < innerHeight) n.animate({ translate: [`0 ${d}px`, '0 0'] }, move);
+  });
+  if (box.open) box.lastElementChild.animate({ opacity: [0, 1], translate: ['0 -8px', '0 0'] }, move);
+});
+
+/* The pins around the question are the map's own. Press one and the map below shows that kind. */
+const frame = document.querySelector('.map[data-src]');
+let frameUp = false, early = '';
+const show = what => frame.contentWindow.postMessage({ type: 'twoday:show', show: what }, '*');
+for (const a of document.querySelectorAll('[data-show]')) a.addEventListener('click', () => {
+  if (frameUp) show(a.dataset.show); else early = a.dataset.show; // for a map that is still on its way
+});
+frame?.addEventListener('load', () => { frameUp = !!frame.getAttribute('src'); if (frameUp && early) show(early); early = ''; });
+
+/* The map on the front page opens to the whole window: the same map, larger, so nobody loses their place and nothing loads
+   again. The address becomes the Map page's, so Back, reload and sharing work as if it were. */
+if (frame && document.getElementById('try')) {
+  const root = document.documentElement, head = document.querySelector('.site-header'), title = document.title;
+  const links = ['index.html', 'map.html'].map(h => document.querySelector(`.nav a[href="${h}"]`));
+  const fit = () => root.style.setProperty('--top', Math.max(0, head.getBoundingClientRect().bottom) + 'px');
+  let off = [], moving = null;
+  const resize = on => {
+    const a = frame.getBoundingClientRect();
+    moving?.cancel();
+    frame.parentElement.style.minHeight = on ? frame.parentElement.offsetHeight + 'px' : ''; // the page behind keeps its shape
+    fit();
+    root.classList.toggle('map-full', on);
+    frame.classList.add('big'); // stays above the page until it is back
+    frame.contentWindow.tdFull(on);
+    document.title = on ? 'Live map | TwøDay' : title;
+    links[+!on].removeAttribute('aria-current'); links[+on].setAttribute('aria-current', 'page');
+    // what the map covers leaves the Tab order
+    off.forEach(el => { el.inert = false; }); off = [];
+    if (on) for (let el = frame; el !== document.body; el = el.parentElement) for (const x of el.parentElement.children) if (x !== el && x !== head && !x.inert) { x.inert = true; off.push(x); }
+    const b = frame.getBoundingClientRect(), done = () => { if (!on) frame.classList.remove('big'); };
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return done();
+    moving = frame.animate({ transform: [`translate(${a.x - b.x}px, ${a.y - b.y}px) scale(${a.width / b.width})`, 'none'], transformOrigin: ['0 0', '0 0'] }, { duration: 420, easing: 'cubic-bezier(.32, .72, 0, 1)' });
+    moving.finished.then(done, () => {});
+  };
+  window.tdGrow = () => {
+    if (innerHeight < 480 || getComputedStyle(head).position !== 'sticky' || !frame.contentWindow.tdFull) return false;
+    history.pushState({ big: true }, '', 'map.html'); // no place in the address: it could be where the visitor is
+    resize(true);
+    return true;
+  };
+  addEventListener('popstate', () => {
+    const on = !!history.state?.big;
+    if (on === root.classList.contains('map-full')) return;
+    if (frame.contentWindow.tdFull) resize(on); else location.reload(); // the map is not up yet: the address names the right page
+  });
+  addEventListener('resize', fit);
+} else {
+  // after a reload of the large map, Back changes only the address, so the page it names has to be loaded
+  const here = location.pathname;
+  addEventListener('popstate', () => { if (location.pathname !== here) location.reload(); });
 }
-addEventListener('visibilitychange', () => { for (const el of document.querySelectorAll('.is-down')) el.classList.remove('is-down'); });
 
 /* A link to a question (faqs.html#tickets) or to the business form opens it. */
 const openTarget = () => {
