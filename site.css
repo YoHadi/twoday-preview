@@ -2,6 +2,7 @@
 
 /* Text is in rem and width breakpoints in em, so both follow a larger text size set in the browser. */
 :root {
+  color-scheme: only light; /* or phones that darken websites on their own turn the logo black and the headline grey */
   --sky: #2CC1F2; --ink: #121212; --white: #FFFFFF; --cloud: #EAF8FE;
   --error: #B00020; /* form errors only */
   --head: "Helvetica Neue", Helvetica, Arial, sans-serif;
@@ -695,3 +696,10 @@ main a:not(.btn):active { text-decoration-thickness: 3px; }
 }
 /* a closed menu must not add to the scroll length: it would leave an empty strip under the map */
 @media (max-width: 19em) and (scripting: enabled) { .map-page .menu-btn[aria-expanded="false"] + .nav { max-height: 0; overflow: hidden; } }
+
+/* On paper: dark words, no fills. Browsers leave the fills out, and the white words and logo went with them. */
+@media print {
+  *, ::before, ::after { color: var(--ink) !important; background: none !important; }
+  .o::before { display: none; }
+  .brand img, .site-footer img { filter: brightness(0); }
+}

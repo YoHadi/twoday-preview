@@ -71,6 +71,7 @@
 <noscript><style>#getapp { display: none; }</style></noscript>
 <style>
 :root {
+  color-scheme: only light; /* or phones that darken websites on their own turn the logo black and the headline grey */
   --ink: #121212; --sky: #2CC1F2; --white: #FFFFFF; --cloud: #EAF8FE;
   --line: #D9DEE2; --edge: #8A9298; --soft: rgba(18, 18, 18, .7); --gold: #FFD700;
   /* the one shadow, only for things floating over the map */
@@ -314,7 +315,7 @@ a:has(> #logo) { display: flex; align-items: center; min-height: 44px; } /* a fi
   #top #panel { position: absolute; inset: 0; z-index: 3; width: auto; }
   #panel .ph .px { display: grid; }
 }
-@media (max-height: 520px), (max-width: 719px) { #stage:has(#panel:not([hidden])) :is(#zoom, #locate, #create) { visibility: hidden; } }
+@media (max-height: 520px), (max-width: 719px) { #stage:has(#panel:not([hidden]), #drop:not([hidden])) :is(#zoom, #locate, #create) { visibility: hidden; } }
 
 #panel { width: min(360px, 100%); flex: 0 1 auto !important; min-height: 0; overflow: auto; overscroll-behavior: contain;
   padding: 0 16px 12px; background: var(--white); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--float);
@@ -2327,8 +2328,8 @@ function showDrop(list, msg, hint) {
   $('#qmsg').textContent = msg || ''; $('#qmsg').classList.toggle('busy', msg === 'Searching');
   $('#qhint').textContent = hint || '';
   // the field already says that the list opened
-  $('#qlive').textContent = msg || (list.length && !list[0].city ? list.length + (list.length === 1 ? ' place' : ' places') + '. Use the arrow keys to choose.' : '');
-  sugg.classList.toggle('cities', !!list[0]?.city);
+  $('#qlive').textContent = msg || (list.some(r => !r.city) ? list.length + (list.length === 1 ? ' place' : ' places') + '. Use the arrow keys to choose.' : '');
+  sugg.classList.toggle('cities', list.every(r => r.city));
   $('#drop').hidden = !list.length && !msg;
   q.setAttribute('aria-expanded', list.length > 0);
   q.removeAttribute('aria-activedescendant');
@@ -2351,12 +2352,16 @@ function pick(r) {
 }
 const cityList = () => SHORTCUTS.map(c => ({ name: CITIES[c][0], detail: '', lat: CITIES[c][1], lng: CITIES[c][2], city: c }));
 const typed = text => cityList().filter(c => c.name.toLowerCase().startsWith(text.toLowerCase()));
+// the cities on our own buttons come before places that only sound like them, and the same city is not listed twice
+const cityFirst = (text, found) => { const near = typed(text); return [...near, ...found.filter(r => !near.some(c => c.name === r.name && km([c.lat, c.lng], [r.lat, r.lng]) < 50))]; };
 const showShortcuts = () => showDrop(cityList(), '', 'or search any city');
 if (new URLSearchParams(location.search).get('selftest') === '1') {
   showShortcuts();
   const got = [...document.querySelectorAll('#sugg li')].map(li => li.textContent.trim()).join() + ' / ' + $('#qhint').textContent;
   showDrop([]);
   if (got !== 'San Francisco,New York,Los Angeles,Miami,Seattle,Vancouver,Toronto,London / or search any city') throw new Error('selftest failed: an empty search offers ' + got);
+  const seat = cityFirst('Seat', [{ name: 'SEAT', lat: 41.5, lng: 1.9 }, { name: 'Seattle', lat: 47.604, lng: -122.33 }]).map(r => r.name).join();
+  if (seat !== 'Seattle,SEAT') throw new Error('selftest failed: Seat offers ' + seat);
   console.log('search list ok');
 }
 // a field that still names the last place offers the cities again
@@ -2367,7 +2372,7 @@ q.oninput = () => {
   const text = q.value.trim();
   if (!text) { if (geoAbort) geoAbort.abort(); return showShortcuts(); }
   const near = typed(text); // the city buttons that fit show at once
-  if (text.length < 3) { if (geoAbort) geoAbort.abort(); return showDrop(near, near.length ? '' : 'Type at least 3 letters.'); }
+  if (text.length < 3 && !/\p{Lo}{2}/u.test(text)) { if (geoAbort) geoAbort.abort(); return showDrop(near, near.length ? '' : 'Type at least 3 letters.'); } // two are enough for a name like 東京
   showDrop(near, near.length ? '' : 'Searching');
   qT = setTimeout(() => search(text), 300);
 };
@@ -2376,7 +2381,7 @@ async function search(text) {
   const now = () => q.value.trim() === text && document.activeElement === q && active < 0; // a row picked out with the arrows is never swapped away
   const slow = setTimeout(() => { if (now()) { $('#qmsg').textContent = $('#qlive').textContent = 'Searching for "' + text + '"'; $('#qhint').textContent = ''; $('#drop').hidden = false; } }, 800);
   try {
-    const list = await geocode(text);
+    const list = cityFirst(text, await geocode(text));
     if (!now()) return;
     failed = null; // it answered, so Enter picks again
     if (goFirst && list.length) return pick(list[0]);
