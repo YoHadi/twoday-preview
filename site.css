@@ -531,7 +531,7 @@ main a:not(.btn) { text-decoration-thickness: 1px; }
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
   .btn, .menu-btn, .pin-opt, .faq summary, .faq-toc ul a, .nav a, .brand, .site-footer li a, .get-card a, .ways__list a {
-    transition: background-color var(--d-press) var(--ease), color var(--d-press) var(--ease), border-color var(--d-press) var(--ease), scale var(--d-panel) var(--ease-spring), translate var(--d-panel) var(--ease-spring); }
+    transition: scale var(--d-panel) var(--ease-spring), translate var(--d-panel) var(--ease-spring); } /* colour simply changes: fading it is painted frame by frame and made a press on a slow phone answer 16ms later */
   .drops img { transition: scale var(--d-panel) var(--ease-spring), translate var(--d-panel) var(--ease-spring); }
   .is-down, .drops .is-down img { transition-duration: var(--d-press) !important; transition-timing-function: var(--ease) !important; }
   .btn.is-down, .menu-btn.is-down, .nav a.is-down, .brand.is-down, .get-card a.is-down { scale: .96; }

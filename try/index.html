@@ -59,10 +59,19 @@
   // exactly these four fields: any other would miss the server's stored answer
   var API = 'https://twodayadmin.app/api/v1/';
   function homeData(lat, lng) {
-    var ac = new AbortController(), limit = setTimeout(function () { ac.abort(); }, 15000); // an API that never answers counts as a failure
+    // 15 seconds without a single new piece counts as a failure, and so does 90 in all. A slow line that still brings pins goes on.
+    var ac = new AbortController(), limit, end = setTimeout(function () { ac.abort(); }, 90000);
+    function heard() { clearTimeout(limit); limit = setTimeout(function () { ac.abort(); }, 15000); }
+    heard();
     return fetch(API + 'home-data', { method: 'POST', signal: ac.signal, headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ type: 'user', latitude: +lat.toFixed(2), longitude: +lng.toFixed(2), distance: '161' }) }).then(function (r) { if (!r.ok) throw r.status; return r.json(); })
-      .finally(function () { clearTimeout(limit); });
+      body: JSON.stringify({ type: 'user', latitude: +lat.toFixed(2), longitude: +lng.toFixed(2), distance: '161' }) }).then(function (r) {
+        if (!r.ok) throw r.status;
+        heard();
+        if (!r.body) return r.json(); // older browsers do not show the pieces
+        var pieces = r.body.getReader(), utf8 = new TextDecoder(), text = '';
+        return (function next() { return pieces.read().then(function (p) { heard(); if (p.done) return JSON.parse(text + utf8.decode()); text += utf8.decode(p.value, { stream: true }); return next(); }); })();
+      })
+      .finally(function () { clearTimeout(limit); clearTimeout(end); });
   }
   var FIRST = window.BRIDGE && /^(vancouver|toronto|seattle|calgary)$/.test(CITY0) && !/(^#|&)map=[\d.]+\/-?[\d.]+\/-?[\d.]+/.test(location.hash) ? loadCity(CITY0) : null;
   if (FIRST) FIRST.catch(function () {}); // stops an early "uncaught" error in the console; place() reports the failure
@@ -91,7 +100,7 @@
 @media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
 ::view-transition { pointer-events: none; }
 /* give: the script adds .is-down within 100ms and holds it that long, so a quick tap still shows */
-button, .btn, .pill, #panel label, #sugg li { transition: scale var(--t3) var(--ease-spring), background-color var(--t0) var(--move), color var(--t0) var(--move); }
+button, .btn, .pill, #panel label, #sugg li { transition: scale var(--t3) var(--ease-spring); } /* colour simply changes: fading it costs a slow phone a frame */
 .is-down { transition-duration: var(--t0) !important; transition-timing-function: var(--move) !important; }
 button.is-down, .btn.is-down, .pill.is-down { scale: .96; }
 .list button.is-down, #panel label.is-down, #sugg li.is-down { scale: .985; }
@@ -1886,11 +1895,16 @@ function showPage(label, toList, build) {
   }
   pg.scrollTop = 0;
   b.focus({ preventScroll: true });
-  fresh = performance.now();
+  opened = { at: performance.now(), x: tapX, y: tapY };
 }
-// the second tap of a double tap was meant for the pin, not for a link that has just moved under the finger
-let fresh = 0;
-$('#detail').addEventListener('click', e => { if (e.detail && performance.now() - fresh < 400 && !e.target.closest('.back')) { e.preventDefault(); e.stopPropagation(); } }, true);
+// The second tap of a double tap was meant for the pin, not for the row or link that has just moved under the finger:
+// any tap while the page arrives, and for a second a tap on the very spot that opened it.
+let opened = { at: -1e4 }, tapX = 0, tapY = 0;
+document.addEventListener('click', e => { if (e.detail) { tapX = e.clientX; tapY = e.clientY; } }, true);
+$('#detail').addEventListener('click', e => {
+  const t = performance.now() - opened.at;
+  if (e.detail && !e.target.closest('.back') && (t < 400 || t < 1000 && Math.hypot(e.clientX - opened.x, e.clientY - opened.y) < 40)) { e.preventDefault(); e.stopPropagation(); }
+}, true);
 // The sheet, below 1000px. It can be caught, turned round and pulled at any moment: every move starts from where it is.
 let glideT = 0, glideA = null;
 const sheetY = () => parseFloat(getComputedStyle($('#detail')).translate.split(' ')[1]) || 0;
